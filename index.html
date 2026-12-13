@@ -1,0 +1,3957 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14532d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Hệ Thống Quản Lý Dữ Liệu Tổng Hợp</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --sidebar-bg: #14532d;
+      --sidebar-hover: #166534;
+      --sidebar-active: #16a34a;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --success: #0d9488;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f0fdf4;
+      --card: #ffffff;
+      --border: #bbf7d0;
+      --row-even: #dcfce7;
+      --row-hover: #bbf7d0;
+      --text: #14261c;
+      --muted: #4b6b58;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body { display: flex; height: 100vh; background: var(--bg); color: var(--text); overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: var(--sidebar-bg);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .brand {
+      padding: 18px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .brand small { display: block; font-size: 11px; font-weight: 400; color: #bbf7d0; margin-top: 3px; }
+    .nav-list { list-style: none; padding: 10px 8px; flex: 1; overflow-y: auto; }
+    .nav-item {
+      padding: 11px 14px;
+      margin-bottom: 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: 0.15s;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); }
+    .nav-item.active { background: var(--sidebar-active); font-weight: 600; box-shadow: inset 3px 0 0 #dcfce7; }
+    .badge-count {
+      background: rgba(255,255,255,0.2);
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 11px;
+    }
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid rgba(255,255,255,0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Main Content */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      background: var(--card);
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { font-size: 18px; color: #14532d; }
+    .topbar p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .content-area {
+      flex: 1;
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .reminder-banner {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 5px solid #d97706;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .reminder-banner.show { display: flex; }
+
+    /* Sub-tabs & Pills */
+    .subtabs-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .subtabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .subtab-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid #86efac;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .subtab-btn:hover { background: #f0fdf4; }
+    .subtab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 600; }
+    .pill-ok { background: #bbf7d0; color: #14532d; }
+    .pill-warn { background: #fef3c7; color: #92400e; }
+    .pill-danger { background: #fee2e2; color: #991b1b; }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--card);
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; }
+    .action-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    input[type="text"], input[type="date"], input[type="time"], select, textarea {
+      padding: 7px 10px;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.12); }
+
+    .btn {
+      padding: 7px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #86efac; color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: #f0fdf4; }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+    /* Table */
+    .table-container {
+      background: var(--card);
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      overflow: auto;
+      flex: 1;
+      min-height: 290px;
+    }
+    table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #86efac;
+      border-right: 1px solid #d1fae5;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    th {
+      background: #166534;
+      color: #ffffff;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 2px solid #14532d;
+      border-right: 1px solid rgba(255,255,255,0.18);
+    }
+
+    tbody tr:nth-child(odd) td { background: #ffffff; }
+    tbody tr:nth-child(even) td { background: var(--row-even); }
+
+    th:nth-child(1), td:nth-child(1) { position: sticky; left: 0; text-align: center; width: 42px; }
+    th:nth-child(1) { z-index: 16; background: #14532d; }
+    tbody tr:nth-child(odd) td:nth-child(1) { z-index: 7; background: #ffffff; }
+    tbody tr:nth-child(even) td:nth-child(1) { z-index: 7; background: var(--row-even); }
+
+    th:nth-child(2), td:nth-child(2) { position: sticky; left: 42px; text-align: center; width: 52px; }
+    th:nth-child(2) { z-index: 15; background: #14532d; }
+    tbody tr:nth-child(odd) td:nth-child(2) { z-index: 6; background: #f8fafc; font-weight: 700; color: #166534; }
+    tbody tr:nth-child(even) td:nth-child(2) { z-index: 6; background: #cbead6; font-weight: 700; color: #14532d; }
+
+    th:nth-child(3), td:nth-child(3) { position: sticky; left: 94px; }
+    th:nth-child(3) { z-index: 15; background: #166534; }
+    tbody tr:nth-child(odd) td:nth-child(3) { z-index: 6; background: #ffffff; font-weight: 600; }
+    tbody tr:nth-child(even) td:nth-child(3) { z-index: 6; background: var(--row-even); font-weight: 600; }
+
+    tbody tr:hover td,
+    tbody tr:hover td:nth-child(1),
+    tbody tr:hover td:nth-child(2),
+    tbody tr:hover td:nth-child(3) {
+      background: var(--row-hover) !important;
+    }
+
+    .auto-col { color: #065f46; font-weight: 600; }
+    tbody tr:nth-child(odd) td.auto-col { background: #ecfdf5; }
+    tbody tr:nth-child(even) td.auto-col { background: #b7ebd0; }
+
+    .status-bar {
+      background: var(--card);
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+
+    /* Cards & Panels */
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .stat-card .label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .stat-card .value { font-size: 26px; font-weight: 700; color: var(--primary); margin-top: 6px; }
+    .stat-card .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .panel h3 { font-size: 15px; margin-bottom: 12px; color: #14532d; }
+
+    .stat-section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #14532d;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Biểu đồ tròn */
+    .pie-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 14px;
+    }
+    .pie-chart-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .pie-circle {
+      width: 168px;
+      height: 168px;
+      border-radius: 50%;
+      border: 3px solid #dcfce7;
+      box-shadow: 0 4px 12px rgba(20, 83, 45, 0.12);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pie-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 220px;
+      flex: 1;
+    }
+    .pie-legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 7px 10px;
+      border-radius: 6px;
+    }
+    .pie-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .stat-matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .stat-matrix-table th {
+      position: static;
+      background: #166534;
+      color: #fff;
+      padding: 9px 12px;
+      border: 1px solid #bbf7d0;
+    }
+    .stat-matrix-table td {
+      padding: 9px 12px;
+      border: 1px solid #bbf7d0;
+      white-space: normal;
+    }
+    .stat-matrix-table tbody tr:nth-child(odd) td { background: #ffffff; }
+    .stat-matrix-table tbody tr:nth-child(even) td { background: var(--row-even); }
+    .num-highlight { font-weight: 700; color: #14532d; font-size: 14px; }
+
+    /* Sub-boxes in Modal */
+    .sub-box {
+      grid-column: 1 / -1;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 4px;
+    }
+    .sub-box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .sub-box-header strong { font-size: 13px; color: #14532d; }
+    .tien-an-item {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #bbf7d0;
+      padding: 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .doc-item-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #bbf7d0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+
+    /* Template upload box & preview */
+    .upload-dropzone {
+      border: 1.5px dashed #22c55e;
+      background: #f0fdf4;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .detected-fields-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .field-tag {
+      background: #dcfce7;
+      color: #14532d;
+      border: 1px solid #86efac;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* QR Grid */
+    .field-checklist {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 14px;
+      padding: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px;
+    }
+    .field-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; cursor: pointer; }
+    .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
+    .qr-card {
+      background: #fff; border: 1px solid #86efac; border-radius: 8px; padding: 12px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+    }
+    .qr-card-title { font-weight: 700; font-size: 13.5px; color: #14532d; }
+    .qr-card-payload {
+      font-size: 11px; color: #374151; background: #f0fdf4; border: 1px dashed #86efac;
+      padding: 6px 8px; border-radius: 6px; width: 100%; text-align: left; white-space: pre-line;
+      max-height: 90px; overflow-y: auto;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(20, 83, 45, 0.35);
+      display: none; align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 840px; max-width: 96vw; max-height: 92vh;
+      border-radius: 10px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: #14532d;
+    }
+    .modal-body {
+      padding: 16px 18px; overflow-y: auto;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 12px; font-weight: 600; color: #14532d; }
+    .form-hint { font-size: 11px; color: var(--muted); }
+    .modal-footer {
+      padding: 12px 18px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px; background: #f0fdf4;
+    }
+
+    /* ===== Giao diện điện thoại / máy tính bảng ===== */
+    .sidebar { overflow-y: auto; }
+    .footer-label { font-size: 11px; color: #bbf7d0; font-weight: 600; }
+    .menu-toggle, .mobile-only { display: none; }
+    .sidebar-backdrop { display: none; }
+    .card-list { display: none; flex-direction: column; gap: 10px; }
+    .rec-card {
+      background: #fff; border: 1px solid #86efac; border-radius: 10px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 3px rgba(20,83,45,0.08);
+    }
+    .rec-card.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(21,128,61,0.25); }
+    .rec-card-head { display: flex; align-items: center; gap: 8px; }
+    .rec-card-head strong { font-size: 15px; color: #14532d; flex: 1; word-break: break-word; }
+    .rec-stt { font-size: 11px; font-weight: 700; color: #fff; background: var(--primary); border-radius: 10px; padding: 1px 7px; }
+    .rec-row { display: flex; gap: 8px; font-size: 13px; line-height: 1.35; }
+    .rec-row .k { color: var(--muted); min-width: 110px; max-width: 42%; flex-shrink: 0; font-size: 12px; }
+    .rec-row .v { flex: 1; word-break: break-word; }
+    .rec-card details summary { font-size: 12.5px; color: var(--primary); cursor: pointer; padding: 2px 0; }
+    .rec-card details[open] summary { margin-bottom: 4px; }
+    .rec-card-actions { display: flex; gap: 8px; justify-content: flex-end; border-top: 1px dashed #bbf7d0; padding-top: 8px; }
+    .rec-card-actions .btn { flex: 1; justify-content: center; }
+
+    @media (max-width: 900px) {
+      body { height: 100vh; height: 100dvh; }
+      .sidebar {
+        position: fixed; left: 0; top: 0; bottom: 0; z-index: 200;
+        width: min(84vw, 300px); transform: translateX(-105%); transition: transform 0.2s ease;
+        box-shadow: 4px 0 18px rgba(0,0,0,0.25); padding-bottom: env(safe-area-inset-bottom);
+      }
+      body.nav-open .sidebar { transform: none; }
+      body.nav-open .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 150; }
+      .menu-toggle { display: inline-flex; font-size: 18px; padding: 6px 12px; }
+      .mobile-only { display: inline-flex; }
+      .topbar { padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
+      .topbar h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .topbar p { display: none; }
+      .topbar-left { width: 100%; }
+      #topActions { width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+      #topActions .btn { flex-shrink: 0; }
+      .content-area { padding: 10px; gap: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+      .toolbar { padding: 10px; }
+      .filter-group input[type="text"][data-filter-key="search"] { flex: 1 1 100%; min-width: 0 !important; }
+      .filter-group select { flex: 1 1 45%; min-width: 0; }
+      .subtabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+      .subtab-btn { flex-shrink: 0; }
+      input[type="text"], input[type="date"], input[type="time"], input[type="search"], select, textarea { font-size: 16px; }
+      .btn { min-height: 36px; }
+      .btn-sm { min-height: 32px; }
+      .status-bar { flex-direction: column; gap: 4px; }
+      .reminder-banner { flex-direction: column; align-items: flex-start; }
+      .table-container { min-height: 200px; }
+      th:nth-child(3), td:nth-child(3) { position: static; }
+      body.mv-card .data-table-wrap { display: none; }
+      body.mv-card .card-list { display: flex; }
+      .modal-backdrop { align-items: stretch; }
+      .modal { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+      .modal-body { grid-template-columns: 1fr !important; }
+      .modal-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+      .modal-footer .btn { flex: 1; justify-content: center; }
+      .tien-an-item { grid-template-columns: 1fr 1fr; }
+      .tien-an-item button { grid-column: 1 / -1; }
+      .doc-item-row { grid-template-columns: 1fr; }
+      .pie-circle { width: 130px; height: 130px; }
+      .pie-legend { min-width: 0; }
+      .stat-card .value { font-size: 22px; }
+    }
+
+    /* ===== Màn hình khóa & hộp mật khẩu ===== */
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 1000; display: none; overflow-y: auto;
+      background: linear-gradient(160deg, #14532d 0%, #052e16 100%);
+      padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    }
+    .lock-screen.open { display: flex; align-items: flex-start; justify-content: center; }
+    .lock-box {
+      background: #fff; width: 100%; max-width: 420px; border-radius: 18px; padding: 28px 24px;
+      margin: auto 0; display: flex; flex-direction: column; gap: 10px; text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .lock-icon { font-size: 44px; }
+    .lock-box h2 { color: #14532d; font-size: 22px; }
+    .lock-sub { color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .lock-label { text-align: left; font-size: 13px; font-weight: 600; color: #14532d; margin-top: 4px; }
+    .lock-box input[type="password"] { font-size: 17px; padding: 12px 14px; border-radius: 10px; width: 100%; }
+    .lock-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 13px;
+      font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 4px;
+    }
+    .lock-btn:active { background: var(--primary-hover); }
+    .lock-link { color: #14532d; text-decoration: underline; font-size: 14px; cursor: pointer; margin-top: 4px; }
+    .lock-msg { font-size: 13.5px; min-height: 18px; font-weight: 600; }
+    .lock-note { font-size: 12.5px; color: var(--muted); line-height: 1.5; border-top: 1px solid #e5e7eb; padding-top: 10px; margin-top: 4px; }
+    .busy-overlay {
+      position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center;
+      background: rgba(5,46,22,0.55); color: #fff; font-size: 16px; font-weight: 600;
+    }
+    .busy-overlay.open { display: flex; }
+    .busy-overlay span { background: #14532d; padding: 14px 20px; border-radius: 12px; }
+    .pw-dialog { z-index: 1100; }
+    .pw-dialog .modal { width: 400px; height: auto !important; max-height: 90vh; border-radius: 12px !important; margin: auto; }
+    .pw-dialog .modal-body { grid-template-columns: 1fr; }
+    @media (max-width: 900px) { .pw-dialog { align-items: center !important; padding: 16px; } }
+
+    @media print {
+      .sidebar, .topbar, .no-print, .reminder-banner { display: none !important; }
+      body { overflow: visible; height: auto; background: #fff; }
+      .main, .content-area { overflow: visible; padding: 0; }
+      .qr-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- THANH MENU BÊN TRÁI (1..6) -->
+  <aside class="sidebar">
+    <div class="brand">
+      QUẢN LÝ DỮ LIỆU
+      <small>Bản v3.1 • Mã hóa dữ liệu • Điện thoại & máy tính</small>
+    </div>
+    <ul class="nav-list" id="navMenu">
+      <li class="nav-item active" data-tab="nhankhau">
+        <span>1. Nhân khẩu</span>
+        <span class="badge-count" id="count-nhankhau">0</span>
+      </li>
+      <li class="nav-item" data-tab="doituong">
+        <span>2. Đối tượng</span>
+        <span class="badge-count" id="count-doituong">0</span>
+      </li>
+      <li class="nav-item" data-tab="cosokd">
+        <span>3. Cơ sở kinh doanh</span>
+        <span class="badge-count" id="count-cosokd">0</span>
+      </li>
+      <li class="nav-item" data-tab="thongke">
+        <span>4. Thống kê</span>
+      </li>
+      <li class="nav-item" data-tab="vanban">
+        <span>5. Văn bản, biểu mẫu</span>
+        <span class="badge-count" id="count-vanban">0</span>
+      </li>
+      <li class="nav-item" data-tab="tienich">
+        <span>6. Tiện ích khác</span>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="footer-label">🔄 Đồng bộ điện thoại ⇄ máy tính</div>
+      <button class="btn btn-primary" onclick="exportSyncFile()">📤 Gửi dữ liệu đi</button>
+      <label class="btn btn-warning" style="justify-content:center;">
+        📥 Nhận dữ liệu về
+        <input type="file" accept=".json,application/json" style="display:none" onchange="importSyncFile(event)" />
+      </label>
+      <div class="fs-only" style="display:none; flex-direction:column; gap:6px;">
+        <button class="btn btn-outline" style="color:#14532d;" onclick="connectMyWebAppFolder()">📁 Chọn thư mục đồng bộ</button>
+        <button class="btn btn-outline" style="color:#14532d;" onclick="syncWithFolder()">🔁 Đồng bộ với thư mục</button>
+      </div>
+      <div class="footer-label" style="margin-top:4px;">Excel</div>
+      <button class="btn btn-success" onclick="exportAllExcel()">📥 Xuất toàn bộ ra Excel</button>
+      <label class="btn btn-outline" style="justify-content:center; color:#14532d;">
+        📤 Nhập từ file Excel
+        <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImportExcel(event)" />
+      </label>
+      <div id="lastSyncInfo" class="footer-label" style="font-weight:400;"></div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" onclick="closeNav()"></div>
+
+  <!-- KHU VỰC LÀM VIỆC CHÍNH -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left" style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <button class="btn btn-outline menu-toggle" onclick="toggleNav()" aria-label="Mở menu">☰</button>
+        <div style="min-width:0; flex:1;">
+          <h1 id="pageTitle">1. Nhân khẩu</h1>
+          <p id="pageDesc">Ngày sinh dd/MM/yyyy • Tuổi tính theo năm • Định danh 12 số bắt đầu từ 0</p>
+        </div>
+        <button class="btn btn-outline" onclick="lockNow()" title="Khóa phần mềm ngay">🔒</button>
+      </div>
+      <div class="action-group" id="topActions"></div>
+    </header>
+
+    <div class="content-area" id="contentArea">
+      <div class="reminder-banner" id="reminderBanner">
+        <div id="reminderText"></div>
+        <div class="action-group">
+          <button class="btn btn-warning btn-sm" onclick="jumpToMissingFields()">Kiểm tra trường thiếu</button>
+          <button class="btn btn-outline btn-sm" onclick="dismissReminderToday()">Đã rõ hôm nay</button>
+        </div>
+      </div>
+      <div id="dynamicView" style="display:flex; flex-direction:column; gap:14px; flex:1;"></div>
+    </div>
+  </main>
+
+  <!-- MODAL THÊM / SỬA DỮ LIỆU -->
+  <div class="modal-backdrop" id="recordModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="modalTitle">Thêm hồ sơ mới</span>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalFormBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+        <button class="btn btn-primary" onclick="saveRecord()">💾 Lưu thông tin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TẢI BIỂU MẪU LÊN & TỰ TẠO TRƯỜNG NHẬP LIỆU -->
+  <div class="modal-backdrop" id="templateModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>📋 Tải biểu mẫu lên & Tự tạo trường nhập liệu</span>
+        <button class="btn btn-outline btn-sm" onclick="closeTemplateModal()">✕</button>
+      </div>
+      <div class="modal-body" style="grid-template-columns: 1fr;">
+        <div class="upload-dropzone">
+          <label style="font-size:12.5px; font-weight:700; color:#14532d;">1. Tải file biểu mẫu lên (.xlsx, .xls, .csv)</label>
+          <input type="file" id="templateFileInput" accept=".xlsx,.xls,.csv" onchange="parseTemplateFile(event)" />
+          <span id="uploadedTemplateFileName" style="font-size:12px; color:#4b6b58;">Chưa tải file biểu mẫu nào lên.</span>
+        </div>
+        <div class="form-field">
+          <label>Hoặc nhập/dán danh sách trường thông tin theo biểu mẫu (cách nhau bởi dấu phẩy , hoặc xuống dòng):</label>
+          <textarea id="manualFieldList" rows="3" placeholder="Ví dụ: Họ tên, Ngày sinh, Số định danh, Nơi ở hiện tại, Số quyết định, Ghi chú..." oninput="updateFieldsFromTextarea()"></textarea>
+        </div>
+        <div class="form-field">
+          <label>2. Áp dụng các trường vào mục/nhóm nào?</label>
+          <select id="templateTargetScope">
+            <option value="ACTIVE_CONTEXT">Đúng bảng/nhóm đang mở hiện tại</option>
+            <option value="vb_ma_tuy">5. Văn bản, biểu mẫu — 1. Người sử dụng ma túy</option>
+            <option value="vb_an_treo">5. Văn bản, biểu mẫu — 2. Án treo</option>
+            <option value="vb_thncd">5. Văn bản, biểu mẫu — 3. THNCĐ</option>
+            <option value="vb_sau_cai">5. Văn bản, biểu mẫu — 4. Sau cai</option>
+            <option value="nhankhau">1. Nhân khẩu</option>
+            <option value="doituong">2. Đối tượng</option>
+            <option value="cosokd">3. Cơ sở kinh doanh</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>3. Cách tạo trường:</label>
+          <select id="templateApplyMode">
+            <option value="append">Giữ cột hiện tại và NỐI THÊM các trường mới vào cuối</option>
+            <option value="replace">THAY THẾ toàn bộ cột hiện tại theo biểu mẫu này</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>4. Xem trước các trường nhập liệu sẽ tạo (<span id="detectedFieldCount">0</span> trường):</label>
+          <div class="detected-fields-box" id="detectedFieldsPreview"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeTemplateModal()">Hủy</button>
+        <button class="btn btn-primary" onclick="applyTemplateFields()">✅ Tạo trường nhập liệu ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH KHÓA -->
+  <div class="lock-screen open" id="lockScreen">
+    <div class="lock-box" id="lockBox">
+      <div class="lock-icon">🔒</div>
+      <p class="lock-sub">Đang khởi động...</p>
+    </div>
+  </div>
+
+  <!-- HỘP NHẬP MẬT KHẨU -->
+  <div class="modal-backdrop pw-dialog" id="pwDialog">
+    <div class="modal">
+      <div class="modal-header"><span class="pwd-title">Nhập mật khẩu</span></div>
+      <div class="modal-body">
+        <div class="form-field">
+          <div class="pwd-msg" style="font-size:13px; color:#14261c; margin-bottom:6px;"></div>
+          <input type="password" autocomplete="current-password" style="font-size:16px; padding:10px;" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline pwd-cancel">Hủy</button>
+        <button class="btn btn-primary pwd-ok">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="busy-overlay" id="busyOverlay"><span>Đang xử lý...</span></div>
+
+<script>
+  // =========================================================================
+  // 1. CẤU HÌNH CẤU TRÚC CỘT
+  // =========================================================================
+  const VAN_BAN_GROUPS = [
+    { key: "vb_ma_tuy", label: "1. Người sử dụng ma túy" },
+    { key: "vb_an_treo", label: "2. Án treo" },
+    { key: "vb_thncd", label: "3. THNCĐ" },
+    { key: "vb_sau_cai", label: "4. Sau cai" }
+  ];
+
+  const DEFAULT_VB_COLS = [
+    { key: "HO_TEN", label: "HỌ TÊN", type: "text", required: true },
+    { key: "NGAY_SINH", label: "NGÀY SINH (dd/MM/yyyy)", type: "dob_ddmmyyyy" },
+    { key: "TUOI", label: "TUỔI (Tự động)", type: "auto_age", source: "NGAY_SINH" },
+    { key: "DINH_DANH", label: "ĐỊNH DANH (12 số)", type: "id12" },
+    { key: "NOI_O_HIEN_TAI", label: "NƠI Ở HIỆN TẠI", type: "text" },
+    { key: "SO_VAN_BAN", label: "SỐ VĂN BẢN / QUYẾT ĐỊNH", type: "text" },
+    { key: "NGAY_BAN_HANH", label: "NGÀY BAN HÀNH", type: "date" },
+    { key: "GHI_CHU", label: "GHI CHÚ", type: "text" }
+  ];
+
+  const REMOVED_NHANKHAU_KEYS = new Set([
+    "HO_TEN_CHA", "CCCD_CHA", "HO_TEN_ME", "CCCD_ME",
+    "DI_TINH", "DI_NGOAI_XA", "DI_TRONG_XA"
+  ]);
+
+  const DEFAULT_SCHEMA = {
+    nhankhau: [
+      { key: "HO_TEN", label: "HỌ TÊN", type: "text", required: true },
+      { key: "LOAI_CU_TRU", label: "LOẠI CƯ TRÚ", type: "select", options: ["Thường trú", "Tạm trú"] },
+      { key: "NGAY_SINH", label: "NGÀY SINH (dd/MM/yyyy)", type: "dob_ddmmyyyy" },
+      { key: "DINH_DANH", label: "ĐỊNH DANH (12 số)", type: "id12" },
+      { key: "TUOI", label: "TUỔI (Tự động)", type: "auto_age", source: "NGAY_SINH" },
+      { key: "GIOI_TINH", label: "GIỚI TÍNH", type: "select", options: ["Nam", "Nữ"] },
+      { key: "CHU_HO", label: "CHỦ HỘ", type: "text" },
+      { key: "SO_HSCT", label: "SỐ HSCT", type: "text" },
+      { key: "HKTT", label: "HKTT", type: "text" },
+      { key: "NOI_O_HIEN_TAI", label: "NƠI Ở HIỆN TẠI", type: "text" },
+      { key: "TINH_TRANG_CU_TRU", label: "TÌNH TRẠNG CƯ TRÚ (Tự động)", type: "auto_residency_status" },
+      { key: "NGAY_NHAP", label: "NGÀY NHẬP", type: "date" },
+      { key: "HAN_TAM_TRU", label: "HẠN TẠM TRÚ", type: "date" },
+      { key: "KP", label: "KP", type: "text" }
+    ],
+    doituong: [
+      { key: "LOAI_DOI_TUONG", label: "LOẠI ĐỐI TƯỢNG", type: "select", options: ["Quản lý theo diện pháp luật", "Quản lý theo diện nghiệp vụ", "Quản lý khác"] },
+      { key: "HO_TEN", label: "HỌ TÊN", type: "text", required: true },
+      { key: "NGAY_SINH", label: "NGÀY SINH (dd/MM/yyyy)", type: "dob_ddmmyyyy" },
+      { key: "DINH_DANH", label: "ĐỊNH DANH (12 số)", type: "id12" },
+      { key: "TUOI", label: "TUỔI (Tự động)", type: "auto_age", source: "NGAY_SINH" },
+      { key: "HKTT", label: "HKTT", type: "text" },
+      { key: "NOI_O_HIEN_TAI", label: "NƠI Ở HIỆN TẠI", type: "text" },
+      { key: "TIEN_AN_TIEN_SU", label: "THÔNG TIN TIỀN ÁN TIỀN SỰ", type: "multi_tien_an" },
+      { key: "TAI_LIEU_LUU_TRU", label: "TÀI LIỆU LƯU TRỮ", type: "subject_docs" },
+      { key: "TINH_TRANG_QUAN_LY", label: "TÌNH TRẠNG QUẢN LÝ", type: "select", options: ["Đang quản lý", "Đã kết thúc"] },
+      { key: "LY_DO_KET_THUC", label: "LÝ DO KẾT THÚC", type: "text" }
+    ],
+    cosokd: [
+      { key: "TEN_CO_SO", label: "TÊN CƠ SỞ", type: "text", required: true },
+      { key: "CHU_CO_SO", label: "CHỦ CƠ SỞ", type: "text" },
+      { key: "DINH_DANH_CHU_CS", label: "ĐỊNH DANH CHỦ CƠ SỞ (12 số)", type: "id12" },
+      { key: "NOI_DKTT_CHU_CS", label: "NƠI ĐKTT CHỦ CƠ SỞ", type: "text" },
+      { key: "NOI_O_HIEN_TAI_CHU_CS", label: "NƠI Ở HIỆN TẠI CHỦ CƠ SỞ", type: "text" },
+      { key: "SO_DIEN_THOAI", label: "SỐ ĐIỆN THOẠI", type: "text" },
+      { key: "NGANH_NGHE", label: "NGÀNH NGHỀ KINH DOANH", type: "text" },
+      { key: "DIA_CHI", label: "ĐỊA CHỈ CƠ SỞ", type: "text" },
+      { key: "GIAY_PHEP_KD", label: "THÔNG TIN GIẤY PHÉP KINH DOANH", type: "license_doc" },
+      { key: "NGAY_KIEM_TRA", label: "NGÀY KIỂM TRA", type: "date" },
+      { key: "GHI_CHU", label: "GHI CHÚ", type: "text" }
+    ],
+    vb_ma_tuy: JSON.parse(JSON.stringify(DEFAULT_VB_COLS)),
+    vb_an_treo: JSON.parse(JSON.stringify(DEFAULT_VB_COLS)),
+    vb_thncd: JSON.parse(JSON.stringify(DEFAULT_VB_COLS)),
+    vb_sau_cai: JSON.parse(JSON.stringify(DEFAULT_VB_COLS))
+  };
+
+  const SAMPLE_DATA = {
+    nhankhau: [
+      {
+        id: 1, HO_TEN: "Nguyễn Văn An", LOAI_CU_TRU: "Thường trú", NGAY_SINH: "15/05/1990",
+        DINH_DANH: "079090001234", GIOI_TINH: "Nam", CHU_HO: "Nguyễn Văn An", SO_HSCT: "HS001",
+        HKTT: "Khu phố 1, Bình Khánh", NOI_O_HIEN_TAI: "Khu phố 1, Bình Khánh",
+        NGAY_NHAP: "2020-01-10", HAN_TAM_TRU: "", KP: "KP 1"
+      },
+      {
+        id: 2, HO_TEN: "Trần Thị Bích", LOAI_CU_TRU: "Tạm trú", NGAY_SINH: "20/09/2015",
+        DINH_DANH: "079215005678", GIOI_TINH: "Nữ", CHU_HO: "Trần Thị Bích", SO_HSCT: "TT014",
+        HKTT: "Tiền Giang", NOI_O_HIEN_TAI: "KP 2, Bình Khánh",
+        NGAY_NHAP: "2025-03-01", HAN_TAM_TRU: "2027-03-01", KP: "KP 2"
+      }
+    ],
+    doituong: [
+      {
+        id: 101, LOAI_DOI_TUONG: "Quản lý theo diện pháp luật", HO_TEN: "Trần Minh Tâm",
+        NGAY_SINH: "12/03/1995", DINH_DANH: "079095009911",
+        HKTT: "KP 1, Bình Khánh", NOI_O_HIEN_TAI: "KP 1, Bình Khánh",
+        TIEN_AN_TIEN_SU: [
+          { ban_an: "04/2022/HS-ST", toi_danh: "Trộm cắp tài sản", ngay_chap_hanh: "2022-05-01", ngay_chap_hanh_xong: "2024-05-01" }
+        ],
+        TAI_LIEU_LUU_TRU: [],
+        TINH_TRANG_QUAN_LY: "Đang quản lý", LY_DO_KET_THUC: ""
+      }
+    ],
+    cosokd: [
+      {
+        id: 201, TEN_CO_SO: "Tạp hóa Minh Phát", CHU_CO_SO: "Đặng Minh Phát",
+        DINH_DANH_CHU_CS: "079085004455", NOI_DKTT_CHU_CS: "KP 1, Bình Khánh",
+        NOI_O_HIEN_TAI_CHU_CS: "KP 1, Bình Khánh", SO_DIEN_THOAI: "0909123456",
+        NGANH_NGHE: "Bán lẻ tạp hóa", DIA_CHI: "Tổ 3, KP 1, Bình Khánh",
+        GIAY_PHEP_KD: { so_gp: "41A8012345", ngay_cap: "2024-03-15", file_name: "", file_type: "", file_data: "" },
+        NGAY_KIEM_TRA: "2026-10-15", GHI_CHU: ""
+      }
+    ],
+    vb_ma_tuy: [],
+    vb_an_treo: [],
+    vb_thncd: [],
+    vb_sau_cai: []
+  };
+
+  const ALL_DATA_KEYS = ["nhankhau", "doituong", "cosokd", "vb_ma_tuy", "vb_an_treo", "vb_thncd", "vb_sau_cai"];
+  const DEFAULT_SCHEDULE = { enabled: true, time: "08:30", lastDismissedDate: "", lastNotifiedDate: "" };
+
+  // =========================================================================
+  // 2. TRẠNG THÁI, LỊCH SỬ HOÀN TÁC & LƯU TRỮ LOCALSTORAGE
+  // =========================================================================
+  // Dữ liệu chỉ được nạp vào bộ nhớ SAU KHI mở khóa (xem mục 17. BẢO MẬT)
+  let schema = JSON.parse(JSON.stringify(DEFAULT_SCHEMA));
+  let db = {};
+  ALL_DATA_KEYS.forEach(k => { db[k] = []; });
+  let scheduleCfg = JSON.parse(localStorage.getItem("app_schedule_v2_7"))
+    || JSON.parse(localStorage.getItem("app_schedule_v2_6"))
+    || DEFAULT_SCHEDULE;
+  let tombstones = {};   // { bảng: { id: thời điểm xóa } } — phục vụ đồng bộ
+  let schemaUpdatedAt = 0;
+  let _lastSchemaStr = JSON.stringify(schema);
+
+  // Nạp trạng thái (đã giải mã) vào bộ nhớ và chuẩn hóa cấu trúc
+  function applyLoadedState(st) {
+    st = st || {};
+    schema = st.schema && typeof st.schema === "object" ? st.schema : JSON.parse(JSON.stringify(DEFAULT_SCHEMA));
+    db = st.db && typeof st.db === "object" ? st.db : {};
+    tombstones = st.tombstones && typeof st.tombstones === "object" ? st.tombstones : {};
+    schemaUpdatedAt = Number(st.schemaUpdatedAt || 0);
+    ALL_DATA_KEYS.forEach(k => {
+      if (!Array.isArray(db[k])) db[k] = [];
+      if (!Array.isArray(schema[k])) {
+        schema[k] = k.startsWith("vb_") ? JSON.parse(JSON.stringify(DEFAULT_VB_COLS)) : JSON.parse(JSON.stringify(DEFAULT_SCHEMA[k]));
+      }
+      if (!tombstones[k] || typeof tombstones[k] !== "object") tombstones[k] = {};
+    });
+    schema.nhankhau = schema.nhankhau.filter(c => !REMOVED_NHANKHAU_KEYS.has(c.key));
+    if (!schema.doituong.some(c => c.key === "TAI_LIEU_LUU_TRU")) {
+      schema.doituong.splice(8, 0, { key: "TAI_LIEU_LUU_TRU", label: "TÀI LIỆU LƯU TRỮ", type: "subject_docs" });
+    }
+    _lastSchemaStr = JSON.stringify(schema);
+  }
+
+  // Dữ liệu CHƯA mã hóa của các phiên bản cũ (v2.6, v2.7, v3.0) còn nằm trong trình duyệt
+  const LEGACY_KEYS = ["app_schema_v2_7", "app_db_v2_7", "app_schema_v2_6", "app_db_v2_6", "app_tomb_v3", "app_schema_ts_v3"];
+  function readLegacyPlainState() {
+    try {
+      const d = JSON.parse(localStorage.getItem("app_db_v2_7")) || JSON.parse(localStorage.getItem("app_db_v2_6"));
+      if (!d) return null;
+      return {
+        db: d,
+        schema: JSON.parse(localStorage.getItem("app_schema_v2_7")) || JSON.parse(localStorage.getItem("app_schema_v2_6")),
+        tombstones: JSON.parse(localStorage.getItem("app_tomb_v3") || "{}"),
+        schemaUpdatedAt: Number(localStorage.getItem("app_schema_ts_v3") || 0)
+      };
+    } catch (e) { return null; }
+  }
+  function clearLegacyPlainState() { LEGACY_KEYS.forEach(k => localStorage.removeItem(k)); }
+
+  let _lastId = 0;
+  function newId() {
+    let id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    if (id <= _lastId) id = _lastId + 1;
+    _lastId = id;
+    return id;
+  }
+  function addTombstones(tableKey, ids) {
+    const now = Date.now();
+    tombstones[tableKey] = tombstones[tableKey] || {};
+    ids.forEach(id => { tombstones[tableKey][String(id)] = now; });
+  }
+  let mobileView = localStorage.getItem("app_mobile_view") || "card";
+  document.body.classList.toggle("mv-card", mobileView === "card");
+  if ("showDirectoryPicker" in window) {
+    document.querySelectorAll(".fs-only").forEach(el => el.style.display = "flex");
+  }
+
+  let currentTab = "nhankhau";
+  let activeVbGroup = "vb_ma_tuy";
+  let activeModalTableKey = "nhankhau";
+  let residencySubTab = "ALL";
+  let editingId = null;
+  let draftTienAn = [];
+  let draftSubjectDocs = [];
+  let draftLicense = { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
+  let detectedTemplateFields = [];
+  let selectedRowIds = new Set();
+  let undoStack = [];
+  const MAX_UNDO_STEPS = 25;
+
+  let filters = { search: "", residencyStatus: "", overdueTempOnly: false, ageMin: "", ageMax: "", extraFilter: "" };
+  const ROW_PAGE = 200;          // số dòng vẽ mỗi lần (tránh vẽ hàng nghìn dòng cùng lúc)
+  let renderLimit = ROW_PAGE;
+  let _searchCacheVersion = 0;   // tăng khi dữ liệu thay đổi để làm mới bộ nhớ đệm tìm kiếm
+  const _searchTextCache = new WeakMap();
+  let qrConfig = { residency: "ALL", kp: "", title: "Quét mã QR" };
+
+  function pushUndoSnapshot(actionLabel) {
+    undoStack.push({
+      label: actionLabel || "Thao tác dữ liệu",
+      db: JSON.parse(JSON.stringify(db)),
+      schema: JSON.parse(JSON.stringify(schema)),
+      tombstones: JSON.parse(JSON.stringify(tombstones))
+    });
+    if (undoStack.length > MAX_UNDO_STEPS) {
+      undoStack.shift();
+    }
+  }
+
+  function undoLastAction() {
+    if (!undoStack.length) return alert("Không có thao tác nào để hoàn tác.");
+    const prev = undoStack.pop();
+    db = prev.db;
+    schema = prev.schema;
+    if (prev.tombstones) tombstones = prev.tombstones;
+    selectedRowIds.clear();
+    persist();
+    renderPage();
+    alert(`Đã hoàn tác: ${prev.label}`);
+  }
+
+  function renderUndoButton() {
+    const count = undoStack.length;
+    const title = count ? `Hoàn tác: ${undoStack[count - 1].label} (${count} bước)` : "Chưa có thao tác nào để hoàn tác";
+    return `<button class="btn btn-outline btn-sm" ${count === 0 ? "disabled" : ""} onclick="undoLastAction()" title="${title}">↩ Hoàn tác (${count})</button>`;
+  }
+
+  function persist() {
+    _searchCacheVersion++;
+    const schemaStr = JSON.stringify(schema);
+    if (schemaStr !== _lastSchemaStr) {
+      schemaUpdatedAt = Date.now();
+      _lastSchemaStr = schemaStr;
+    }
+    try { localStorage.setItem("app_schedule_v2_7", JSON.stringify(scheduleCfg)); } catch (e) {}
+    scheduleSecureSave();
+    updateBadges();
+    checkDailyReminderBanner();
+  }
+
+  function updateBadges() {
+    const ttCount = db.nhankhau.filter(r => r.LOAI_CU_TRU === "Thường trú").length;
+    const tamCount = db.nhankhau.filter(r => r.LOAI_CU_TRU === "Tạm trú").length;
+    document.getElementById("count-nhankhau").textContent = `${db.nhankhau.length} (${ttCount}/${tamCount})`;
+    document.getElementById("count-doituong").textContent = db.doituong.length;
+    document.getElementById("count-cosokd").textContent = db.cosokd.length;
+    const vbTotal = VAN_BAN_GROUPS.reduce((sum, g) => sum + (db[g.key]?.length || 0), 0);
+    document.getElementById("count-vanban").textContent = vbTotal;
+  }
+
+  // =========================================================================
+  // 3. QUY TẮC ĐỊNH DẠNG NGÀY SINH (dd/MM/yyyy), TUỔI (SỐ NĂM) & ĐỊNH DANH (12 SỐ BẮT ĐẦU TỪ 0)
+  // =========================================================================
+  function isValidId12(val) {
+    return /^0\d{11}$/.test(String(val || "").trim());
+  }
+
+  function normalizeId12Input(val) {
+    return String(val || "").replace(/\D/g, "").slice(0, 12);
+  }
+
+  function formatDateDDMMYYYY(dateInput) {
+    if (!dateInput) return "";
+    const s = String(dateInput).trim();
+
+    const dmyMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dmyMatch) {
+      const dd = dmyMatch[1].padStart(2, "0");
+      const mm = dmyMatch[2].padStart(2, "0");
+      const yyyy = dmyMatch[3];
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (isoMatch) {
+      const yyyy = isoMatch[1];
+      const mm = isoMatch[2].padStart(2, "0");
+      const dd = isoMatch[3].padStart(2, "0");
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    if (/^\d{4}$/.test(s)) return s;
+
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) {
+      const dd = String(dt.getDate()).padStart(2, "0");
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const yyyy = String(dt.getFullYear());
+      return `${dd}/${mm}/${yyyy}`;
+    }
+    return s;
+  }
+
+  function extractBirthYear(dobStr) {
+    if (!dobStr) return null;
+    const s = String(dobStr).trim();
+    const dmyMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dmyMatch) return parseInt(dmyMatch[3], 10);
+
+    const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (isoMatch) return parseInt(isoMatch[1], 10);
+
+    if (/^\d{4}$/.test(s)) return parseInt(s, 10);
+
+    const dt = new Date(s);
+    if (!isNaN(dt.getTime())) return dt.getFullYear();
+    return null;
+  }
+
+  function calculateAge(dobStr) {
+    const birthYear = extractBirthYear(dobStr);
+    if (birthYear === null || isNaN(birthYear)) return "";
+    const currentYear = new Date().getFullYear();
+    const ageYears = currentYear - birthYear;
+    return ageYears >= 0 ? ageYears : "";
+  }
+
+  function formatDateVN(dateStr) {
+    return formatDateDDMMYYYY(dateStr);
+  }
+
+  // =========================================================================
+  // 4. THỐNG KÊ TRỄ HẠN TẠM TRÚ (KHÔNG HIỆN SẴN THÔNG BÁO TRÊN MÀN HÌNH CHÍNH)
+  // =========================================================================
+  function parseDateToMidnight(dateStr) {
+    if (!dateStr) return null;
+    const s = String(dateStr).trim();
+    let y, m, d;
+    const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (iso) {
+      y = parseInt(iso[1], 10);
+      m = parseInt(iso[2], 10);
+      d = parseInt(iso[3], 10);
+    } else {
+      const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!dmy) return null;
+      d = parseInt(dmy[1], 10);
+      m = parseInt(dmy[2], 10);
+      y = parseInt(dmy[3], 10);
+    }
+    const dt = new Date(y, m - 1, d);
+    if (isNaN(dt.getTime())) return null;
+    dt.setHours(0, 0, 0, 0);
+    return dt;
+  }
+
+  function isTempResidencyOverdue(row) {
+    if (row.LOAI_CU_TRU !== "Tạm trú") return false;
+    const expDate = parseDateToMidnight(row.HAN_TAM_TRU);
+    if (!expDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return expDate.getTime() < today.getTime();
+  }
+
+  function getOverdueTempRows() {
+    return (db.nhankhau || []).filter(row => isTempResidencyOverdue(row));
+  }
+
+  // =========================================================================
+  // 5. TÍCH CHỌN NHIỀU DÒNG & XÓA HÀNG LOẠT / XÓA TẤT CẢ
+  // =========================================================================
+  function syncSelectedRowsToVisible(tableKey) {
+    const visibleIds = new Set(getFilteredRows(tableKey).map(r => r.id));
+    selectedRowIds.forEach(id => {
+      if (!visibleIds.has(id)) selectedRowIds.delete(id);
+    });
+  }
+
+  function toggleRowSelection(id, checked) {
+    if (checked) selectedRowIds.add(id);
+    else selectedRowIds.delete(id);
+    const viewEl = document.getElementById("dynamicView");
+    if (currentTab === "vanban") renderVanBanView(viewEl);
+    else renderDataTableView(viewEl, currentTab);
+  }
+
+  function toggleSelectAllRows(tableKey, checked) {
+    const rows = getFilteredRows(tableKey);
+    if (checked) rows.forEach(r => selectedRowIds.add(r.id));
+    else rows.forEach(r => selectedRowIds.delete(r.id));
+    const viewEl = document.getElementById("dynamicView");
+    if (currentTab === "vanban") renderVanBanView(viewEl);
+    else renderDataTableView(viewEl, currentTab);
+  }
+
+  function deleteSelectedRows(tableKey) {
+    const targetKey = tableKey || getActiveDataKey();
+    syncSelectedRowsToVisible(targetKey);
+    if (!selectedRowIds.size) return alert("Bạn chưa tích chọn dòng dữ liệu nào.");
+    if (!confirm(`Bạn có chắc muốn xóa ${selectedRowIds.size} dòng đã tích chọn không?`)) return;
+    pushUndoSnapshot(`Xóa ${selectedRowIds.size} dòng đã chọn`);
+    addTombstones(targetKey, Array.from(selectedRowIds));
+    db[targetKey] = (db[targetKey] || []).filter(r => !selectedRowIds.has(r.id));
+    selectedRowIds.clear();
+    persist();
+    renderPage();
+  }
+
+  function deleteAllRowsInTable(tableKey) {
+    const targetKey = tableKey || getActiveDataKey();
+    const total = (db[targetKey] || []).length;
+    if (!total) return alert("Bảng hiện tại đã trống, không có dữ liệu để xóa.");
+    if (!confirm(`CẢNH BÁO: Bạn sắp xóa TẤT CẢ ${total} dòng dữ liệu trong mục này. Tiếp tục?`)) return;
+    if (!confirm("Xác nhận lần 2: Thao tác này sẽ xóa toàn bộ dữ liệu của bảng hiện tại. Bấm OK để xóa hết.")) return;
+    pushUndoSnapshot(`Xóa toàn bộ ${total} dòng`);
+    addTombstones(targetKey, (db[targetKey] || []).map(r => r.id));
+    db[targetKey] = [];
+    selectedRowIds.clear();
+    persist();
+    renderPage();
+  }
+
+  function renderBulkActionButtons(tableKey, allCount, filteredCount) {
+    syncSelectedRowsToVisible(tableKey);
+    const selCount = selectedRowIds.size;
+    const allChecked = filteredCount > 0 && getFilteredRows(tableKey).every(r => selectedRowIds.has(r.id));
+    return `
+      <div class="action-group">
+        <button class="btn btn-outline btn-sm mobile-only" onclick="toggleMobileView()">${mobileView === "card" ? "▤ Xem dạng bảng" : "▦ Xem dạng thẻ"}</button>
+        ${renderUndoButton()}
+        <label style="font-size:12.5px; display:inline-flex; align-items:center; gap:5px; cursor:pointer; padding:4px 8px; background:#f0fdf4; border:1px solid #86efac; border-radius:6px;">
+          <input type="checkbox" ${allChecked ? "checked" : ""} onchange="toggleSelectAllRows('${tableKey}', this.checked)" />
+          <span>Chọn tất cả (${filteredCount})</span>
+        </label>
+        <button class="btn btn-danger btn-sm" ${selCount === 0 ? "disabled" : ""} onclick="deleteSelectedRows('${tableKey}')">
+          🗑️ Xóa đã chọn (${selCount})
+        </button>
+        <button class="btn btn-outline btn-sm" style="border-color:#fca5a5; color:#b91c1c;" ${allCount === 0 ? "disabled" : ""} onclick="deleteAllRowsInTable('${tableKey}')">
+          ⚠️ Xóa tất cả (${allCount})
+        </button>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 6. TẢI BIỂU MẪU LÊN & TỰ TẠO TRƯỜNG NHẬP LIỆU
+  // =========================================================================
+  function getActiveDataKey() {
+    if (currentTab === "vanban") return activeVbGroup;
+    if (["nhankhau", "doituong", "cosokd"].includes(currentTab)) return currentTab;
+    return activeVbGroup;
+  }
+
+  function openTemplateModal(presetScope) {
+    detectedTemplateFields = [];
+    document.getElementById("templateFileInput").value = "";
+    document.getElementById("uploadedTemplateFileName").textContent = "Chưa tải file biểu mẫu nào lên.";
+    document.getElementById("manualFieldList").value = "";
+    const scopeSel = document.getElementById("templateTargetScope");
+    scopeSel.value = presetScope || "ACTIVE_CONTEXT";
+    renderDetectedFieldsPreview();
+    document.getElementById("templateModal").classList.add("open");
+  }
+
+  function closeTemplateModal() {
+    document.getElementById("templateModal").classList.remove("open");
+  }
+
+  function inferFieldTypeFromLabel(label) {
+    const u = label.toUpperCase();
+    if (u.includes("NGÀY SINH")) return "dob_ddmmyyyy";
+    if (u.includes("ĐỊNH DANH") || u.includes("CCCD")) return "id12";
+    if (u.includes("NGÀY") || u.includes("HẠN")) return "date";
+    return "text";
+  }
+
+  function buildFieldDefinitionsFromNames(names) {
+    const ignored = new Set(["STT", "TT", "SỐ TT", "SỐ THỨ TỰ", "THAO TÁC"]);
+    const seen = new Set();
+    const result = [];
+
+    names.forEach((raw, idx) => {
+      const clean = String(raw || "").trim().replace(/\s+/g, " ");
+      if (!clean) return;
+      const upper = clean.toUpperCase();
+      if (ignored.has(upper) || seen.has(upper)) return;
+      seen.add(upper);
+
+      const safeKey = "FLD_" + upper.replace(/[^A-Z0-9À-Ỹ]+/gi, "_").replace(/^_|_$/g, "") + "_" + idx;
+      result.push({
+        key: safeKey,
+        label: upper,
+        type: inferFieldTypeFromLabel(clean)
+      });
+    });
+    return result;
+  }
+
+  function parseTemplateFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    document.getElementById("uploadedTemplateFileName").textContent = `Đã tải lên: ${file.name}`;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const wb = XLSX.read(e.target.result, { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      if (!rows.length) return alert("Biểu mẫu Excel trống!");
+
+      let bestRow = rows[0];
+      let bestScore = -1;
+      rows.slice(0, 15).forEach(r => {
+        const nonEmptyTextCells = r.filter(c => String(c || "").trim() !== "" && isNaN(Number(String(c).trim()))).length;
+        if (nonEmptyTextCells > bestScore) {
+          bestScore = nonEmptyTextCells;
+          bestRow = r;
+        }
+      });
+
+      detectedTemplateFields = buildFieldDefinitionsFromNames(bestRow);
+      document.getElementById("manualFieldList").value = detectedTemplateFields.map(f => f.label).join(", ");
+      renderDetectedFieldsPreview();
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function updateFieldsFromTextarea() {
+    const rawText = document.getElementById("manualFieldList").value || "";
+    const parts = rawText.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+    detectedTemplateFields = buildFieldDefinitionsFromNames(parts);
+    renderDetectedFieldsPreview();
+  }
+
+  function renderDetectedFieldsPreview() {
+    document.getElementById("detectedFieldCount").textContent = detectedTemplateFields.length;
+    const box = document.getElementById("detectedFieldsPreview");
+    if (!detectedTemplateFields.length) {
+      box.innerHTML = `<span style="font-size:12px; color:#4b6b58;">Chưa có trường nào. Hãy tải file biểu mẫu lên hoặc nhập danh sách tên trường ở trên.</span>`;
+      return;
+    }
+    box.innerHTML = detectedTemplateFields.map(f => `<span class="field-tag">${f.label}</span>`).join("");
+  }
+
+  function applyTemplateFields() {
+    if (!detectedTemplateFields.length) {
+      return alert("Vui lòng tải file biểu mẫu lên hoặc nhập ít nhất 1 tên trường thông tin.");
+    }
+    const scopeVal = document.getElementById("templateTargetScope").value;
+    const targetKey = scopeVal === "ACTIVE_CONTEXT" ? getActiveDataKey() : scopeVal;
+    const mode = document.getElementById("templateApplyMode").value;
+
+    if (mode === "replace") {
+      if (!confirm("Thay thế toàn bộ cột hiện tại của mục này bằng các trường từ biểu mẫu?")) return;
+      pushUndoSnapshot("Thay thế cấu trúc cột từ biểu mẫu");
+      schema[targetKey] = detectedTemplateFields;
+    } else {
+      const existingLabels = new Set((schema[targetKey] || []).map(c => c.label.toUpperCase()));
+      const additions = detectedTemplateFields.filter(f => !existingLabels.has(f.label.toUpperCase()));
+      pushUndoSnapshot("Nối thêm cột từ biểu mẫu");
+      schema[targetKey] = (schema[targetKey] || []).concat(additions);
+    }
+
+    persist();
+    closeTemplateModal();
+    renderPage();
+    alert("Đã tự động tạo các trường nhập liệu theo biểu mẫu!");
+  }
+
+  // =========================================================================
+  // 7. TÍNH TOÁN & CHUẨN HÓA GIỐNG EXCEL
+  // =========================================================================
+  function normalizeCompareStr(s) { return String(s || "").trim().replace(/\s+/g, " ").toLowerCase(); }
+
+  function getResidencyStatus(row) {
+    const current = normalizeCompareStr(row.NOI_O_HIEN_TAI);
+    if (row.LOAI_CU_TRU === "Tạm trú") {
+      return current ? "Thực tế cư trú" : "Không thực tế cư trú";
+    }
+    const hktt = normalizeCompareStr(row.HKTT);
+    if (!hktt || !current) return "Không thực tế cư trú";
+    return hktt === current ? "Thực tế cư trú" : "Không thực tế cư trú";
+  }
+
+  function formatTienAnText(list) {
+    if (!Array.isArray(list) || !list.length) return "";
+    return list.map((item, idx) => {
+      const parts = [
+        item.ban_an ? `Bản án: ${item.ban_an}` : "",
+        item.toi_danh ? `Tội danh: ${item.toi_danh}` : "",
+        item.ngay_chap_hanh ? `Chấp hành: ${formatDateVN(item.ngay_chap_hanh)}` : "",
+        item.ngay_chap_hanh_xong ? `Xong: ${formatDateVN(item.ngay_chap_hanh_xong)}` : ""
+      ].filter(Boolean).join(" | ");
+      return `[${idx + 1}] ${parts}`;
+    }).join(" ; ");
+  }
+
+  function formatSubjectDocsText(docs) {
+    if (!Array.isArray(docs) || !docs.length) return "";
+    return docs.map((d, idx) => {
+      const title = d.title ? `${d.title} (${d.file_name})` : d.file_name;
+      return `[${idx + 1}] ${title}`;
+    }).join(" ; ");
+  }
+
+  function formatLicenseText(lic) {
+    if (!lic || typeof lic !== "object") return "";
+    const parts = [
+      lic.so_gp ? `Số GP: ${lic.so_gp}` : "",
+      lic.ngay_cap ? `Cấp ngày: ${formatDateVN(lic.ngay_cap)}` : "",
+      lic.file_name ? `File: ${lic.file_name}` : ""
+    ].filter(Boolean);
+    return parts.join(" • ");
+  }
+
+  function getComputedValue(row, col) {
+    if (col.key === "LOAI_CU_TRU") return row[col.key] || "";
+    if (col.type === "auto_age") return calculateAge(row[col.source]);
+    if (col.type === "auto_residency_status") return getResidencyStatus(row);
+    if (col.type === "multi_tien_an") return formatTienAnText(row[col.key]);
+    if (col.type === "subject_docs") return formatSubjectDocsText(row[col.key]);
+    if (col.type === "license_doc") return formatLicenseText(row[col.key]);
+    if (col.type === "dob_ddmmyyyy" || col.type === "date") return formatDateDDMMYYYY(row[col.key]);
+    if (col.type === "id12") return String(row[col.key] ?? "").trim();
+    return row[col.key] ?? "";
+  }
+
+  // =========================================================================
+  // 8. THỐNG KÊ TRƯỜNG CÒN THIẾU & LỊCH NHẮC HẰNG NGÀY
+  // =========================================================================
+  function isCosoProfileComplete(row) {
+    const hasBasic = Boolean(String(row.TEN_CO_SO || "").trim()) && Boolean(String(row.CHU_CO_SO || "").trim());
+    const lic = row.GIAY_PHEP_KD || {};
+    const hasLicense = Boolean(String(lic.so_gp || "").trim()) || Boolean(String(lic.file_data || "").trim());
+    return hasBasic && hasLicense;
+  }
+
+  function findMissingFieldsReport() {
+    const report = [];
+    const tables = [
+      { key: "nhankhau", name: "1. Nhân khẩu", labelField: "HO_TEN" },
+      { key: "doituong", name: "2. Đối tượng", labelField: "HO_TEN" },
+      { key: "cosokd", name: "3. Cơ sở kinh doanh", labelField: "TEN_CO_SO" },
+      ...VAN_BAN_GROUPS.map(g => ({ key: g.key, name: `5. Văn bản, biểu mẫu (${g.label})`, labelField: "HO_TEN" }))
+    ];
+
+    tables.forEach(t => {
+      const cols = (schema[t.key] || []).filter(c =>
+        !["auto_age", "auto_residency_status", "multi_tien_an"].includes(c.type) &&
+        !["HAN_TAM_TRU", "LY_DO_KET_THUC", "GHI_CHU"].includes(c.key)
+      );
+      (db[t.key] || []).forEach((row, idx) => {
+        if (t.key === "doituong" && row.TINH_TRANG_QUAN_LY === "Đã kết thúc") return;
+        const missingCols = [];
+        cols.forEach(c => {
+          if (t.key === "nhankhau" && row.LOAI_CU_TRU === "Tạm trú" && c.key === "HKTT") return;
+          if (c.type === "subject_docs") {
+            const docs = Array.isArray(row[c.key]) ? row[c.key] : [];
+            if (!docs.length) missingCols.push(c.label);
+          } else if (c.type === "license_doc") {
+            const lic = row[c.key] || {};
+            if (!lic.so_gp && !lic.file_data) missingCols.push(c.label);
+          } else {
+            if (!String(row[c.key] || "").trim()) missingCols.push(c.label);
+          }
+        });
+        if (missingCols.length) {
+          report.push({
+            tableKey: t.key,
+            tableName: t.name,
+            recordId: row.id,
+            recordName: row[t.labelField] || `Dòng #${idx + 1}`,
+            missingCols
+          });
+        }
+      });
+    });
+    return report;
+  }
+
+  function getTodayStr() { return new Date().toISOString().slice(0, 10); }
+
+  function checkDailyReminderBanner() {
+    const banner = document.getElementById("reminderBanner");
+    const textEl = document.getElementById("reminderText");
+    if (!banner || !textEl) return;
+
+    const missingList = findMissingFieldsReport();
+    const today = getTodayStr();
+    const now = new Date();
+    const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+    if (!scheduleCfg.enabled || !missingList.length || scheduleCfg.lastDismissedDate === today) {
+      banner.classList.remove("show");
+      return;
+    }
+
+    const reachedSchedule = !scheduleCfg.time || currentHHMM >= scheduleCfg.time;
+    textEl.innerHTML = `
+      <strong>⏰ Nhắc việc hằng ngày (${scheduleCfg.time || "Hằng ngày"}):</strong>
+      Hiện có <strong>${missingList.length}</strong> hồ sơ đang thiếu trường thông tin
+      ${reachedSchedule ? "<span class='pill pill-warn' style='margin-left:6px;'>Đã tới giờ nhắc hôm nay</span>" : ""}.
+    `;
+    banner.classList.add("show");
+
+    if (reachedSchedule && scheduleCfg.lastNotifiedDate !== today) {
+      scheduleCfg.lastNotifiedDate = today;
+      localStorage.setItem("app_schedule_v2_7", JSON.stringify(scheduleCfg));
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Nhắc việc hằng ngày", {
+          body: `Hiện có ${missingList.length} hồ sơ đang thiếu trường thông tin cần bổ sung.`
+        });
+      }
+    }
+  }
+
+  function dismissReminderToday() { scheduleCfg.lastDismissedDate = getTodayStr(); persist(); }
+  function jumpToMissingFields() {
+    currentTab = "tienich";
+    document.querySelectorAll(".nav-item").forEach(i => i.classList.toggle("active", i.dataset.tab === "tienich"));
+    renderPage();
+  }
+
+  // =========================================================================
+  // 9. ĐIỀU HƯỚNG & RENDER GIAO DIỆN
+  // =========================================================================
+  document.querySelectorAll(".nav-item").forEach(item => {
+    item.addEventListener("click", () => {
+      document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
+      item.classList.add("active");
+      currentTab = item.dataset.tab;
+      residencySubTab = "ALL";
+      renderLimit = ROW_PAGE;
+      selectedRowIds.clear();
+      filters = { search: "", residencyStatus: "", overdueTempOnly: false, ageMin: "", ageMax: "", extraFilter: "" };
+      closeNav();
+      renderPage();
+    });
+  });
+
+  function toggleNav() { document.body.classList.toggle("nav-open"); }
+  function closeNav() { document.body.classList.remove("nav-open"); }
+
+  function toggleMobileView() {
+    mobileView = mobileView === "card" ? "table" : "card";
+    localStorage.setItem("app_mobile_view", mobileView);
+    document.body.classList.toggle("mv-card", mobileView === "card");
+    rerenderCurrentView();
+  }
+
+  // Danh sách dạng thẻ cho màn hình điện thoại
+  function renderCardListHtml(tableKey, rows, cols) {
+    if (!rows.length) {
+      return `<div class="card-list"><div class="rec-card" style="text-align:center; color:#4b6b58;">Không có dữ liệu phù hợp.</div></div>`;
+    }
+    const titleKey = cols.some(c => c.key === "HO_TEN") ? "HO_TEN" : (cols.some(c => c.key === "TEN_CO_SO") ? "TEN_CO_SO" : (cols[0] && cols[0].key));
+    const PRIMARY = 5;
+    const cards = rows.slice(0, renderLimit).map((row, idx) => {
+      const fields = [];
+      cols.forEach(c => {
+        if (c.key === titleKey) return;
+        let html = "";
+        if (c.key === "HAN_TAM_TRU") {
+          const d = formatDateDDMMYYYY(row[c.key]);
+          if (!d) return;
+          html = qrEsc(d) + (isTempResidencyOverdue(row) ? ' <span class="pill pill-danger">Trễ hạn</span>' : "");
+        } else if (c.type === "auto_residency_status") {
+          const st = getResidencyStatus(row);
+          html = `<span class="pill ${st === "Thực tế cư trú" ? "pill-ok" : "pill-warn"}">${st}</span>`;
+        } else if (c.type === "subject_docs") {
+          const docs = Array.isArray(row[c.key]) ? row[c.key] : [];
+          if (!docs.length) return;
+          html = `${docs.length} tài liệu <button class="btn btn-outline btn-sm" onclick="viewSubjectDoc(${row.id}, 0)">Xem</button>`;
+        } else if (c.type === "license_doc") {
+          const lic = row[c.key] || {};
+          const txt = formatLicenseText(lic);
+          if (!txt) return;
+          html = qrEsc(txt) + (lic.file_data ? ` <button class="btn btn-outline btn-sm" onclick="viewAttachedLicense(${row.id})">Xem file</button>` : "");
+        } else {
+          const v = getComputedValue(row, c);
+          if (v === "" || v == null) return;
+          html = qrEsc(v) + (c.type === "auto_age" ? " tuổi" : "");
+        }
+        const label = String(c.label).replace(/\s*\(.*?\)\s*/g, " ").trim();
+        fields.push(`<div class="rec-row"><span class="k">${qrEsc(label)}</span><span class="v">${html}</span></div>`);
+      });
+      const main = fields.slice(0, PRIMARY).join("");
+      const more = fields.length > PRIMARY
+        ? `<details><summary>Xem thêm ${fields.length - PRIMARY} trường</summary>${fields.slice(PRIMARY).join("")}</details>`
+        : "";
+      const sel = selectedRowIds.has(row.id);
+      return `
+        <div class="rec-card ${sel ? "selected" : ""}">
+          <div class="rec-card-head">
+            <input type="checkbox" ${sel ? "checked" : ""} onchange="toggleRowSelection(${row.id}, this.checked)" />
+            <span class="rec-stt">${idx + 1}</span>
+            <strong>${qrEsc(row[titleKey] || "(Chưa có tên)")}</strong>
+          </div>
+          ${main}${more}
+          <div class="rec-card-actions">
+            <button class="btn btn-outline btn-sm" onclick="openEditModal(${row.id}, '${tableKey}')">✏️ Sửa</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRecord(${row.id}, '${tableKey}')">🗑️ Xóa</button>
+          </div>
+        </div>`;
+    }).join("");
+    const moreBtn = rows.length > renderLimit
+      ? `<button class="btn btn-outline" style="justify-content:center;" onclick="showMoreRows()">Hiển thị thêm (còn ${rows.length - renderLimit})</button>`
+      : "";
+    return `<div class="card-list">${cards}${moreBtn}</div>`;
+  }
+
+  function renderPage() {
+    const titleEl = document.getElementById("pageTitle");
+    const descEl = document.getElementById("pageDesc");
+    const actionsEl = document.getElementById("topActions");
+    const viewEl = document.getElementById("dynamicView");
+
+    actionsEl.innerHTML = "";
+    checkDailyReminderBanner();
+
+    if (["nhankhau", "doituong", "cosokd"].includes(currentTab)) {
+      const meta = {
+        nhankhau: ["1. Nhân khẩu", "Tách riêng Thường trú & Tạm trú • Lọc trễ hạn tạm trú khi cần • Định danh 12 số"],
+        doituong: ["2. Đối tượng", "Phân loại đối tượng • Nhiều tiền án tiền sự • Lưu trữ tài liệu hồ sơ"],
+        cosokd: ["3. Cơ sở kinh doanh", "Thông tin chủ cơ sở • Đính kèm hình ảnh / PDF giấy phép kinh doanh"]
+      };
+      titleEl.textContent = meta[currentTab][0];
+      descEl.textContent = meta[currentTab][1];
+
+      const defaultAddType = currentTab === "nhankhau"
+        ? (residencySubTab === "Tạm trú" ? "Tạm trú" : "Thường trú")
+        : "";
+
+      actionsEl.innerHTML = `
+        <button class="btn btn-outline" onclick="openTemplateModal('ACTIVE_CONTEXT')">📋 Tải biểu mẫu lên</button>
+        <button class="btn btn-outline" onclick="openAddColumnPrompt()">➕ Thêm cột mới</button>
+        <button class="btn btn-success" onclick="exportCurrentFilteredExcel()">📥 Xuất Excel bảng này</button>
+        <button class="btn btn-primary" onclick="openAddModal('${defaultAddType}')">+ Thêm mới</button>
+      `;
+      renderDataTableView(viewEl, currentTab);
+    } else if (currentTab === "thongke") {
+      titleEl.textContent = "4. Thống kê";
+      descEl.textContent = "Biểu đồ tròn & số liệu thống kê: Nhân khẩu • Đối tượng • Cơ sở kinh doanh";
+      renderStatsView(viewEl);
+    } else if (currentTab === "vanban") {
+      const grpObj = VAN_BAN_GROUPS.find(g => g.key === activeVbGroup) || VAN_BAN_GROUPS[0];
+      titleEl.textContent = `5. Văn bản, biểu mẫu — ${grpObj.label}`;
+      descEl.textContent = "1. Người sử dụng ma túy • 2. Án treo • 3. THNCĐ • 4. Sau cai • Ngày sinh dd/MM/yyyy • Định danh 12 số";
+
+      actionsEl.innerHTML = `
+        <button class="btn btn-outline" onclick="openTemplateModal('${activeVbGroup}')">📋 Tải biểu mẫu lên</button>
+        <button class="btn btn-outline" onclick="openAddColumnPrompt()">➕ Thêm cột mới</button>
+        <button class="btn btn-success" onclick="exportCurrentFilteredExcel()">📥 Xuất Excel nhóm này</button>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Thêm mới</button>
+      `;
+      renderVanBanView(viewEl);
+    } else if (currentTab === "tienich") {
+      titleEl.textContent = "6. Tiện ích khác";
+      descEl.textContent = "Tải biểu mẫu tạo trường • Thống kê trường thiếu & đặt lịch nhắc hằng ngày • Tạo mã QR";
+      renderUtilitiesView(viewEl);
+    }
+  }
+
+  // =========================================================================
+  // 10. MỤC 5: VĂN BẢN, BIỂU MẪU
+  // =========================================================================
+  function renderVanBanView(container) {
+    const grpKey = activeVbGroup;
+    const cols = schema[grpKey] || [];
+    const allRows = db[grpKey] || [];
+    const filteredRows = getFilteredRows(grpKey);
+    const allChecked = filteredRows.length > 0 && filteredRows.every(r => selectedRowIds.has(r.id));
+
+    container.innerHTML = `
+      <div class="subtabs">
+        ${VAN_BAN_GROUPS.map(g => {
+          const cnt = (db[g.key] || []).length;
+          return `<button class="subtab-btn ${activeVbGroup === g.key ? 'active' : ''}" onclick="switchVbGroup('${g.key}')">${g.label} (${cnt})</button>`;
+        }).join("")}
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group">
+          <input type="text" style="min-width:220px" placeholder="🔍 Tìm kiếm trong nhóm đang chọn..." value="${filters.search}" data-filter-key="search" oninput="updateFilter('search', this.value)" />
+          <button class="btn btn-outline btn-sm" onclick="resetFilters()">Xóa lọc</button>
+        </div>
+        ${renderBulkActionButtons(grpKey, allRows.length, filteredRows.length)}
+      </div>
+
+      ${renderCardListHtml(grpKey, filteredRows, cols)}
+      <div class="table-container data-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" ${allChecked ? "checked" : ""} onchange="toggleSelectAllRows('${grpKey}', this.checked)" title="Chọn tất cả" /></th>
+              <th>STT</th>
+              ${cols.map(c => `<th>${c.label}</th>`).join("")}
+              <th>THAO TÁC</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredRows.length === 0 ? `
+              <tr><td colspan="${cols.length + 3}" style="text-align:center; padding:24px; color:#4b6b58;">Chưa có hồ sơ trong nhóm này. Bấm "+ Thêm mới" hoặc "📋 Tải biểu mẫu lên" để tự tạo trường nhập liệu.</td></tr>
+            ` : filteredRows.slice(0, renderLimit).map((row, idx) => `
+              <tr>
+                <td><input type="checkbox" ${selectedRowIds.has(row.id) ? "checked" : ""} onchange="toggleRowSelection(${row.id}, this.checked)" /></td>
+                <td>${idx + 1}</td>
+                ${cols.map(c => renderCellHtml(row, c)).join("")}
+                <td>
+                  <button class="btn btn-outline btn-sm" onclick="openEditModal(${row.id}, '${grpKey}')">Sửa</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteRecord(${row.id}, '${grpKey}')">Xóa</button>
+                </td>
+              </tr>
+            `).join("")}
+            ${filteredRows.length > renderLimit ? `<tr><td colspan="${cols.length + 3}" style="text-align:center; padding:12px;"><button class="btn btn-outline" onclick="showMoreRows()">Hiển thị thêm (${Math.min(ROW_PAGE, filteredRows.length - renderLimit)} / còn ${filteredRows.length - renderLimit} dòng)</button></td></tr>` : ""}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="status-bar">
+        <span>Hiển thị <strong>${filteredRows.length}</strong> / <strong>${allRows.length}</strong> hồ sơ (${cols.length} trường thông tin) • Đã chọn: <strong>${selectedRowIds.size}</strong></span>
+        <span>STT tự động đánh lại theo kết quả lọc</span>
+      </div>
+    `;
+  }
+
+  function switchVbGroup(key) {
+    activeVbGroup = key;
+    renderLimit = ROW_PAGE;
+    selectedRowIds.clear();
+    filters = { search: "", residencyStatus: "", overdueTempOnly: false, ageMin: "", ageMax: "", extraFilter: "" };
+    renderPage();
+  }
+
+  // =========================================================================
+  // 11. BẢNG DỮ LIỆU CHÍNH (1. NHÂN KHẨU, 2. ĐỐI TƯỢNG, 3. CƠ SỞ KINH DOANH)
+  // =========================================================================
+  // Bỏ dấu tiếng Việt + chữ thường, để gõ "nguyen" vẫn tìm ra "Nguyễn"
+  function foldVN(s) {
+    return String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+  }
+
+  function getRowSearchText(row, cols) {
+    const sig = _searchCacheVersion + ":" + cols.length;
+    let c = _searchTextCache.get(row);
+    if (!c || c.sig !== sig) {
+      c = { sig, text: foldVN(cols.map(col => String(getComputedValue(row, col))).join("\u0001")) };
+      _searchTextCache.set(row, c);
+    }
+    return c.text;
+  }
+
+  function getFilteredRows(tableKey) {
+    const cols = schema[tableKey] || [];
+    const kw = foldVN(String(filters.search || "").trim());
+    return (db[tableKey] || []).filter(row => {
+      if (tableKey === "nhankhau" && residencySubTab !== "ALL") {
+        if (row.LOAI_CU_TRU !== residencySubTab) return false;
+      }
+      if (filters.residencyStatus && getResidencyStatus(row) !== filters.residencyStatus) return false;
+      if (tableKey === "nhankhau" && filters.overdueTempOnly) {
+        if (!isTempResidencyOverdue(row)) return false;
+      }
+      if (kw) {
+        if (!getRowSearchText(row, cols).includes(kw)) return false;
+      }
+      if (filters.ageMin !== "" || filters.ageMax !== "") {
+        const age = calculateAge(row.NGAY_SINH);
+        if (age === "") return false;
+        if (filters.ageMin !== "" && age < Number(filters.ageMin)) return false;
+        if (filters.ageMax !== "" && age > Number(filters.ageMax)) return false;
+      }
+      if (filters.extraFilter && tableKey === "doituong" && row.LOAI_DOI_TUONG !== filters.extraFilter) return false;
+      return true;
+    });
+  }
+
+  function renderDataTableView(container, tableKey) {
+    const cols = schema[tableKey] || [];
+    const allRows = db[tableKey] || [];
+    const filteredRows = getFilteredRows(tableKey);
+    const allChecked = filteredRows.length > 0 && filteredRows.every(r => selectedRowIds.has(r.id));
+
+    let subTabHtml = "";
+    if (tableKey === "nhankhau") {
+      const countAll = allRows.length;
+      const countTT = allRows.filter(r => r.LOAI_CU_TRU === "Thường trú").length;
+      const countTam = allRows.filter(r => r.LOAI_CU_TRU === "Tạm trú").length;
+      subTabHtml = `
+        <div class="subtabs-bar">
+          <div class="subtabs">
+            <button class="subtab-btn ${residencySubTab === 'ALL' ? 'active' : ''}" onclick="setResidencySubTab('ALL')">Tất cả (${countAll})</button>
+            <button class="subtab-btn ${residencySubTab === 'Thường trú' ? 'active' : ''}" onclick="setResidencySubTab('Thường trú')">Thường trú (${countTT})</button>
+            <button class="subtab-btn ${residencySubTab === 'Tạm trú' ? 'active' : ''}" onclick="setResidencySubTab('Tạm trú')">Tạm trú (${countTam})</button>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-primary btn-sm" onclick="openAddModal('Thường trú')">+ Thêm Thường trú</button>
+            <button class="btn btn-success btn-sm" onclick="openAddModal('Tạm trú')">+ Thêm Tạm trú</button>
+          </div>
+        </div>
+      `;
+    }
+
+    let extraFilterHtml = "";
+    if (tableKey === "nhankhau") {
+      const overdueCount = getOverdueTempRows().length;
+      extraFilterHtml = `
+        <select onchange="updateFilter('residencyStatus', this.value)">
+          <option value="">-- Tình trạng cư trú --</option>
+          <option value="Thực tế cư trú" ${filters.residencyStatus === "Thực tế cư trú" ? "selected" : ""}>Thực tế cư trú</option>
+          <option value="Không thực tế cư trú" ${filters.residencyStatus === "Không thực tế cư trú" ? "selected" : ""}>Không thực tế cư trú</option>
+        </select>
+        <select onchange="updateFilter('overdueTempOnly', this.value === 'OVERDUE')">
+          <option value="ALL" ${!filters.overdueTempOnly ? "selected" : ""}>-- Hạn tạm trú --</option>
+          <option value="OVERDUE" ${filters.overdueTempOnly ? "selected" : ""}>Trễ hạn tạm trú (${overdueCount})</option>
+        </select>
+      `;
+    } else if (tableKey === "doituong") {
+      extraFilterHtml = `
+        <select onchange="updateFilter('extraFilter', this.value)">
+          <option value="">-- Tất cả Loại đối tượng --</option>
+          <option value="Quản lý theo diện pháp luật" ${filters.extraFilter === "Quản lý theo diện pháp luật" ? "selected" : ""}>Quản lý theo diện pháp luật</option>
+          <option value="Quản lý theo diện nghiệp vụ" ${filters.extraFilter === "Quản lý theo diện nghiệp vụ" ? "selected" : ""}>Quản lý theo diện nghiệp vụ</option>
+          <option value="Quản lý khác" ${filters.extraFilter === "Quản lý khác" ? "selected" : ""}>Quản lý khác</option>
+        </select>
+      `;
+    }
+
+    const ageFilterHtml = (tableKey === "nhankhau" || tableKey === "doituong") ? `
+      <input type="text" style="width:80px" placeholder="Tuổi từ" value="${filters.ageMin}" data-filter-key="ageMin" oninput="updateFilter('ageMin', this.value)" />
+      <input type="text" style="width:80px" placeholder="Đến tuổi" value="${filters.ageMax}" data-filter-key="ageMax" oninput="updateFilter('ageMax', this.value)" />
+    ` : "";
+
+    container.innerHTML = `
+      ${subTabHtml}
+      <div class="toolbar">
+        <div class="filter-group">
+          <input type="text" style="min-width:200px" placeholder="🔍 Tìm kiếm từ khóa..." value="${filters.search}" data-filter-key="search" oninput="updateFilter('search', this.value)" />
+          ${extraFilterHtml}
+          ${ageFilterHtml}
+          <button class="btn btn-outline btn-sm" onclick="resetFilters()">Xóa lọc</button>
+        </div>
+        ${renderBulkActionButtons(tableKey, allRows.length, filteredRows.length)}
+      </div>
+
+      ${renderCardListHtml(tableKey, filteredRows, cols)}
+      <div class="table-container data-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" ${allChecked ? "checked" : ""} onchange="toggleSelectAllRows('${tableKey}', this.checked)" title="Chọn tất cả" /></th>
+              <th>STT</th>
+              ${cols.map(c => `<th>${c.label}</th>`).join("")}
+              <th>THAO TÁC</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredRows.length === 0 ? `
+              <tr><td colspan="${cols.length + 3}" style="text-align:center; padding:24px; color:#4b6b58;">Không có dữ liệu phù hợp.</td></tr>
+            ` : filteredRows.slice(0, renderLimit).map((row, idx) => `
+              <tr>
+                <td><input type="checkbox" ${selectedRowIds.has(row.id) ? "checked" : ""} onchange="toggleRowSelection(${row.id}, this.checked)" /></td>
+                <td>${idx + 1}</td>
+                ${cols.map(c => renderCellHtml(row, c)).join("")}
+                <td>
+                  <button class="btn btn-outline btn-sm" onclick="openEditModal(${row.id}, '${tableKey}')">Sửa</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteRecord(${row.id}, '${tableKey}')">Xóa</button>
+                </td>
+              </tr>
+            `).join("")}
+            ${filteredRows.length > renderLimit ? `<tr><td colspan="${cols.length + 3}" style="text-align:center; padding:12px;"><button class="btn btn-outline" onclick="showMoreRows()">Hiển thị thêm (${Math.min(ROW_PAGE, filteredRows.length - renderLimit)} / còn ${filteredRows.length - renderLimit} dòng)</button></td></tr>` : ""}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="status-bar">
+        <span>Hiển thị <strong>${filteredRows.length}</strong> / <strong>${allRows.length}</strong> bản ghi • Đã chọn: <strong>${selectedRowIds.size}</strong></span>
+        <span>STT tự động đánh lại theo kết quả lọc</span>
+      </div>
+    `;
+  }
+
+  function renderCellHtml(row, col) {
+    if (col.key === "HAN_TAM_TRU") {
+      const formattedDate = formatDateDDMMYYYY(row[col.key]);
+      if (isTempResidencyOverdue(row)) {
+        return `<td><strong>${formattedDate}</strong> <span class="pill pill-danger" style="margin-left:4px;">Trễ hạn</span></td>`;
+      }
+      return `<td>${formattedDate}</td>`;
+    }
+    if (col.type === "auto_residency_status") {
+      const st = getResidencyStatus(row);
+      const cls = st === "Thực tế cư trú" ? "pill-ok" : "pill-warn";
+      return `<td class="auto-col"><span class="pill ${cls}">${st}</span></td>`;
+    }
+    if (col.type === "multi_tien_an") {
+      const list = Array.isArray(row[col.key]) ? row[col.key] : [];
+      if (!list.length) return `<td>Không có</td>`;
+      return `<td><span class="pill pill-warn">${list.length} tiền án/tiền sự</span> <span style="font-size:12px;">${formatTienAnText(list)}</span></td>`;
+    }
+    if (col.type === "subject_docs") {
+      const docs = Array.isArray(row[col.key]) ? row[col.key] : [];
+      if (!docs.length) return `<td>Chưa có tài liệu</td>`;
+      return `
+        <td>
+          <span class="pill pill-ok">${docs.length} tài liệu</span>
+          <span style="font-size:12px;">${formatSubjectDocsText(docs)}</span>
+          <button class="btn btn-outline btn-sm" style="margin-left:6px;" onclick="viewSubjectDoc(${row.id}, 0)">Xem</button>
+        </td>
+      `;
+    }
+    if (col.type === "license_doc") {
+      const lic = row[col.key] || {};
+      const txt = formatLicenseText(lic) || "Chưa cập nhật";
+      const hasFile = Boolean(lic.file_data);
+      return `
+        <td>
+          <span>${txt}</span>
+          ${hasFile ? `<button class="btn btn-outline btn-sm" style="margin-left:6px;" onclick="viewAttachedLicense(${row.id})">Xem file</button>` : ""}
+        </td>
+      `;
+    }
+    const val = getComputedValue(row, col);
+    return `<td class="${col.type === 'auto_age' ? 'auto-col' : ''}">${val}</td>`;
+  }
+
+  function openDataUrlInNewTab(dataUrl, fileName, fileType) {
+    const win = window.open("", "_blank");
+    if (!win) return alert("Trình duyệt đang chặn cửa sổ mới. Hãy cho phép popup để xem tài liệu.");
+    const lower = String(fileName || "").toLowerCase();
+    if (fileType === "application/pdf" || lower.endsWith(".pdf")) {
+      win.document.write(`<iframe src="${dataUrl}" style="width:100%;height:100vh;border:none;"></iframe>`);
+    } else if (String(fileType || "").startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp)$/.test(lower)) {
+      win.document.write(`<div style="text-align:center;padding:16px;"><img src="${dataUrl}" style="max-width:100%;height:auto;" /></div>`);
+    } else {
+      win.document.write(`
+        <div style="font-family:Segoe UI,Arial,sans-serif;padding:24px;">
+          <h3>Tài liệu đính kèm: ${fileName || "Tệp tin"}</h3>
+          <p style="margin:12px 0;">Loại tệp này không xem trực tiếp trên trình duyệt được. Hãy tải xuống để mở bằng ứng dụng tương ứng.</p>
+          <a href="${dataUrl}" download="${fileName || "tai_lieu"}" style="display:inline-block;padding:8px 14px;background:#15803d;color:#fff;text-decoration:none;border-radius:6px;">⬇ Tải xuống tài liệu</a>
+        </div>
+      `);
+    }
+  }
+
+  function viewSubjectDoc(rowId, docIdx) {
+    const row = db.doituong.find(r => r.id === rowId);
+    const doc = row && Array.isArray(row.TAI_LIEU_LUU_TRU) ? row.TAI_LIEU_LUU_TRU[docIdx] : null;
+    if (!doc || !doc.file_data) return alert("Không tìm thấy dữ liệu tài liệu.");
+    openDataUrlInNewTab(doc.file_data, doc.file_name, doc.file_type);
+  }
+
+  function viewDraftSubjectDoc(docIdx) {
+    const doc = draftSubjectDocs[docIdx];
+    if (!doc || !doc.file_data) return;
+    openDataUrlInNewTab(doc.file_data, doc.file_name, doc.file_type);
+  }
+
+  function viewAttachedLicense(rowId) {
+    const row = db.cosokd.find(r => r.id === rowId);
+    const lic = row && row.GIAY_PHEP_KD;
+    if (!lic || !lic.file_data) return alert("Cơ sở này chưa đính kèm file ảnh hoặc PDF.");
+    openDataUrlInNewTab(lic.file_data, lic.file_name, lic.file_type);
+  }
+
+  function setResidencySubTab(val) {
+    residencySubTab = val;
+    renderLimit = ROW_PAGE;
+    if (val === "Tạm trú") {
+      filters.residencyStatus = "Thực tế cư trú";
+    } else if (filters.residencyStatus === "Thực tế cư trú") {
+      filters.residencyStatus = "";
+    }
+    renderPage();
+  }
+  let _filterTimer = null;
+  let _composing = false;   // đang gõ tiếng Việt (IME) thì không dựng lại giao diện
+  document.addEventListener("compositionstart", () => { _composing = true; });
+  document.addEventListener("compositionend", () => { _composing = false; });
+
+  function rerenderCurrentView() {
+    const viewEl = document.getElementById("dynamicView");
+    if (currentTab === "vanban") renderVanBanView(viewEl);
+    else renderDataTableView(viewEl, currentTab);
+  }
+
+  // Dựng lại giao diện nhưng giữ nguyên focus + vị trí con trỏ của ô đang gõ
+  function rerenderKeepFocus(renderFn) {
+    const a = document.activeElement;
+    const fk = a && a.dataset ? a.dataset.filterKey : null;
+    let s = 0, e = 0;
+    if (fk) { s = a.selectionStart; e = a.selectionEnd; }
+    renderFn();
+    if (fk) {
+      const el = document.querySelector(`[data-filter-key="${fk}"]`);
+      if (el) {
+        el.focus();
+        try { el.setSelectionRange(s, e); } catch (err) {}
+      }
+    }
+  }
+
+  function updateFilter(key, val) {
+    filters[key] = val;
+    renderLimit = ROW_PAGE;
+    if (key === "overdueTempOnly" && val === true) {
+      residencySubTab = "Tạm trú";
+      renderPage();
+      return;
+    }
+    if (key === "search" || key === "ageMin" || key === "ageMax") {
+      clearTimeout(_filterTimer);
+      const run = () => {
+        if (_composing) { _filterTimer = setTimeout(run, 120); return; }
+        rerenderKeepFocus(rerenderCurrentView);
+      };
+      _filterTimer = setTimeout(run, 250);   // debounce 250ms
+      return;
+    }
+    rerenderCurrentView();
+  }
+
+  function showMoreRows() {
+    renderLimit += ROW_PAGE;
+    rerenderCurrentView();
+  }
+  function resetFilters() {
+    renderLimit = ROW_PAGE;
+    filters = { search: "", residencyStatus: "", overdueTempOnly: false, ageMin: "", ageMax: "", extraFilter: "" };
+    renderPage();
+  }
+
+  function openOverdueTempSelection() {
+    currentTab = "nhankhau";
+    residencySubTab = "Tạm trú";
+    filters = { search: "", residencyStatus: "", overdueTempOnly: true, ageMin: "", ageMax: "", extraFilter: "" };
+    selectedRowIds.clear();
+    document.querySelectorAll(".nav-item").forEach(i => i.classList.toggle("active", i.dataset.tab === "nhankhau"));
+    renderPage();
+  }
+
+  // =========================================================================
+  // 12. MODAL THÊM / SỬA
+  // =========================================================================
+  function openAddModal(forcedCuTruType) {
+    editingId = null;
+    activeModalTableKey = getActiveDataKey();
+    const defaultCuTru = activeModalTableKey === "nhankhau"
+      ? (forcedCuTruType || (residencySubTab === "Tạm trú" ? "Tạm trú" : "Thường trú"))
+      : "";
+    document.getElementById("modalTitle").textContent = defaultCuTru
+      ? `Thêm hồ sơ mới (${defaultCuTru})`
+      : "Thêm hồ sơ mới";
+    draftTienAn = [];
+    draftSubjectDocs = [];
+    draftLicense = { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
+    const defaultRow = activeModalTableKey === "nhankhau"
+      ? { LOAI_CU_TRU: defaultCuTru }
+      : {};
+    renderModalFields(defaultRow, activeModalTableKey);
+    document.getElementById("recordModal").classList.add("open");
+  }
+
+  function openEditModal(id, forceTableKey) {
+    editingId = id;
+    activeModalTableKey = forceTableKey || getActiveDataKey();
+    const row = (db[activeModalTableKey] || []).find(r => r.id === id) || {};
+    document.getElementById("modalTitle").textContent = "Chỉnh sửa thông tin";
+    draftTienAn = Array.isArray(row.TIEN_AN_TIEN_SU) ? JSON.parse(JSON.stringify(row.TIEN_AN_TIEN_SU)) : [];
+    draftSubjectDocs = Array.isArray(row.TAI_LIEU_LUU_TRU) ? JSON.parse(JSON.stringify(row.TAI_LIEU_LUU_TRU)) : [];
+    draftLicense = row.GIAY_PHEP_KD && typeof row.GIAY_PHEP_KD === "object"
+      ? JSON.parse(JSON.stringify(row.GIAY_PHEP_KD))
+      : { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
+    renderModalFields(row, activeModalTableKey);
+    document.getElementById("recordModal").classList.add("open");
+  }
+
+  function renderModalFields(row, tableKey) {
+    const cols = schema[tableKey] || [];
+    const body = document.getElementById("modalFormBody");
+
+    body.innerHTML = cols.map(c => {
+      if (c.type === "auto_age") {
+        const ageVal = calculateAge(row.NGAY_SINH);
+        return `
+          <div class="form-field">
+            <label>${c.label}</label>
+            <input type="text" id="preview_age" value="${ageVal !== '' ? ageVal + ' tuổi' : 'Tự tính theo số năm'}" disabled style="background:#ecfdf5; color:#14532d; font-weight:600;" />
+            <span class="form-hint">Tự tính: Năm hiện tại - Năm sinh</span>
+          </div>
+        `;
+      }
+      if (c.type === "auto_residency_status") {
+        const stVal = getResidencyStatus({ LOAI_CU_TRU: row.LOAI_CU_TRU, HKTT: row.HKTT, NOI_O_HIEN_TAI: row.NOI_O_HIEN_TAI });
+        return `
+          <div class="form-field">
+            <label>${c.label}</label>
+            <input type="text" id="preview_residency" value="${stVal}" disabled style="background:#ecfdf5; color:#14532d; font-weight:600;" />
+          </div>
+        `;
+      }
+      if (c.type === "multi_tien_an") {
+        return `
+          <div class="sub-box">
+            <div class="sub-box-header">
+              <strong>⚖️ Thông tin Tiền án tiền sự (nhiều tiền án cho 1 đối tượng)</strong>
+              <button type="button" class="btn btn-primary btn-sm" onclick="addTienAnRow()">+ Thêm tiền án</button>
+            </div>
+            <div id="tienAnListContainer"></div>
+          </div>
+        `;
+      }
+      if (c.type === "subject_docs") {
+        return `
+          <div class="sub-box">
+            <div class="sub-box-header">
+              <strong>📁 Tài liệu lưu trữ của đối tượng (Quyết định, bản án, ảnh, PDF, Word, Excel...)</strong>
+              <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                + Tải tài liệu lên
+                <input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none" onchange="handleSubjectDocsUpload(event)" />
+              </label>
+            </div>
+            <div id="subjectDocsListContainer"></div>
+          </div>
+        `;
+      }
+      if (c.type === "license_doc") {
+        return `
+          <div class="sub-box">
+            <div class="sub-box-header">
+              <strong>📄 Thông tin Giấy phép kinh doanh (Hình ảnh hoặc file PDF)</strong>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
+              <div class="form-field">
+                <label>Số giấy phép kinh doanh</label>
+                <input type="text" id="lic_so_gp" value="${draftLicense.so_gp || ""}" />
+              </div>
+              <div class="form-field">
+                <label>Ngày cấp</label>
+                <input type="date" id="lic_ngay_cap" value="${draftLicense.ngay_cap || ""}" />
+              </div>
+              <div class="form-field">
+                <label>Tải lên Hình ảnh hoặc PDF</label>
+                <input type="file" accept="image/*,application/pdf" onchange="handleLicenseFileUpload(event)" />
+              </div>
+            </div>
+            <div id="licenseFileStatus" style="margin-top:8px; font-size:12px; color:#14261c;"></div>
+          </div>
+        `;
+      }
+      if (c.type === "select") {
+        const currentSelected = row[c.key] !== undefined && row[c.key] !== "" ? row[c.key] : c.options[0];
+        const extraSelAttr = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview()"` : "";
+        return `
+          <div class="form-field">
+            <label>${c.label}</label>
+            <select data-key="${c.key}" ${extraSelAttr}>
+              ${(c.options || []).map(opt => `<option value="${opt}" ${currentSelected === opt ? "selected" : ""}>${opt}</option>`).join("")}
+            </select>
+          </div>
+        `;
+      }
+
+      if (c.type === "dob_ddmmyyyy") {
+        const valFormatted = formatDateDDMMYYYY(row[c.key] || "");
+        return `
+          <div class="form-field">
+            <label>${c.label}</label>
+            <input type="text" data-key="${c.key}" value="${valFormatted}" placeholder="dd/MM/yyyy" oninput="updateAgePreview(this.value)" onblur="this.value = formatDateDDMMYYYY(this.value); updateAgePreview(this.value);" />
+            <span class="form-hint">Định dạng: dd/MM/yyyy</span>
+          </div>
+        `;
+      }
+
+      if (c.type === "id12") {
+        const valId = String(row[c.key] ?? "").trim();
+        return `
+          <div class="form-field">
+            <label>${c.label}</label>
+            <input type="text" data-key="${c.key}" value="${valId}" maxlength="12" placeholder="0xxxxxxxxxxx (12 số)" oninput="this.value = normalizeId12Input(this.value)" />
+            <span class="form-hint">Gồm 12 chữ số, bắt đầu từ số 0</span>
+          </div>
+        `;
+      }
+
+      let extraAttr = "";
+      if (c.key === "NGAY_SINH") extraAttr = `oninput="updateAgePreview(this.value)"`;
+      if (c.key === "HKTT" || c.key === "NOI_O_HIEN_TAI") extraAttr = `oninput="updateResidencyPreview()"`;
+
+      return `
+        <div class="form-field">
+          <label>${c.label}</label>
+          <input type="${c.type === 'date' ? 'date' : 'text'}" data-key="${c.key}" value="${row[c.key] || ""}" ${extraAttr} />
+        </div>
+      `;
+    }).join("");
+
+    if (tableKey === "doituong") {
+      renderTienAnRows();
+      renderSubjectDocsList();
+    }
+    if (tableKey === "cosokd") renderLicenseFileStatus();
+  }
+
+  function handleSubjectDocsUpload(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        draftSubjectDocs.push({
+          title: file.name.replace(/\.[^/.]+$/, ""),
+          file_name: file.name,
+          file_type: file.type,
+          file_data: e.target.result,
+          uploaded_at: getTodayStr()
+        });
+        renderSubjectDocsList();
+      };
+      reader.readAsDataURL(file);
+    });
+    event.target.value = "";
+  }
+
+  function renderSubjectDocsList() {
+    const wrap = document.getElementById("subjectDocsListContainer");
+    if (!wrap) return;
+    if (!draftSubjectDocs.length) {
+      wrap.innerHTML = `<div style="font-size:12px; color:#4b6b58; padding:4px 0;">Chưa có tài liệu lưu trữ nào. Bấm "+ Tải tài liệu lên" để đính kèm hồ sơ.</div>`;
+      return;
+    }
+    wrap.innerHTML = draftSubjectDocs.map((doc, idx) => `
+      <div class="doc-item-row">
+        <input type="text" placeholder="Tên / trích yếu tài liệu" value="${doc.title || ""}" oninput="draftSubjectDocs[${idx}].title = this.value" />
+        <span style="color:#4b6b58; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${doc.file_name}">📎 ${doc.file_name}</span>
+        <div class="action-group">
+          <button type="button" class="btn btn-outline btn-sm" onclick="viewDraftSubjectDoc(${idx})">Xem</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeSubjectDoc(${idx})">Gỡ</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function removeSubjectDoc(idx) {
+    draftSubjectDocs.splice(idx, 1);
+    renderSubjectDocsList();
+  }
+
+  function updateAgePreview(dobVal) {
+    const el = document.getElementById("preview_age");
+    if (el) {
+      const age = calculateAge(dobVal);
+      el.value = age !== "" ? `${age} tuổi` : "Tự tính theo số năm";
+    }
+  }
+
+  function updateResidencyPreview() {
+    const el = document.getElementById("preview_residency");
+    if (!el) return;
+    const loai = document.querySelector('#modalFormBody [data-key="LOAI_CU_TRU"]')?.value || "";
+    const hktt = document.querySelector('#modalFormBody [data-key="HKTT"]')?.value || "";
+    const cur = document.querySelector('#modalFormBody [data-key="NOI_O_HIEN_TAI"]')?.value || "";
+    el.value = getResidencyStatus({ LOAI_CU_TRU: loai, HKTT: hktt, NOI_O_HIEN_TAI: cur });
+  }
+
+  function renderTienAnRows() {
+    const wrap = document.getElementById("tienAnListContainer");
+    if (!wrap) return;
+    if (!draftTienAn.length) {
+      wrap.innerHTML = `<div style="font-size:12px; color:#4b6b58; padding:4px 0;">Chưa có tiền án/tiền sự. Bấm "+ Thêm tiền án" để nhập.</div>`;
+      return;
+    }
+    wrap.innerHTML = draftTienAn.map((item, idx) => `
+      <div class="tien-an-item">
+        <input type="text" placeholder="Bản án" value="${item.ban_an || ""}" oninput="draftTienAn[${idx}].ban_an = this.value" />
+        <input type="text" placeholder="Tội danh" value="${item.toi_danh || ""}" oninput="draftTienAn[${idx}].toi_danh = this.value" />
+        <input type="date" title="Ngày chấp hành" value="${item.ngay_chap_hanh || ""}" oninput="draftTienAn[${idx}].ngay_chap_hanh = this.value" />
+        <input type="date" title="Ngày chấp hành xong" value="${item.ngay_chap_hanh_xong || ""}" oninput="draftTienAn[${idx}].ngay_chap_hanh_xong = this.value" />
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeTienAnRow(${idx})">Xóa</button>
+      </div>
+    `).join("");
+  }
+
+  function addTienAnRow() {
+    draftTienAn.push({ ban_an: "", toi_danh: "", ngay_chap_hanh: "", ngay_chap_hanh_xong: "" });
+    renderTienAnRows();
+  }
+
+  function removeTienAnRow(idx) {
+    draftTienAn.splice(idx, 1);
+    renderTienAnRows();
+  }
+
+  function handleLicenseFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      draftLicense.file_name = file.name;
+      draftLicense.file_type = file.type;
+      draftLicense.file_data = e.target.result;
+      renderLicenseFileStatus();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderLicenseFileStatus() {
+    const el = document.getElementById("licenseFileStatus");
+    if (!el) return;
+    if (draftLicense.file_name) {
+      el.innerHTML = `File đã đính kèm: <strong>${draftLicense.file_name}</strong> <button type="button" class="btn btn-outline btn-sm" onclick="clearLicenseFile()">Gỡ file</button>`;
+    } else {
+      el.textContent = "Chưa có hình ảnh hoặc file PDF giấy phép kinh doanh đính kèm.";
+    }
+  }
+
+  function clearLicenseFile() {
+    draftLicense.file_name = "";
+    draftLicense.file_type = "";
+    draftLicense.file_data = "";
+    renderLicenseFileStatus();
+  }
+
+  function saveRecord() {
+    const tKey = activeModalTableKey;
+    const cols = schema[tKey] || [];
+    const inputs = document.querySelectorAll("#modalFormBody [data-key]");
+    const record = editingId ? { ...(db[tKey] || []).find(r => r.id === editingId) } : { id: newId() };
+
+    inputs.forEach(inp => {
+      record[inp.dataset.key] = inp.value.trim();
+    });
+
+    for (const c of cols) {
+      if (c.type === "dob_ddmmyyyy" && record[c.key]) {
+        record[c.key] = formatDateDDMMYYYY(record[c.key]);
+      }
+      if (c.type === "id12" && record[c.key]) {
+        const cleanedId = normalizeId12Input(record[c.key]);
+        record[c.key] = cleanedId;
+        if (!isValidId12(cleanedId)) {
+          alert(`Số định danh (${c.label}) phải gồm đúng 12 chữ số và bắt đầu từ số 0.`);
+          return;
+        }
+      }
+    }
+
+    if (tKey === "doituong") {
+      record.TIEN_AN_TIEN_SU = draftTienAn.filter(t => t.ban_an || t.toi_danh || t.ngay_chap_hanh || t.ngay_chap_hanh_xong);
+      record.TAI_LIEU_LUU_TRU = draftSubjectDocs;
+    }
+    if (tKey === "cosokd") {
+      record.GIAY_PHEP_KD = {
+        so_gp: (document.getElementById("lic_so_gp")?.value || "").trim(),
+        ngay_cap: document.getElementById("lic_ngay_cap")?.value || "",
+        file_name: draftLicense.file_name || "",
+        file_type: draftLicense.file_type || "",
+        file_data: draftLicense.file_data || ""
+      };
+    }
+
+    record.updatedAt = Date.now();
+    pushUndoSnapshot(editingId ? "Sửa hồ sơ" : "Thêm hồ sơ mới");
+    if (editingId) {
+      const idx = db[tKey].findIndex(r => r.id === editingId);
+      if (idx !== -1) db[tKey][idx] = record;
+    } else {
+      db[tKey].push(record);
+    }
+    persist();
+    closeModal();
+    renderPage();
+  }
+
+  function deleteRecord(id, forceTableKey) {
+    if (!confirm("Bạn có chắc muốn xóa dòng dữ liệu này?")) return;
+    const tKey = forceTableKey || getActiveDataKey();
+    pushUndoSnapshot("Xóa 1 dòng dữ liệu");
+    addTombstones(tKey, [id]);
+    db[tKey] = db[tKey].filter(r => r.id !== id);
+    selectedRowIds.delete(id);
+    persist();
+    renderPage();
+  }
+
+  function closeModal() {
+    document.getElementById("recordModal").classList.remove("open");
+  }
+
+  function openAddColumnPrompt() {
+    const tKey = getActiveDataKey();
+    const colName = prompt("Nhập tên cột mới bạn muốn thêm vào bảng này:");
+    if (!colName || !colName.trim()) return;
+    pushUndoSnapshot("Thêm cột mới");
+    const label = colName.trim().toUpperCase();
+    const key = "COL_" + Date.now();
+    schema[tKey].push({ key, label, type: inferFieldTypeFromLabel(label) });
+    persist();
+    renderPage();
+  }
+
+  // =========================================================================
+  // 13. MỤC 4: THỐNG KÊ (BIỂU ĐỒ TRÒN & BẢNG SỐ LIỆU)
+  // =========================================================================
+  function renderPieChartHtml(title, items) {
+    const total = items.reduce((sum, item) => sum + Number(item.value || 0), 0);
+
+    if (total === 0) {
+      return `
+        <div class="pie-chart-wrap">
+          <div class="pie-circle" style="background: #e5e7eb;">
+            <span style="background:#fff;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700;">0%</span>
+          </div>
+          <div style="font-size:12px;color:#4b6b58;">${title}: Chưa có dữ liệu</div>
+        </div>
+      `;
+    }
+
+    let currentDeg = 0;
+    const stops = items.map(item => {
+      const val = Number(item.value || 0);
+      const deg = (val / total) * 360;
+      const start = currentDeg.toFixed(2);
+      const end = (currentDeg + deg).toFixed(2);
+      currentDeg += deg;
+      return `${item.color} ${start}deg ${end}deg`;
+    });
+
+    const legendHtml = items.map(item => {
+      const val = Number(item.value || 0);
+      const pct = ((val / total) * 100).toFixed(1);
+      return `
+        <div class="pie-legend-item">
+          <span><span class="pie-swatch" style="background:${item.color};"></span><strong>${item.label}</strong></span>
+          <span><strong>${val}</strong> (${pct}%)</span>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="pie-layout">
+        <div class="pie-chart-wrap">
+          <div class="pie-circle" style="background: conic-gradient(${stops.join(", ")});"></div>
+          <div style="font-size:12px;font-weight:600;color:#14532d;">${title} (Tổng: ${total})</div>
+        </div>
+        <div class="pie-legend">${legendHtml}</div>
+      </div>
+    `;
+  }
+
+  function calcHouseholdCount(rows) {
+    const matchedHeads = new Set();
+    rows.forEach(r => {
+      const hoTen = normalizeCompareStr(r.HO_TEN);
+      const chuHo = normalizeCompareStr(r.CHU_HO);
+      if (hoTen && chuHo && hoTen === chuHo) {
+        matchedHeads.add(hoTen);
+      }
+    });
+    if (matchedHeads.size > 0) return matchedHeads.size;
+
+    const fallbackHeads = new Set(
+      rows.map(r => normalizeCompareStr(r.CHU_HO)).filter(Boolean)
+    );
+    return fallbackHeads.size;
+  }
+
+  function calcPopulationGroupStats(rows) {
+    const soHo = calcHouseholdCount(rows);
+    let tongNam = 0;
+    let tongNu = 0;
+    let tren14Tuoi = 0;
+
+    rows.forEach(r => {
+      const gt = normalizeCompareStr(r.GIOI_TINH);
+      if (gt === "nam") tongNam++;
+      else if (gt === "nữ" || gt === "nu") tongNu++;
+
+      const age = calculateAge(r.NGAY_SINH);
+      if (age !== "" && Number(age) > 14) tren14Tuoi++;
+    });
+
+    return {
+      tongNhanKhau: rows.length,
+      soHo,
+      tongNam,
+      tongNu,
+      tren14Tuoi
+    };
+  }
+
+  function renderStatsView(container) {
+    const nk = db.nhankhau || [];
+    const thucTeRows = nk.filter(r => getResidencyStatus(r) === "Thực tế cư trú");
+    const thuongTruRows = nk.filter(r => r.LOAI_CU_TRU === "Thường trú");
+    const tamTruRows = nk.filter(r => r.LOAI_CU_TRU === "Tạm trú");
+    const overdueTempCount = getOverdueTempRows().length;
+
+    const stThucTe = calcPopulationGroupStats(thucTeRows);
+    const stThuongTru = calcPopulationGroupStats(thuongTruRows);
+    const stTamTru = calcPopulationGroupStats(tamTruRows);
+
+    const dt = db.doituong || [];
+    const dtPhapLuat = dt.filter(r => r.LOAI_DOI_TUONG === "Quản lý theo diện pháp luật");
+    const dtNghiepVu = dt.filter(r => r.LOAI_DOI_TUONG === "Quản lý theo diện nghiệp vụ");
+    const dtKhac = dt.filter(r => !r.LOAI_DOI_TUONG || r.LOAI_DOI_TUONG === "Quản lý khác");
+
+    const cs = db.cosokd || [];
+    const csDayDu = cs.filter(r => isCosoProfileComplete(r));
+    const csThieu = cs.filter(r => !isCosoProfileComplete(r));
+
+    const nkPieHtml = renderPieChartHtml("Tỷ trọng Nhân khẩu", [
+      { label: "Thường trú", value: thuongTruRows.length, color: "#15803d" },
+      { label: "Tạm trú", value: tamTruRows.length, color: "#0d9488" }
+    ]);
+
+    const dtPieHtml = renderPieChartHtml("Tỷ trọng Đối tượng", [
+      { label: "Diện pháp luật", value: dtPhapLuat.length, color: "#15803d" },
+      { label: "Diện nghiệp vụ", value: dtNghiepVu.length, color: "#d97706" },
+      { label: "Diện khác", value: dtKhac.length, color: "#0284c7" }
+    ]);
+
+    const csPieHtml = renderPieChartHtml("Tỷ trọng Cơ sở kinh doanh", [
+      { label: "Hồ sơ đầy đủ", value: csDayDu.length, color: "#15803d" },
+      { label: "Hồ sơ chưa đầy đủ", value: csThieu.length, color: "#dc2626" }
+    ]);
+
+    container.innerHTML = `
+      <!-- 1. THỐNG KÊ NHÂN KHẨU -->
+      <div class="panel">
+        <div class="stat-section-title">
+          <span>1. Thống kê Nhân khẩu</span>
+          <div class="action-group">
+            <span class="pill pill-warn">Trễ hạn tạm trú: ${overdueTempCount}</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openOverdueTempSelection()">Mở danh sách trễ hạn để chọn</button>
+            <span class="pill pill-ok">Tổng nhân khẩu: ${nk.length}</span>
+          </div>
+        </div>
+        ${nkPieHtml}
+        <div class="table-container" style="min-height:auto; overflow:auto;">
+          <table class="stat-matrix-table">
+            <thead>
+              <tr>
+                <th>Nhóm thống kê</th>
+                <th>Tổng số hộ</th>
+                <th>Tổng Nam</th>
+                <th>Tổng Nữ</th>
+                <th>Trên 14 tuổi</th>
+                <th>Tổng nhân khẩu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Thực tế cư trú</strong></td>
+                <td><span class="num-highlight">${stThucTe.soHo}</span></td>
+                <td><span class="num-highlight">${stThucTe.tongNam}</span></td>
+                <td><span class="num-highlight">${stThucTe.tongNu}</span></td>
+                <td><span class="num-highlight">${stThucTe.tren14Tuoi}</span></td>
+                <td>${stThucTe.tongNhanKhau}</td>
+              </tr>
+              <tr>
+                <td><strong>Thường trú</strong></td>
+                <td><span class="num-highlight">${stThuongTru.soHo}</span></td>
+                <td><span class="num-highlight">${stThuongTru.tongNam}</span></td>
+                <td><span class="num-highlight">${stThuongTru.tongNu}</span></td>
+                <td><span class="num-highlight">${stThuongTru.tren14Tuoi}</span></td>
+                <td>${stThuongTru.tongNhanKhau}</td>
+              </tr>
+              <tr>
+                <td><strong>Tạm trú</strong></td>
+                <td><span class="num-highlight">${stTamTru.soHo}</span></td>
+                <td><span class="num-highlight">${stTamTru.tongNam}</span></td>
+                <td><span class="num-highlight">${stTamTru.tongNu}</span></td>
+                <td><span class="num-highlight">${stTamTru.tren14Tuoi}</span></td>
+                <td>${stTamTru.tongNhanKhau}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. THỐNG KÊ ĐỐI TƯỢNG -->
+      <div class="panel">
+        <div class="stat-section-title">
+          <span>2. Thống kê Đối tượng theo diện quản lý</span>
+          <span class="pill pill-ok">Tổng đối tượng: ${dt.length}</span>
+        </div>
+        ${dtPieHtml}
+        <div class="grid-cards">
+          <div class="stat-card">
+            <div class="label">DIỆN PHÁP LUẬT</div>
+            <div class="value">${dtPhapLuat.length}</div>
+            <div class="sub">Đang quản lý: ${dtPhapLuat.filter(r => r.TINH_TRANG_QUAN_LY !== "Đã kết thúc").length} • Đã kết thúc: ${dtPhapLuat.filter(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc").length}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">DIỆN NGHIỆP VỤ</div>
+            <div class="value">${dtNghiepVu.length}</div>
+            <div class="sub">Đang quản lý: ${dtNghiepVu.filter(r => r.TINH_TRANG_QUAN_LY !== "Đã kết thúc").length} • Đã kết thúc: ${dtNghiepVu.filter(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc").length}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">DIỆN KHÁC</div>
+            <div class="value">${dtKhac.length}</div>
+            <div class="sub">Đang quản lý: ${dtKhac.filter(r => r.TINH_TRANG_QUAN_LY !== "Đã kết thúc").length} • Đã kết thúc: ${dtKhac.filter(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc").length}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. THỐNG KÊ CƠ SỞ KINH DOANH -->
+      <div class="panel">
+        <div class="stat-section-title">
+          <span>3. Thống kê Cơ sở kinh doanh</span>
+          <span class="pill pill-ok">Tổng cơ sở: ${cs.length}</span>
+        </div>
+        ${csPieHtml}
+        <div class="grid-cards">
+          <div class="stat-card">
+            <div class="label">TỔNG SỐ CƠ SỞ</div>
+            <div class="value">${cs.length}</div>
+            <div class="sub">Đã nhập thông tin giấy phép: ${cs.filter(r => r.GIAY_PHEP_KD && (r.GIAY_PHEP_KD.so_gp || r.GIAY_PHEP_KD.file_data)).length}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">HỒ SƠ ĐẦY ĐỦ</div>
+            <div class="value" style="color:#15803d">${csDayDu.length}</div>
+            <div class="sub">Có tên cơ sở, chủ cơ sở và giấy phép KD</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">HỒ SƠ CHƯA ĐẦY ĐỦ / CẦN BỔ SUNG</div>
+            <div class="value" style="color:${csThieu.length ? '#d97706' : '#15803d'}">${csThieu.length}</div>
+            <div class="sub">Thiếu chủ cơ sở hoặc thông tin/file giấy phép KD</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 14. MỤC 6: TIỆN ÍCH KHÁC
+  // =========================================================================
+  function renderUtilitiesView(container) {
+    const missingList = findMissingFieldsReport();
+    const alMin = getAutoLockMin();
+    const hasBio = Boolean(vault && vault.bio);
+    container.innerHTML = `
+      <div class="panel no-print">
+        <h3>🔐 Bảo mật</h3>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
+          <div>Dữ liệu trên máy này: <span class="pill pill-ok">Đã mã hóa AES-256</span></div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>Face ID / vân tay trên máy này:</span>
+            ${hasBio ? `<span class="pill pill-ok">Đang bật</span> <button class="btn btn-outline btn-sm" onclick="disableBiometric(false)">Tắt</button>`
+                     : `<span class="pill pill-warn">Chưa bật</span> <button class="btn btn-primary btn-sm" onclick="enableBiometric()">🆔 Bật Face ID / vân tay</button>`}
+          </div>
+          ${!bioPossible() ? `<div class="form-hint">Face ID/vân tay chỉ dùng được khi mở qua link https (vd: GitHub Pages), không dùng được khi mở file trực tiếp.</div>` : ""}
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>Tự khóa khi không dùng:</span>
+            <select onchange="setAutoLockMin(Number(this.value))">
+              ${[[1,"1 phút"],[5,"5 phút"],[10,"10 phút"],[15,"15 phút"],[30,"30 phút"],[60,"60 phút"],[0,"Không tự khóa"]].map(([v,l]) => `<option value="${v}" ${alMin === v ? "selected" : ""}>${l}</option>`).join("")}
+            </select>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-outline" onclick="changePassword()">🔑 Đổi mật khẩu</button>
+            <button class="btn btn-warning" onclick="lockNow()">🔒 Khóa ngay</button>
+          </div>
+          <div class="form-hint">Lưu ý: file Excel xuất ra KHÔNG được mã hóa — hãy cẩn thận khi gửi file Excel.</div>
+        </div>
+      </div>
+
+      <div class="panel no-print">
+        <h3>🔄 Đồng bộ dữ liệu giữa điện thoại và máy tính</h3>
+        <ol style="font-size:13px; color:#14261c; padding-left:18px; line-height:1.6;">
+          <li>Trên máy đã nhập liệu: bấm <strong>📤 Gửi dữ liệu</strong> → được file <code>KP2A_dongbo_....json</code> (trên điện thoại có thể gửi thẳng qua Zalo/Drive/Email).</li>
+          <li>Trên máy kia: bấm <strong>📥 Nhận dữ liệu</strong>, chọn file đó → chọn <strong>Gộp</strong> (khuyên dùng).</li>
+          <li>Khi gộp: hồ sơ mới được thêm, hồ sơ sửa sau cùng được giữ, hồ sơ đã xóa ở máy kia cũng bị xóa ở đây.</li>
+          <li>File đồng bộ <strong>đã được mã hóa</strong>: phải có mật khẩu của máy gửi mới mở được.</li>
+        </ol>
+        <div class="action-group" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="exportSyncFile()">📤 Gửi dữ liệu</button>
+          <label class="btn btn-warning">📥 Nhận dữ liệu<input type="file" accept=".json,application/json" style="display:none" onchange="importSyncFile(event)" /></label>
+        </div>
+        <p style="font-size:12px; color:#4b6b58; margin-top:8px;">${qrEsc(localStorage.getItem("app_last_sync_v3") ? "Lần đồng bộ gần nhất: " + localStorage.getItem("app_last_sync_v3") : "Chưa đồng bộ lần nào trên thiết bị này.")}</p>
+      </div>
+
+      <div class="panel no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3>📋 Tải biểu mẫu lên & Tự tạo trường nhập liệu</h3>
+            <p style="font-size:13px; color:#4b6b58;">Tải file biểu mẫu lên hoặc nhập danh sách cột để tự tạo các trường nhập liệu cho từng mục/nhóm.</p>
+          </div>
+          <div class="action-group">
+            ${renderUndoButton()}
+            <button class="btn btn-primary" onclick="openTemplateModal('ACTIVE_CONTEXT')">📋 Tải biểu mẫu lên</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel no-print">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3>📋 Thống kê trường thông tin còn thiếu & Đặt lịch bổ sung hằng ngày</h3>
+          <div class="action-group">
+            <label style="font-size:12.5px; display:inline-flex; align-items:center; gap:5px;">
+              <input type="checkbox" id="schedEnabled" ${scheduleCfg.enabled ? "checked" : ""} onchange="updateScheduleConfig()" />
+              Bật nhắc hằng ngày
+            </label>
+            <input type="time" id="schedTime" value="${scheduleCfg.time || "08:30"}" onchange="updateScheduleConfig()" />
+            <button class="btn btn-primary btn-sm" onclick="requestBrowserNotificationPermission()">🔔 Bật thông báo trình duyệt</button>
+          </div>
+        </div>
+
+        <p style="font-size:13px; color:#4b6b58; margin-bottom:10px;">
+          Tổng số hồ sơ đang thiếu trường thông tin: <strong style="color:#d97706;">${missingList.length}</strong>
+        </p>
+
+        <div class="table-container" style="min-height:140px; max-height:240px;">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>STT</th>
+                <th>MỤC</th>
+                <th>HỒ SƠ</th>
+                <th>CÁC TRƯỜNG CÒN THIẾU</th>
+                <th>THAO TÁC</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${missingList.length === 0 ? `
+                <tr><td colspan="6" style="text-align:center; color:#15803d;">Tất cả hồ sơ đã đầy đủ các trường thông tin bắt buộc.</td></tr>
+              ` : missingList.map((m, i) => `
+                <tr>
+                  <td>•</td>
+                  <td>${i + 1}</td>
+                  <td>${m.tableName}</td>
+                  <td><strong>${m.recordName}</strong></td>
+                  <td><span class="pill pill-warn">${m.missingCols.join(", ")}</span></td>
+                  <td><button class="btn btn-outline btn-sm" onclick="openMissingRecord('${m.tableKey}', ${m.recordId})">Bổ sung ngay</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel no-print">
+        <h3>🔳 Xuất file quét mã QR (dùng riêng, không làm nặng ứng dụng)</h3>
+        <p style="font-size:13px; color:#4b6b58; margin:4px 0 10px;">Tạo 1 file .html độc lập từ mục Nhân khẩu: mỗi lần hiện 1 mã QR dạng căn cước, có ô tìm kiếm, lọc Thường trú/Tạm trú, chỉ người có SĐT. Mở được trên điện thoại/máy tính, không cần mạng.</p>
+        <div class="toolbar" style="padding:10px; background:#f0fdf4;">
+          <div class="filter-group">
+            <input type="text" id="qrTitle" style="min-width:260px" placeholder="Tiêu đề (vd: Quét mã QR – KP28)" value="${qrEsc(qrConfig.title)}" oninput="qrConfig.title = this.value" />
+            <select onchange="onChangeQrExport('residency', this.value)">
+              <option value="ALL" ${qrConfig.residency === 'ALL' ? 'selected' : ''}>Tất cả cư trú</option>
+              <option value="Thường trú" ${qrConfig.residency === 'Thường trú' ? 'selected' : ''}>Thường trú</option>
+              <option value="Tạm trú" ${qrConfig.residency === 'Tạm trú' ? 'selected' : ''}>Tạm trú</option>
+            </select>
+            <select onchange="onChangeQrExport('kp', this.value)">
+              <option value="">Tất cả KP</option>
+              ${qrListKp().map(k => `<option value="${qrEsc(k)}" ${qrConfig.kp === k ? 'selected' : ''}>${qrEsc(k)}</option>`).join("")}
+            </select>
+            <button class="btn btn-primary" onclick="exportQrViewerFile()">📥 Xuất file quét QR (.html)</button>
+          </div>
+        </div>
+        <div id="qrExportInfo" style="font-size:13px; color:#4b6b58; margin-top:8px;"></div>
+      </div>
+
+      <div class="grid-cards no-print">
+        <div class="panel">
+          <h3>Chuẩn hóa Họ Tên</h3>
+          <p style="font-size:13px; color:#4b6b58; margin-bottom:12px;">Viết hoa chữ cái đầu và xóa khoảng trắng thừa cho Họ tên và Chủ hộ.</p>
+          <button class="btn btn-primary" onclick="normalizeAllNames()">✨ Chạy chuẩn hóa</button>
+        </div>
+        <div class="panel">
+          <h3>Khôi phục cấu trúc cột</h3>
+          <p style="font-size:13px; color:#4b6b58; margin-bottom:12px;">Đưa danh sách cột về mặc định chuẩn mới nhất.</p>
+          <button class="btn btn-outline" onclick="resetDefaultSchema()">↺ Khôi phục mặc định</button>
+        </div>
+      </div>
+    `;
+
+    refreshQrExportInfo();
+  }
+
+  function updateScheduleConfig() {
+    scheduleCfg.enabled = Boolean(document.getElementById("schedEnabled")?.checked);
+    scheduleCfg.time = document.getElementById("schedTime")?.value || "08:30";
+    scheduleCfg.lastDismissedDate = "";
+    persist();
+  }
+
+  function requestBrowserNotificationPermission() {
+    if (!("Notification" in window)) return alert("Trình duyệt này không hỗ trợ thông báo hệ thống.");
+    Notification.requestPermission().then(perm => {
+      alert(perm === "granted" ? "Đã bật thông báo trình duyệt thành công!" : "Thông báo chưa được cấp quyền.");
+    });
+  }
+
+  function openMissingRecord(tableKey, recordId) {
+    if (tableKey.startsWith("vb_")) {
+      currentTab = "vanban";
+      activeVbGroup = tableKey;
+    } else {
+      currentTab = tableKey;
+    }
+    document.querySelectorAll(".nav-item").forEach(i => i.classList.toggle("active", i.dataset.tab === currentTab));
+    renderPage();
+    openEditModal(recordId, tableKey);
+  }
+
+  // =========================================================================
+  // XUẤT FILE QUÉT MÃ QR (file .html độc lập, mã QR chỉ được vẽ khi xem từng người)
+  // =========================================================================
+// Bộ mã hóa QR (byte mode, mức sửa lỗi M, phiên bản 1-40, tự chọn phiên bản & mặt nạ)
+function qrMatrix(text) {
+  var ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+  var BLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+  function rawModules(v) {
+    var r = (16 * v + 128) * v + 64;
+    if (v >= 2) { var n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+    return r;
+  }
+  function dataCodewords(v) { return Math.floor(rawModules(v) / 8) - ECC[v] * BLK[v]; }
+  var data = Array.prototype.slice.call(new TextEncoder().encode(String(text)));
+  var ver = 0;
+  for (var v = 1; v <= 40; v++) {
+    if (4 + (v < 10 ? 8 : 16) + data.length * 8 <= dataCodewords(v) * 8) { ver = v; break; }
+  }
+  if (!ver) throw new Error("Nội dung quá dài cho mã QR");
+  var bits = [];
+  function put(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+  put(4, 4); put(data.length, ver < 10 ? 8 : 16);
+  data.forEach(function (b) { put(b, 8); });
+  var cap = dataCodewords(ver) * 8;
+  put(0, Math.min(4, cap - bits.length));
+  put(0, (8 - bits.length % 8) % 8);
+  for (var pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  var cw = [];
+  for (var i = 0; i < bits.length; i += 8) { var x = 0; for (var j = 0; j < 8; j++) x = (x << 1) | bits[i + j]; cw.push(x); }
+
+  function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; }
+  function divisor(deg) {
+    var r = []; for (var i = 0; i < deg; i++) r.push(0); r[deg - 1] = 1;
+    var root = 1;
+    for (var i = 0; i < deg; i++) { for (var j = 0; j < deg; j++) { r[j] = mul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = mul(root, 2); }
+    return r;
+  }
+  function remainder(d, div) {
+    var r = div.map(function () { return 0; });
+    d.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= mul(c, f); }); });
+    return r;
+  }
+  var nb = BLK[ver], el = ECC[ver], raw = Math.floor(rawModules(ver) / 8);
+  var shortN = nb - raw % nb, shortLen = Math.floor(raw / nb), div = divisor(el), blocks = [], k = 0;
+  for (var i = 0; i < nb; i++) {
+    var dl = shortLen - el + (i < shortN ? 0 : 1);
+    var dat = cw.slice(k, k + dl); k += dl;
+    var ecc = remainder(dat, div);
+    if (i < shortN) dat.push(0);
+    blocks.push(dat.concat(ecc));
+  }
+  var all = [];
+  for (var i = 0; i < blocks[0].length; i++)
+    blocks.forEach(function (b, j) { if (i != shortLen - el || j >= shortN) all.push(b[i]); });
+
+  var size = ver * 4 + 17, M = [], F = [];
+  for (var y = 0; y < size; y++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+  function setF(x, y, d) { M[y][x] = d; F[y][x] = true; }
+  for (var i = 0; i < size; i++) { setF(6, i, i % 2 == 0); setF(i, 6, i % 2 == 0); }
+  function finder(cx, cy) {
+    for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+      var dist = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy;
+      if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, dist != 2 && dist != 4);
+    }
+  }
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  var pos = [];
+  if (ver > 1) {
+    var na = Math.floor(ver / 7) + 2, step = ver == 32 ? 26 : Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2;
+    pos = [6]; for (var p = size - 7; pos.length < na; p -= step) pos.splice(1, 0, p);
+  }
+  for (var a = 0; a < pos.length; a++) for (var b = 0; b < pos.length; b++) {
+    if ((a == 0 && b == 0) || (a == 0 && b == pos.length - 1) || (a == pos.length - 1 && b == 0)) continue;
+    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setF(pos[a] + dx, pos[b] + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1);
+  }
+  function fmt(mask) {
+    var d = (0 << 3) | mask, r = d;
+    for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    var bs = ((d << 10) | r) ^ 0x5412;
+    function g(i) { return ((bs >>> i) & 1) != 0; }
+    for (var i = 0; i <= 5; i++) setF(8, i, g(i));
+    setF(8, 7, g(6)); setF(8, 8, g(7)); setF(7, 8, g(8));
+    for (var i = 9; i < 15; i++) setF(14 - i, 8, g(i));
+    for (var i = 0; i < 8; i++) setF(size - 1 - i, 8, g(i));
+    for (var i = 8; i < 15; i++) setF(8, size - 15 + i, g(i));
+    setF(8, size - 8, true);
+  }
+  fmt(0);
+  if (ver >= 7) {
+    var r = ver; for (var i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+    var vb = (ver << 12) | r;
+    for (var i = 0; i < 18; i++) { var c = ((vb >>> i) & 1) != 0, a = size - 11 + i % 3, b = Math.floor(i / 3); setF(a, b, c); setF(b, a, c); }
+  }
+  var bi = 0;
+  for (var right = size - 1; right >= 1; right -= 2) {
+    if (right == 6) right = 5;
+    for (var vert = 0; vert < size; vert++) for (var j = 0; j < 2; j++) {
+      var x = right - j, up = ((right + 1) & 2) == 0, y = up ? size - 1 - vert : vert;
+      if (!F[y][x] && bi < all.length * 8) { M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) != 0; bi++; }
+    }
+  }
+  function mask(m) {
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+      var inv;
+      switch (m) {
+        case 0: inv = (x + y) % 2 == 0; break;
+        case 1: inv = y % 2 == 0; break;
+        case 2: inv = x % 3 == 0; break;
+        case 3: inv = (x + y) % 3 == 0; break;
+        case 4: inv = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 == 0; break;
+        case 5: inv = x * y % 2 + x * y % 3 == 0; break;
+        case 6: inv = (x * y % 2 + x * y % 3) % 2 == 0; break;
+        default: inv = ((x + y) % 2 + x * y % 3) % 2 == 0;
+      }
+      if (inv && !F[y][x]) M[y][x] = !M[y][x];
+    }
+  }
+  function penalty() {
+    var s = 0, i, j, dark = 0;
+    for (var t = 0; t < 2; t++) {
+      for (i = 0; i < size; i++) {
+        var run = 1, line = "";
+        for (j = 0; j < size; j++) {
+          var c = t ? M[j][i] : M[i][j]; line += c ? "1" : "0";
+          if (j > 0) { var pv = t ? M[j - 1][i] : M[i][j - 1]; if (c === pv) { run++; if (run == 5) s += 3; else if (run > 5) s++; } else run = 1; }
+        }
+        var m1 = line.match(/(?=(10111010000|00001011101))/g); if (m1) s += 40 * m1.length;
+      }
+    }
+    for (i = 0; i < size - 1; i++) for (j = 0; j < size - 1; j++) { var c = M[i][j]; if (c === M[i][j + 1] && c === M[i + 1][j] && c === M[i + 1][j + 1]) s += 3; }
+    for (i = 0; i < size; i++) for (j = 0; j < size; j++) if (M[i][j]) dark++;
+    s += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+    return s;
+  }
+  var best = 0, bestP = Infinity;
+  for (var m = 0; m < 8; m++) {
+    mask(m); fmt(m);
+    var p = penalty();
+    if (p < bestP) { best = m; bestP = p; }
+    mask(m);
+  }
+  mask(best); fmt(best);
+  return { size: size, version: ver, modules: M };
+}
+
+  function qrEsc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function qrListKp() {
+    const set = new Set();
+    (db.nhankhau || []).forEach(r => { const k = String(r.KP || "").trim(); if (k) set.add(k); });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+  }
+
+  function qrFindPhoneKey() {
+    const c = (schema.nhankhau || []).find(c => /DIEN_THOAI|SDT|PHONE|SO_DT/i.test(c.key) || /điện thoại|sđt/i.test(c.label || ""));
+    return c ? c.key : null;
+  }
+
+  function qrCollectPeople() {
+    const phoneKey = qrFindPhoneKey();
+    const people = [];
+    let skipped = 0;
+    (db.nhankhau || []).forEach(r => {
+      if (qrConfig.residency !== "ALL" && r.LOAI_CU_TRU !== qrConfig.residency) return;
+      if (qrConfig.kp && String(r.KP || "").trim() !== qrConfig.kp) return;
+      const id = String(r.DINH_DANH || "").replace(/\D/g, "");
+      const name = String(r.HO_TEN || "").trim().replace(/\s+/g, " ").toLocaleUpperCase("vi-VN");
+      if (id.length !== 12 || !name) { skipped++; return; }
+      const isTam = r.LOAI_CU_TRU === "Tạm trú";
+      people.push({
+        k: r.LOAI_CU_TRU || "",
+        id: id,
+        t: name,
+        d: formatDateDDMMYYYY(r.NGAY_SINH),
+        g: String(r.GIOI_TINH || "").trim(),
+        p: phoneKey ? String(r[phoneKey] || "").trim() : "",
+        a: String(r.HKTT || r.NOI_O_HIEN_TAI || "").trim(),
+        tam: String(isTam ? (r.NOI_O_HIEN_TAI || "") : (r.SO_HSCT || "")).trim()
+      });
+    });
+    return { people, skipped, hasPhoneCol: Boolean(phoneKey) };
+  }
+
+  function refreshQrExportInfo() {
+    const el = document.getElementById("qrExportInfo");
+    if (!el) return;
+    const { people, skipped, hasPhoneCol } = qrCollectPeople();
+    const withPhone = people.filter(p => p.p).length;
+    el.innerHTML = `Sẽ xuất <strong>${people.length}</strong> người`
+      + (skipped ? ` • bỏ qua <strong>${skipped}</strong> người thiếu họ tên hoặc định danh 12 số` : "")
+      + (hasPhoneCol ? ` • có SĐT: <strong>${withPhone}</strong>` : ` • chưa có cột "Số điện thoại" trong Nhân khẩu (dùng ➕ Thêm cột mới nếu cần hiển thị SĐT)`);
+  }
+
+  function onChangeQrExport(key, val) {
+    qrConfig[key] = val;
+    refreshQrExportInfo();
+  }
+
+  // ----- Phần chạy bên trong file xuất ra (được chép nguyên văn vào file .html) -----
+  function qrViewerMain(P) {
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+    P.forEach(p => { p.n = norm([p.t, p.id, p.a, p.p, p.tam].join(" ")); });
+    const LIST_MAX = 1500;
+    let F = [], i = 0, timer = null;
+
+    function payload(p) {
+      return p.id + "||" + p.t + "|" + String(p.d || "").replace(/\//g, "") + "|" + (p.g || "") + "|" + p.a + "|";
+    }
+    function draw(text) {
+      const cv = $("qr"), ctx = cv.getContext("2d");
+      let m;
+      try { m = qrMatrix(text); } catch (e) { cv.width = cv.height = 1; $("err").textContent = "Nội dung quá dài, không tạo được mã QR"; return; }
+      $("err").textContent = "";
+      const n = m.size + 8;
+      cv.width = cv.height = n;
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, n, n);
+      ctx.fillStyle = "#000";
+      for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (m.modules[y][x]) ctx.fillRect(x + 4, y + 4, 1, 1);
+      const avail = window.innerWidth <= 800 ? Math.min(window.innerWidth * 0.8, 320) : 340;
+      const px = Math.max(n, Math.floor(avail / n) * n);
+      cv.style.width = cv.style.height = px + "px";
+    }
+    function filt() {
+      const q = norm($("q").value.trim()), s = $("sdt").checked, l = $("loai").value;
+      F = P.filter(p => (!s || p.p) && (!l || p.k === l) && (!q || p.n.includes(q)));
+      i = 0; list(); show();
+    }
+    function list() {
+      $("list").innerHTML = F.slice(0, LIST_MAX).map((p, j) =>
+        '<div data-j="' + j + '">' + (j + 1) + ". " + esc(p.t) + "<small>" + esc(p.d) + " · " + esc(p.a.split(", Phường")[0]) + (p.p ? " · " + esc(p.p) : "") + "</small></div>"
+      ).join("") + (F.length > LIST_MAX ? "<div><small>… còn " + (F.length - LIST_MAX) + " người, gõ tìm để thu hẹp</small></div>" : "");
+    }
+    function show() {
+      const p = F[i];
+      if (!p) {
+        const cv = $("qr"); cv.width = cv.height = 1; cv.style.width = cv.style.height = "0px";
+        $("name").textContent = "Không có kết quả"; $("info").innerHTML = ""; $("cnt").textContent = ""; $("err").textContent = "";
+        return;
+      }
+      draw(payload(p));
+      $("name").textContent = p.t;
+      $("cnt").textContent = (i + 1) + " / " + F.length + " · " + p.k;
+      const r = [["Số CCCD", esc(p.id)], ["Ngày sinh", esc(p.d)], ["Số điện thoại", p.p ? '<span class="ph">' + esc(p.p) + "</span>" : "—"], ["Địa chỉ thường trú", esc(p.a)]];
+      if (p.tam) r.push([p.k === "Tạm trú" ? "Nơi tạm trú" : "Số HSCT", esc(p.tam)]);
+      $("info").innerHTML = r.map(x => "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td></tr>").join("");
+      document.querySelectorAll("#list .on").forEach(e => e.classList.remove("on"));
+      const e = document.querySelector('#list [data-j="' + i + '"]');
+      if (e) { e.classList.add("on"); e.scrollIntoView({ block: "nearest" }); }
+    }
+    $("list").onclick = e => { const d = e.target.closest("[data-j]"); if (d) { i = +d.dataset.j; show(); } };
+    $("next").onclick = () => { if (i < F.length - 1) { i++; show(); } };
+    $("prev").onclick = () => { if (i > 0) { i--; show(); } };
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "ArrowDown") { e.preventDefault(); $("next").click(); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); $("prev").click(); }
+    });
+    $("q").oninput = () => { clearTimeout(timer); timer = setTimeout(filt, 150); };
+    $("sdt").onchange = filt; $("loai").onchange = filt;
+    filt();
+  }
+
+  function buildQrViewerHtml(title, people) {
+    const css = `
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mut:#6b7280;--acc:#1f4e79;--line:#d9dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",Arial,sans-serif}
+header{background:var(--acc);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 12px 0 0}
+header input[type=search]{flex:1;min-width:200px;padding:8px 10px;border-radius:6px;border:0;font-size:16px}
+header label{font-size:14px;white-space:nowrap}
+main{display:flex;gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+#list{width:330px;flex:none;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:auto;height:calc(100vh - 110px)}
+#list div{padding:7px 10px;border-bottom:1px solid #eef0f3;cursor:pointer;font-size:14px}
+#list div:hover{background:#eef4fb}#list div.on{background:#d6e6f7;font-weight:600}
+#list small{color:var(--mut);display:block;font-weight:400}
+#view{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;padding:20px;min-height:calc(100vh - 110px)}
+#qr{image-rendering:pixelated;image-rendering:crisp-edges;margin:6px 0 14px}
+#cnt{color:var(--mut);font-size:14px}#err{color:#c00000;font-size:13px}
+#name{font-size:24px;font-weight:700;text-align:center}
+.info{width:100%;max-width:560px;margin-top:10px;border-collapse:collapse}
+.info td{padding:5px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}.info td:first-child{color:var(--mut);width:130px}
+.ph{color:#c00000;font-weight:700;font-size:18px}
+.nav{display:flex;gap:12px;margin-top:16px}
+button{font-size:17px;padding:10px 22px;border-radius:8px;border:1px solid var(--acc);background:#fff;color:var(--acc);cursor:pointer}
+button.pri{background:var(--acc);color:#fff}
+.hint{color:var(--mut);font-size:13px;margin-top:10px;text-align:center}
+@media (max-width:800px){main{flex-direction:column;padding:10px}#list{width:100%;height:220px}#view{min-height:auto}}
+`;
+    const json = JSON.stringify(people).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+    return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${qrEsc(title)}</title>
+<style>${css}</style></head><body>
+<header><h1>${qrEsc(title)}</h1>
+<input type="search" id="q" placeholder="Tìm tên, CCCD, số nhà, SĐT…">
+<label><input type="checkbox" id="sdt"> Chỉ người có SĐT</label>
+<label><select id="loai"><option value="">Tất cả</option><option>Thường trú</option><option>Tạm trú</option></select></label></header>
+<main><div id="list"></div>
+<div id="view"><div id="cnt"></div><canvas id="qr" width="1" height="1"></canvas><div id="err"></div><div id="name"></div>
+<table class="info"><tbody id="info"></tbody></table>
+<div class="nav"><button id="prev">◀ Trước</button><button id="next" class="pri">Sau ▶</button></div>
+<div class="hint">Mỗi lần chỉ hiện 1 mã. Quét xong bấm “Sau” hoặc phím mũi tên → / phím cách để sang người tiếp theo.</div></div></main>
+<script>
+${qrMatrix.toString()}
+(${qrViewerMain.toString()})(${json});
+<\/script></body></html>`;
+  }
+
+  function exportQrViewerFile() {
+    const title = String(qrConfig.title || "").trim() || "Quét mã QR";
+    const { people, skipped } = qrCollectPeople();
+    if (!people.length) return alert("Không có người nào đủ họ tên và định danh 12 số để xuất.");
+    let html;
+    try { html = buildQrViewerHtml(title, people); } catch (e) { return alert("Không tạo được file: " + e.message); }
+    const slug = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "Quet_ma_QR";
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = slug + ".html";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    alert(`Đã xuất file "${slug}.html" gồm ${people.length} người` + (skipped ? ` (bỏ qua ${skipped} người thiếu họ tên/định danh 12 số).` : "."));
+  }
+
+  function normalizeTitleCase(str) {
+    return str.trim().replace(/\s+/g, " ").toLowerCase().split(" ")
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
+
+  function normalizeAllNames() {
+    pushUndoSnapshot("Chuẩn hóa toàn bộ Họ Tên");
+    ["nhankhau", "doituong", ...VAN_BAN_GROUPS.map(g => g.key)].forEach(tbl => {
+      (db[tbl] || []).forEach(r => {
+        const before = (r.HO_TEN || "") + "|" + (r.CHU_HO || "");
+        if (r.HO_TEN) r.HO_TEN = normalizeTitleCase(r.HO_TEN);
+        if (r.CHU_HO) r.CHU_HO = normalizeTitleCase(r.CHU_HO);
+        if (before !== (r.HO_TEN || "") + "|" + (r.CHU_HO || "")) r.updatedAt = Date.now();
+      });
+    });
+    persist();
+    alert("Đã chuẩn hóa xong toàn bộ Họ Tên!");
+  }
+
+  function resetDefaultSchema() {
+    if (!confirm("Khôi phục danh sách cột về mặc định chuẩn mới nhất?")) return;
+    pushUndoSnapshot("Khôi phục cấu trúc cột mặc định");
+    schema = JSON.parse(JSON.stringify(DEFAULT_SCHEMA));
+    persist();
+    renderPage();
+  }
+
+  // =========================================================================
+  // 15. XUẤT & NHẬP EXCEL (.XLSX)
+  // =========================================================================
+  function buildSheetData(tableKey, rows) {
+    const cols = schema[tableKey] || [];
+    return rows.map((r, idx) => {
+      const obj = { "STT": idx + 1 };
+      cols.forEach(c => {
+        obj[c.label.replace(" (Tự động)", "")] = getComputedValue(r, c);
+      });
+      return obj;
+    });
+  }
+
+  function exportCurrentFilteredExcel() {
+    const tKey = getActiveDataKey();
+    const rows = getFilteredRows(tKey);
+    const data = buildSheetData(tKey, rows);
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, tKey.toUpperCase());
+    XLSX.writeFile(wb, `Xuat_${tKey}_${getTodayStr()}.xlsx`);
+  }
+
+  function exportAllExcel() {
+    const wb = XLSX.utils.book_new();
+    ALL_DATA_KEYS.forEach(tbl => {
+      const data = buildSheetData(tbl, db[tbl] || []);
+      const ws = XLSX.utils.json_to_sheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, tbl.slice(0, 31).toUpperCase());
+    });
+    XLSX.writeFile(wb, `SaoLuu_DuLieu_${getTodayStr()}.xlsx`);
+  }
+
+  function normalizeResidencyTypeValue(rawVal) {
+    const s = normalizeCompareStr(rawVal);
+    if (s === "tạm trú" || s === "tam tru" || s === "tạm" || s === "tam") return "Tạm trú";
+    if (s === "thường trú" || s === "thuong tru" || s === "thường" || s === "thuong") return "Thường trú";
+    return "";
+  }
+
+  function handleImportExcel(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const wb = XLSX.read(e.target.result, { type: "array", raw: false });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(firstSheet, { defval: "", raw: false });
+      if (!json.length) return alert("File Excel không có dữ liệu!");
+
+      const targetTab = getActiveDataKey();
+      const cols = schema[targetTab] || [];
+
+      const imported = json.map((row, idx) => {
+        const item = { id: newId(), updatedAt: Date.now() };
+        cols.forEach(c => {
+          if (["auto_age", "auto_residency_status", "multi_tien_an", "subject_docs", "license_doc"].includes(c.type)) return;
+          const cleanLabel = c.label.replace(" (Tự động)", "");
+          const baseLabel = cleanLabel.replace(/\s*\(.*?\)\s*/g, "").trim();
+          const val = row[cleanLabel] ?? row[baseLabel] ?? row[c.key] ?? "";
+          let strVal = String(val).trim();
+
+          if (c.key === "LOAI_CU_TRU") {
+            strVal = normalizeResidencyTypeValue(strVal);
+          } else if (c.type === "dob_ddmmyyyy") {
+            strVal = formatDateDDMMYYYY(strVal);
+          } else if (c.type === "id12") {
+            const digits = strVal.replace(/\D/g, "");
+            if (digits.length === 11 && !digits.startsWith("0")) strVal = "0" + digits;
+            else if (digits.length === 12) strVal = digits;
+          }
+          item[c.key] = strVal;
+        });
+        if (targetTab === "nhankhau" && !item.LOAI_CU_TRU) {
+          item.LOAI_CU_TRU = residencySubTab === "Tạm trú" ? "Tạm trú" : "Thường trú";
+        }
+        if (targetTab === "doituong") {
+          item.TIEN_AN_TIEN_SU = [];
+          item.TAI_LIEU_LUU_TRU = [];
+        }
+        if (targetTab === "cosokd") item.GIAY_PHEP_KD = { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
+        return item;
+      });
+
+      pushUndoSnapshot(`Nhập ${imported.length} dòng từ Excel`);
+      db[targetTab] = (db[targetTab] || []).concat(imported);
+      persist();
+      renderPage();
+      alert(`Đã nhập thành công ${imported.length} dòng vào mục ${targetTab.toUpperCase()}!`);
+    };
+    reader.readAsArrayBuffer(file);
+    event.target.value = "";
+  }
+
+const KP2A_DISK_DB = "KP2A_DiskSync_DB";
+  const KP2A_DISK_STORE = "handles";
+  const KP2A_DIR_KEY = "desktop_my_web_app";
+  const KP2A_DATA_FILENAME = "kp2a-data.json";
+
+  function openKp2aDiskDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(KP2A_DISK_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(KP2A_DISK_STORE)) {
+          req.result.createObjectStore(KP2A_DISK_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveKp2aDirHandle(handle) {
+    const dbConn = await openKp2aDiskDB();
+    return new Promise((resolve, reject) => {
+      const tx = dbConn.transaction(KP2A_DISK_STORE, "readwrite");
+      tx.objectStore(KP2A_DISK_STORE).put(handle, KP2A_DIR_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function loadKp2aDirHandle() {
+    const dbConn = await openKp2aDiskDB();
+    return new Promise((resolve, reject) => {
+      const tx = dbConn.transaction(KP2A_DISK_STORE, "readonly");
+      const req = tx.objectStore(KP2A_DISK_STORE).get(KP2A_DIR_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function ensureKp2aWritePerm(handle) {
+    if (!handle) return false;
+    const opts = { mode: "readwrite" };
+    if ((await handle.queryPermission(opts)) === "granted") return true;
+    return (await handle.requestPermission(opts)) === "granted";
+  }
+
+  async function connectMyWebAppFolder() {
+    if (!("showDirectoryPicker" in window)) {
+      alert("Trình duyệt không hỗ trợ showDirectoryPicker. Hãy dùng Chrome hoặc Edge.");
+      return;
+    }
+    try {
+      const dirHandle = await window.showDirectoryPicker({
+        id: "kp2a-desktop-my-web-app",
+        mode: "readwrite",
+        startIn: "desktop"
+      });
+      await saveKp2aDirHandle(dirHandle);
+      alert(`Đã liên kết thư mục "${dirHandle.name}".`);
+    } catch (err) {
+      if (err.name !== "AbortError") alert("Lỗi chọn thư mục: " + err.message);
+    }
+  }
+
+  // =========================================================================
+  // 16. ĐỒNG BỘ ĐIỆN THOẠI ⇄ MÁY TÍNH (gộp thông minh, không ghi đè mất dữ liệu)
+  // =========================================================================
+  function buildSyncPayload() {
+    return {
+      app: "KP2A",
+      formatVersion: 3,
+      exportedAt: new Date().toISOString(),
+      device: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Điện thoại" : "Máy tính",
+      schema,
+      schemaUpdatedAt,
+      db,
+      tombstones
+    };
+  }
+
+  function mergeIncoming(payload) {
+    if (!payload || typeof payload !== "object" || !payload.db) throw new Error("File không đúng định dạng dữ liệu KP2A.");
+    const inDb = payload.db || {};
+    const inTomb = payload.tombstones || {};
+    let added = 0, updated = 0, removed = 0;
+
+    ALL_DATA_KEYS.forEach(k => {
+      tombstones[k] = tombstones[k] || {};
+      Object.entries(inTomb[k] || {}).forEach(([id, ts]) => {
+        if (!tombstones[k][id] || tombstones[k][id] < ts) tombstones[k][id] = ts;
+      });
+      const map = new Map((db[k] || []).map(r => [String(r.id), r]));
+      (Array.isArray(inDb[k]) ? inDb[k] : []).forEach(r => {
+        if (!r || r.id == null) return;
+        const id = String(r.id);
+        const cur = map.get(id);
+        if (!cur) { map.set(id, r); added++; }
+        else if ((r.updatedAt || 0) > (cur.updatedAt || 0)) { map.set(id, r); updated++; }
+      });
+      map.forEach((r, id) => {
+        const t = tombstones[k][id];
+        if (t && t >= (r.updatedAt || 0)) { map.delete(id); removed++; }
+      });
+      db[k] = Array.from(map.values());
+    });
+
+    let schemaChanged = false;
+    if (payload.schema && (payload.schemaUpdatedAt || 0) > schemaUpdatedAt) {
+      schema = payload.schema;
+      ALL_DATA_KEYS.forEach(k => {
+        if (!Array.isArray(schema[k])) schema[k] = JSON.parse(JSON.stringify(DEFAULT_SCHEMA[k]));
+      });
+      schemaUpdatedAt = payload.schemaUpdatedAt;
+      _lastSchemaStr = JSON.stringify(schema);
+      schemaChanged = true;
+    }
+    return { added, updated, removed, schemaChanged };
+  }
+
+  function markLastSync(label) {
+    const txt = `${label} lúc ${new Date().toLocaleString("vi-VN")}`;
+    localStorage.setItem("app_last_sync_v3", txt);
+    showLastSyncInfo();
+  }
+  function showLastSyncInfo() {
+    const el = document.getElementById("lastSyncInfo");
+    if (el) el.textContent = localStorage.getItem("app_last_sync_v3") ? "Lần đồng bộ gần nhất: " + localStorage.getItem("app_last_sync_v3") : "";
+  }
+
+  async function exportSyncFile() {
+    const now = new Date();
+    const stamp = `${getTodayStr()}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+    const fileName = `KP2A_dongbo_${stamp}.json`;
+    let text;
+    try { text = JSON.stringify(await buildEncryptedSyncFile()); }
+    catch (err) { return alert("Không tạo được file đồng bộ: " + err.message); }
+    const blob = new Blob([text], { type: "application/json" });
+
+    // Trên điện thoại: mở bảng chia sẻ (Zalo, Drive, Email...) nếu trình duyệt hỗ trợ
+    try {
+      const file = new File([blob], fileName, { type: "application/json" });
+      const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+      if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Dữ liệu KP2A (đã mã hóa)" });
+        markLastSync("Đã gửi dữ liệu");
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    markLastSync("Đã xuất file đồng bộ");
+  }
+
+  function importSyncFile(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+      let payload;
+      try { payload = await readSyncPayload(e.target.result, file.name); }
+      catch (err) { return alert(err.message); }
+      if (!payload) return;   // người dùng hủy nhập mật khẩu
+      const replace = confirm(
+        `Nhận dữ liệu từ "${file.name}"` + (payload.device ? ` (${payload.device})` : "") + `\n\n` +
+        `• Bấm HỦY (khuyên dùng): GỘP dữ liệu — giữ cả dữ liệu trên máy này, bản nào sửa sau sẽ được dùng.\n` +
+        `• Bấm OK: THAY THẾ toàn bộ dữ liệu trên máy này bằng dữ liệu trong file.`
+      );
+      try {
+        pushUndoSnapshot(replace ? "Thay thế dữ liệu từ file đồng bộ" : "Gộp dữ liệu từ file đồng bộ");
+        if (replace) {
+          applyLoadedState({ ...payload, schemaUpdatedAt: payload.schemaUpdatedAt || Date.now() });
+          selectedRowIds.clear();
+          persist(); renderPage();
+          markLastSync("Đã thay thế dữ liệu");
+          alert("Đã thay thế toàn bộ dữ liệu bằng file đồng bộ.");
+        } else {
+          const r = mergeIncoming(payload);
+          selectedRowIds.clear();
+          persist(); renderPage();
+          markLastSync("Đã gộp dữ liệu");
+          alert(`Đã gộp dữ liệu:\n• Thêm mới: ${r.added}\n• Cập nhật: ${r.updated}\n• Bỏ qua do đã xóa: ${r.removed}` + (r.schemaChanged ? "\n• Đã cập nhật cấu trúc cột mới hơn" : ""));
+        }
+      } catch (err) {
+        alert("Lỗi nhận dữ liệu: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Máy tính (Chrome/Edge): đồng bộ với file trong thư mục (vd: thư mục Google Drive/OneDrive trên máy)
+  async function syncWithFolder() {
+    try {
+      let dirHandle = await loadKp2aDirHandle();
+      if (!dirHandle) {
+        dirHandle = await window.showDirectoryPicker({ id: "kp2a-desktop-my-web-app", mode: "readwrite", startIn: "desktop" });
+        await saveKp2aDirHandle(dirHandle);
+      }
+      const ok = await ensureKp2aWritePerm(dirHandle);
+      if (!ok) return alert("Chưa được cấp quyền ghi vào thư mục đồng bộ.");
+
+      const fileHandle = await dirHandle.getFileHandle(KP2A_DATA_FILENAME, { create: true });
+      const existing = await (await fileHandle.getFile()).text();
+      let r = null;
+      if (existing.trim()) {
+        const payload = await readSyncPayload(existing, KP2A_DATA_FILENAME);
+        if (!payload) return;
+        pushUndoSnapshot("Đồng bộ với thư mục");
+        r = mergeIncoming(payload);
+        persist(); renderPage();
+      }
+      const writable = await fileHandle.createWritable();
+      await writable.write(JSON.stringify(await buildEncryptedSyncFile()));
+      await writable.close();
+      markLastSync("Đã đồng bộ thư mục");
+      alert(`Đã đồng bộ với "${KP2A_DATA_FILENAME}" (đã mã hóa) trong "${dirHandle.name}".` +
+        (r ? `\nThêm mới: ${r.added} • Cập nhật: ${r.updated} • Bỏ qua do đã xóa: ${r.removed}` : "\n(Tạo file lần đầu)"));
+    } catch (err) {
+      if (err.name !== "AbortError") alert("Lỗi đồng bộ thư mục: " + err.message);
+    }
+  }
+
+  // =========================================================================
+  // 17. BẢO MẬT: MẬT KHẨU, MÃ HÓA AES-256-GCM, FACE ID / VÂN TAY, TỰ KHÓA
+  // =========================================================================
+  // Cách hoạt động:
+  //  • Dữ liệu được mã hóa bằng 1 "khóa dữ liệu" (DEK) ngẫu nhiên AES-256-GCM.
+  //  • DEK được bọc (mã hóa) bằng khóa suy ra từ mật khẩu qua PBKDF2-SHA256 600.000 vòng.
+  //  • Face ID/vân tay (WebAuthn + phần mở rộng PRF) tạo thêm 1 khóa riêng của thiết bị để bọc DEK.
+  //  • Tất cả nằm trong IndexedDB của trình duyệt; không gửi đi đâu cả.
+  const SEC_DB = "KP2A_Secure", SEC_STORE = "vault", SEC_KEY = "main";
+  const PBKDF2_ITER = 600000;
+  const TE = new TextEncoder(), TD = new TextDecoder();
+  let DEK = null;          // khóa dữ liệu, chỉ có trong bộ nhớ khi đã mở khóa
+  let vault = null;        // { v, kdf:{salt,iter}, pw:{iv,key}, bio, data:{iv,ct}, updatedAt }
+  let appStarted = false;
+
+  function toB64(buf) {
+    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function fromB64(str) {
+    const bin = atob(str);
+    const b = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return b;
+  }
+  function randBytes(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+
+  async function deriveKek(password, saltB64, iter) {
+    const base = await crypto.subtle.importKey("raw", TE.encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: fromB64(saltB64), iterations: iter || PBKDF2_ITER, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["wrapKey", "unwrapKey"]);
+  }
+  async function wrapDek(kek, dek) {
+    const iv = randBytes(12);
+    const w = await crypto.subtle.wrapKey("raw", dek, kek, { name: "AES-GCM", iv });
+    return { iv: toB64(iv), key: toB64(w) };
+  }
+  async function unwrapDek(kek, wrapped) {
+    return crypto.subtle.unwrapKey("raw", fromB64(wrapped.key), kek, { name: "AES-GCM", iv: fromB64(wrapped.iv) },
+      { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+  }
+  async function encryptState(dek, obj) {
+    const iv = randBytes(12);
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dek, TE.encode(JSON.stringify(obj)));
+    return { iv: toB64(iv), ct };      // ct: ArrayBuffer (trong IndexedDB) — đổi sang base64 khi ghi ra file
+  }
+  async function decryptState(dek, data) {
+    const ct = typeof data.ct === "string" ? fromB64(data.ct) : data.ct;
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(data.iv) }, dek, ct);
+    return JSON.parse(TD.decode(plain));
+  }
+  function currentState() { return { schema, db, tombstones, schemaUpdatedAt }; }
+
+  // ----- IndexedDB -----
+  function openSecDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(SEC_DB, 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(SEC_STORE)) req.result.createObjectStore(SEC_STORE); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function loadVault() {
+    const conn = await openSecDB();
+    return new Promise((resolve, reject) => {
+      const req = conn.transaction(SEC_STORE, "readonly").objectStore(SEC_STORE).get(SEC_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function storeVault(v) {
+    const conn = await openSecDB();
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction(SEC_STORE, "readwrite");
+      tx.objectStore(SEC_STORE).put(v, SEC_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("Không ghi được dữ liệu (bộ nhớ trình duyệt có thể đã đầy)."));
+    });
+  }
+  async function deleteVault() {
+    const conn = await openSecDB();
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction(SEC_STORE, "readwrite");
+      tx.objectStore(SEC_STORE).delete(SEC_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  // ----- Lưu tự động (mã hóa) -----
+  let _saveTimer = null, _dirty = false, _saveChain = Promise.resolve();
+  function scheduleSecureSave() {
+    if (!DEK || !vault) return;
+    _dirty = true;
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(flushSecureSave, 400);
+  }
+  function flushSecureSave() {
+    clearTimeout(_saveTimer);
+    if (!_dirty || !DEK || !vault) return _saveChain;
+    _dirty = false;
+    _saveChain = _saveChain.then(async () => {
+      vault.data = await encryptState(DEK, currentState());
+      vault.updatedAt = Date.now();
+      await storeVault(vault);
+    }).catch(err => {
+      _dirty = true;
+      alert("⚠️ Lỗi lưu dữ liệu: " + (err && err.message ? err.message : err) + "\nHãy bấm 📤 Gửi dữ liệu đi để sao lưu ngay.");
+    });
+    return _saveChain;
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSecureSave(); });
+  window.addEventListener("pagehide", () => flushSecureSave());
+
+  // ----- File đồng bộ (mã hóa) -----
+  // File chứa: dữ liệu mã hóa bằng DEK + DEK được bọc bằng mật khẩu → máy khác mở bằng mật khẩu.
+  async function buildEncryptedSyncFile() {
+    if (!DEK || !vault) throw new Error("Phần mềm đang khóa.");
+    const enc = await encryptState(DEK, buildSyncPayload());
+    return {
+      app: "KP2A", formatVersion: 4, encrypted: true,
+      exportedAt: new Date().toISOString(),
+      device: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Điện thoại" : "Máy tính",
+      kdf: vault.kdf, pw: vault.pw,
+      data: { iv: enc.iv, ct: toB64(enc.ct) }
+    };
+  }
+
+  // Đọc file đồng bộ (mã hóa hoặc bản cũ chưa mã hóa). Trả về payload thô hoặc null nếu người dùng hủy.
+  async function readSyncPayload(text, fileName) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { throw new Error("File không đọc được. Hãy chọn đúng file đồng bộ .json của KP2A."); }
+    if (!obj.encrypted) {
+      if (!obj.db) throw new Error("File không đúng định dạng dữ liệu KP2A.");
+      return obj;   // file cũ chưa mã hóa
+    }
+    // Thử giải mã bằng khóa của máy này trước (2 máy dùng chung khóa thì không cần hỏi mật khẩu)
+    if (DEK) {
+      try { return await decryptState(DEK, obj.data); } catch (e) {}
+    }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const pw = await askPassword({
+        title: "🔐 Mật khẩu của file đồng bộ",
+        message: `File "${fileName || "đồng bộ"}" đã được mã hóa. Nhập mật khẩu của máy đã xuất file này.` + (attempt ? "<br><b style='color:#dc2626'>Sai mật khẩu, thử lại.</b>" : "")
+      });
+      if (pw === null) return null;
+      try {
+        showBusy("Đang giải mã...");
+        const kek = await deriveKek(pw, obj.kdf.salt, obj.kdf.iter);
+        const fileDek = await unwrapDek(kek, obj.pw);
+        const payload = await decryptState(fileDek, obj.data);
+        payload.__fileVault = { kdf: obj.kdf, pw: obj.pw, dek: fileDek };
+        return payload;
+      } catch (e) {
+        // sai mật khẩu → hỏi lại
+      } finally { hideBusy(); }
+    }
+    throw new Error("Nhập sai mật khẩu quá 3 lần.");
+  }
+
+  // ----- Face ID / vân tay (WebAuthn PRF) -----
+  function bioPossible() {
+    const okOrigin = location.protocol === "https:" || location.hostname === "localhost";
+    return Boolean(window.PublicKeyCredential && navigator.credentials && window.isSecureContext && okOrigin);
+  }
+  async function bioKeyFromPrf(prfOut) {
+    const base = await crypto.subtle.importKey("raw", prfOut, "HKDF", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: TE.encode("KP2A bio unlock v1") },
+      base, { name: "AES-GCM", length: 256 }, false, ["wrapKey", "unwrapKey"]);
+  }
+  async function bioGetPrf(credIdB64, prfSaltB64) {
+    const assertion = await navigator.credentials.get({ publicKey: {
+      challenge: randBytes(32),
+      allowCredentials: [{ type: "public-key", id: fromB64(credIdB64), transports: ["internal", "hybrid"] }],
+      userVerification: "required",
+      timeout: 60000,
+      extensions: { prf: { eval: { first: fromB64(prfSaltB64) } } }
+    }});
+    const ext = assertion.getClientExtensionResults();
+    const out = ext && ext.prf && ext.prf.results && ext.prf.results.first;
+    if (!out) throw new Error("PRF_UNSUPPORTED");
+    return out;
+  }
+  const BIO_UNSUPPORTED_MSG = "Thiết bị/trình duyệt này chưa hỗ trợ mở khóa bằng Face ID/vân tay một cách an toàn.\n" +
+    "Cần: iPhone iOS 18 trở lên (Safari), Android dùng Chrome bản mới, hoặc máy tính có Windows Hello/Touch ID với Chrome/Edge mới.\n" +
+    "Bạn vẫn dùng mật khẩu bình thường.";
+
+  async function enableBiometric() {
+    if (!DEK || !vault) return;
+    if (!bioPossible()) return alert("Face ID/vân tay chỉ dùng được khi mở phần mềm qua đường link https (ví dụ GitHub Pages), không dùng được khi mở file trực tiếp.");
+    const pw = await askPassword({ title: "Xác nhận mật khẩu", message: "Nhập mật khẩu hiện tại để bật mở khóa bằng Face ID/vân tay trên máy này." });
+    if (pw === null) return;
+    showBusy("Đang kiểm tra mật khẩu...");
+    try { await unwrapDek(await deriveKek(pw, vault.kdf.salt, vault.kdf.iter), vault.pw); }
+    catch (e) { hideBusy(); return alert("Sai mật khẩu."); }
+    hideBusy();
+    try {
+      const prfSalt = randBytes(32);
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: randBytes(32),
+        rp: { name: "KP2A Quản lý dữ liệu" },
+        user: { id: randBytes(16), name: "kp2a", displayName: "KP2A" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+        timeout: 60000,
+        extensions: { prf: { eval: { first: prfSalt } } }
+      }});
+      const ext = cred.getClientExtensionResults();
+      if (!ext || !ext.prf || ext.prf.enabled === false) throw new Error("PRF_UNSUPPORTED");
+      const credId = toB64(cred.rawId);
+      let out = ext.prf.results && ext.prf.results.first;
+      if (!out) out = await bioGetPrf(credId, toB64(prfSalt));   // iPhone: lấy khóa ở bước xác thực thứ 2
+      const bioKek = await bioKeyFromPrf(out);
+      const wrapped = await wrapDek(bioKek, DEK);
+      vault.bio = { credId, prfSalt: toB64(prfSalt), iv: wrapped.iv, key: wrapped.key, createdAt: Date.now() };
+      await storeVault(vault);
+      alert("✅ Đã bật mở khóa bằng Face ID/vân tay trên máy này.");
+      if (currentTab === "tienich") renderPage();
+    } catch (err) {
+      if (err && err.name === "NotAllowedError") return alert("Đã hủy hoặc hết thời gian xác thực.");
+      if (err && err.message === "PRF_UNSUPPORTED") return alert(BIO_UNSUPPORTED_MSG);
+      alert("Không bật được Face ID/vân tay: " + (err && err.message ? err.message : err));
+    }
+  }
+
+  async function disableBiometric(fromLockScreen) {
+    if (!vault || !vault.bio) return;
+    if (!confirm("Tắt mở khóa bằng Face ID/vân tay trên máy này? (Vẫn mở bằng mật khẩu bình thường)")) return;
+    vault.bio = null;
+    await storeVault(vault);
+    alert("Đã tắt Face ID/vân tay trên máy này.");
+    if (fromLockScreen) showLockScreen("unlock");
+    else if (currentTab === "tienich") renderPage();
+  }
+
+  async function unlockWithBiometric() {
+    if (!vault || !vault.bio) return;
+    setLockMsg("");
+    try {
+      const out = await bioGetPrf(vault.bio.credId, vault.bio.prfSalt);
+      showBusy("Đang giải mã...");
+      const dek = await unwrapDek(await bioKeyFromPrf(out), { iv: vault.bio.iv, key: vault.bio.key });
+      await finishUnlock(dek);
+    } catch (err) {
+      hideBusy();
+      if (err && err.name === "NotAllowedError") return setLockMsg("Đã hủy Face ID/vân tay. Bạn có thể nhập mật khẩu.");
+      if (err && err.message === "PRF_UNSUPPORTED") return setLockMsg("Trình duyệt này không hỗ trợ. Hãy dùng mật khẩu.");
+      setLockMsg("Không mở được bằng Face ID/vân tay. Hãy dùng mật khẩu.");
+    }
+  }
+
+  // ----- Mở khóa / thiết lập -----
+  async function unlockWithPassword() {
+    const pw = document.getElementById("lockPw").value;
+    if (!pw) return setLockMsg("Hãy nhập mật khẩu.");
+    showBusy("Đang giải mã...");
+    let dek;
+    try { dek = await unwrapDek(await deriveKek(pw, vault.kdf.salt, vault.kdf.iter), vault.pw); }
+    catch (e) {
+      hideBusy();
+      document.getElementById("lockPw").value = "";
+      return setLockMsg("❌ Sai mật khẩu.");
+    }
+    await finishUnlock(dek);
+  }
+
+  async function finishUnlock(dek) {
+    try {
+      const st = vault.data ? await decryptState(dek, vault.data) : {};
+      DEK = dek;
+      applyLoadedState(st);
+      hideBusy();
+      startApp();
+    } catch (e) {
+      hideBusy();
+      setLockMsg("Không giải mã được dữ liệu: " + e.message);
+    }
+  }
+
+  let _pendingSetupState = null;     // dữ liệu nhận từ máy khác khi thiết lập máy mới
+  let _pendingFileVault = null;
+
+  async function setupNewPassword() {
+    const p1 = document.getElementById("setupPw1").value;
+    const p2 = document.getElementById("setupPw2").value;
+    if (_pendingFileVault) return adoptFileVault();
+    if (p1.length < 6) return setLockMsg("Mật khẩu cần ít nhất 6 ký tự.");
+    if (p1 !== p2) return setLockMsg("Hai lần nhập mật khẩu không giống nhau.");
+    showBusy("Đang mã hóa dữ liệu...");
+    try {
+      const dek = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+      const salt = toB64(randBytes(16));
+      const kek = await deriveKek(p1, salt, PBKDF2_ITER);
+      const st = _pendingSetupState || readLegacyPlainState() || {};
+      applyLoadedState(st);
+      vault = { v: 1, kdf: { salt, iter: PBKDF2_ITER }, pw: await wrapDek(kek, dek), bio: null, data: await encryptState(dek, currentState()), createdAt: Date.now(), updatedAt: Date.now() };
+      await storeVault(vault);
+      clearLegacyPlainState();
+      DEK = dek;
+      _pendingSetupState = null;
+      hideBusy();
+      startApp();
+      setTimeout(() => alert("✅ Đã đặt mật khẩu và mã hóa dữ liệu.\nHãy ghi nhớ mật khẩu: nếu quên sẽ KHÔNG lấy lại được dữ liệu."), 50);
+    } catch (e) {
+      hideBusy();
+      setLockMsg("Lỗi thiết lập: " + e.message);
+    }
+  }
+
+  // Máy mới: nhận file từ máy khác → dùng chung mật khẩu & khóa với máy đó
+  function setupImportFile(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        const payload = await readSyncPayload(e.target.result, file.name);
+        if (!payload) return;
+        if (payload.__fileVault) {
+          _pendingFileVault = payload.__fileVault;
+          delete payload.__fileVault;
+          _pendingSetupState = payload;
+          await adoptFileVault();
+        } else {
+          _pendingSetupState = payload;
+          setLockMsg(`✅ Đã đọc file "${file.name}" (chưa mã hóa). Hãy đặt mật khẩu để mã hóa và hoàn tất.`, true);
+        }
+      } catch (err) { setLockMsg(err.message); }
+    };
+    reader.readAsText(file);
+  }
+
+  async function adoptFileVault() {
+    showBusy("Đang lưu dữ liệu...");
+    try {
+      const fv = _pendingFileVault;
+      applyLoadedState(_pendingSetupState || {});
+      vault = { v: 1, kdf: fv.kdf, pw: fv.pw, bio: null, data: await encryptState(fv.dek, currentState()), createdAt: Date.now(), updatedAt: Date.now() };
+      await storeVault(vault);
+      clearLegacyPlainState();
+      DEK = fv.dek;
+      _pendingFileVault = null; _pendingSetupState = null;
+      markLastSync("Đã nhận dữ liệu từ máy khác");
+      hideBusy();
+      startApp();
+      setTimeout(() => alert("✅ Đã nhận dữ liệu. Máy này dùng CHUNG mật khẩu với máy đã gửi file."), 50);
+    } catch (e) {
+      hideBusy();
+      setLockMsg("Lỗi: " + e.message);
+    }
+  }
+
+  async function changePassword() {
+    if (!DEK || !vault) return;
+    const cur = await askPassword({ title: "Đổi mật khẩu", message: "Nhập mật khẩu HIỆN TẠI." });
+    if (cur === null) return;
+    showBusy("Đang kiểm tra...");
+    try { await unwrapDek(await deriveKek(cur, vault.kdf.salt, vault.kdf.iter), vault.pw); }
+    catch (e) { hideBusy(); return alert("Sai mật khẩu hiện tại."); }
+    hideBusy();
+    const n1 = await askPassword({ title: "Đổi mật khẩu", message: "Nhập mật khẩu MỚI (ít nhất 6 ký tự)." });
+    if (n1 === null) return;
+    if (n1.length < 6) return alert("Mật khẩu cần ít nhất 6 ký tự.");
+    const n2 = await askPassword({ title: "Đổi mật khẩu", message: "Nhập lại mật khẩu MỚI." });
+    if (n2 === null) return;
+    if (n1 !== n2) return alert("Hai lần nhập không giống nhau.");
+    showBusy("Đang lưu...");
+    try {
+      const salt = toB64(randBytes(16));
+      vault.kdf = { salt, iter: PBKDF2_ITER };
+      vault.pw = await wrapDek(await deriveKek(n1, salt, PBKDF2_ITER), DEK);
+      await storeVault(vault);
+      hideBusy();
+      alert("✅ Đã đổi mật khẩu trên máy này.\nLưu ý: máy kia vẫn dùng mật khẩu cũ cho tới khi bạn đổi ở đó. File đồng bộ xuất từ máy này sẽ mở bằng mật khẩu MỚI.");
+    } catch (e) { hideBusy(); alert("Lỗi đổi mật khẩu: " + e.message); }
+  }
+
+  async function forgotPassword() {
+    alert("Không có cách lấy lại mật khẩu: dữ liệu được mã hóa thật, không ai giải mã được nếu thiếu mật khẩu.\n\n" +
+      "• Nếu máy khác vẫn mở được: trên máy đó bấm 📤 Gửi dữ liệu đi, rồi xóa dữ liệu máy này và nhận lại file.\n" +
+      "• Nếu không: chỉ có thể xóa toàn bộ dữ liệu trên máy này để bắt đầu lại.");
+    const typed = prompt('Để XÓA TOÀN BỘ dữ liệu đã mã hóa trên máy này và thiết lập lại, gõ chữ: XOA');
+    if (typed !== "XOA") return;
+    await deleteVault();
+    location.reload();
+  }
+
+  // ----- Tự khóa -----
+  let lastActivity = Date.now();
+  function getAutoLockMin() { const v = localStorage.getItem("app_autolock_min"); return v === null ? 10 : Number(v); }
+  function setAutoLockMin(v) { localStorage.setItem("app_autolock_min", String(v)); lastActivity = Date.now(); }
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(ev => document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true }));
+  function checkAutoLock() {
+    const m = getAutoLockMin();
+    if (!DEK || !m) return;
+    if (Date.now() - lastActivity > m * 60000) lockNow();
+  }
+  setInterval(checkAutoLock, 20000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkAutoLock(); });
+
+  async function lockNow() {
+    if (!DEK) return;
+    await flushSecureSave();
+    DEK = null;
+    location.reload();      // xóa sạch dữ liệu đã giải mã khỏi bộ nhớ
+  }
+
+  // ----- Giao diện màn hình khóa -----
+  function setLockMsg(msg, ok) {
+    const el = document.getElementById("lockMsg");
+    if (el) { el.innerHTML = msg || ""; el.style.color = ok ? "#15803d" : "#dc2626"; }
+  }
+  function showBusy(msg) {
+    const b = document.getElementById("busyOverlay");
+    b.querySelector("span").textContent = msg || "Đang xử lý...";
+    b.classList.add("open");
+  }
+  function hideBusy() { document.getElementById("busyOverlay").classList.remove("open"); }
+
+  function showLockScreen(mode) {
+    const box = document.getElementById("lockBox");
+    const legacy = readLegacyPlainState();
+    const legacyCount = legacy ? ALL_DATA_KEYS.reduce((n, k) => n + ((legacy.db && legacy.db[k]) || []).length, 0) : 0;
+    if (mode === "setup") {
+      box.innerHTML = `
+        <div class="lock-icon">🔐</div>
+        <h2>Thiết lập mật khẩu</h2>
+        <p class="lock-sub">Đặt mật khẩu để mã hóa toàn bộ dữ liệu trên máy này.${legacyCount ? `<br><b>Đã tìm thấy ${legacyCount} hồ sơ cũ trên máy — sẽ được mã hóa giữ nguyên.</b>` : ""}</p>
+        <label class="lock-label">Mật khẩu mới (ít nhất 6 ký tự)</label>
+        <input type="password" id="setupPw1" autocomplete="new-password" />
+        <label class="lock-label">Nhập lại mật khẩu</label>
+        <input type="password" id="setupPw2" autocomplete="new-password" onkeydown="if(event.key==='Enter') setupNewPassword()" />
+        <div id="lockMsg" class="lock-msg"></div>
+        <button class="lock-btn" onclick="setupNewPassword()">🔒 Đặt mật khẩu & mã hóa</button>
+        <label class="lock-link">⇄ Máy mới? Nhận dữ liệu từ máy khác (file đồng bộ)
+          <input type="file" accept=".json,application/json" style="display:none" onchange="setupImportFile(event)" />
+        </label>
+        <div class="lock-note">🔐 Dữ liệu được mã hóa bằng AES-256-GCM, khóa suy ra từ mật khẩu qua PBKDF2 (600.000 vòng). <b>Nếu quên mật khẩu sẽ không lấy lại được dữ liệu</b> — hãy ghi nhớ/lưu mật khẩu ở nơi an toàn.</div>
+        <div class="lock-note">💾 Dữ liệu chỉ lưu trong trình duyệt của máy này, không gửi lên mạng. Dùng nút 📤 Gửi dữ liệu đi để chuyển sang máy khác.</div>`;
+      setTimeout(() => document.getElementById("setupPw1")?.focus(), 50);
+    } else {
+      const hasBio = Boolean(vault && vault.bio);
+      box.innerHTML = `
+        <div class="lock-icon">🔒</div>
+        <h2>Nhập mật khẩu</h2>
+        <p class="lock-sub">Dữ liệu đã được mã hóa — nhập đúng mật khẩu để giải mã và mở phần mềm.</p>
+        ${hasBio ? `<button class="lock-btn" onclick="unlockWithBiometric()">🆔 Mở bằng Face ID / vân tay</button>` : ""}
+        <label class="lock-label">Mật khẩu</label>
+        <input type="password" id="lockPw" autocomplete="current-password" onkeydown="if(event.key==='Enter') unlockWithPassword()" />
+        <div id="lockMsg" class="lock-msg"></div>
+        <button class="lock-btn" onclick="unlockWithPassword()">🔓 Mở khóa</button>
+        <a class="lock-link" href="javascript:void(0)" onclick="forgotPassword()">Quên mật khẩu?</a>
+        ${hasBio ? `<a class="lock-link" href="javascript:void(0)" onclick="disableBiometric(true)">Tắt Face ID trên máy này</a>` : ""}
+        <div class="lock-note">🔐 Toàn bộ dữ liệu được mã hóa bằng AES-256-GCM, khóa suy ra từ mật khẩu qua PBKDF2 (600.000 vòng). Không có cách "quên mật khẩu → lấy lại dữ liệu".</div>`;
+      if (!hasBio) setTimeout(() => document.getElementById("lockPw")?.focus(), 50);
+    }
+    document.getElementById("lockScreen").classList.add("open");
+  }
+
+  // ----- Hộp nhập mật khẩu dùng chung -----
+  function askPassword({ title, message }) {
+    return new Promise(resolve => {
+      const m = document.getElementById("pwDialog");
+      m.querySelector(".pwd-title").textContent = title || "Nhập mật khẩu";
+      m.querySelector(".pwd-msg").innerHTML = message || "";
+      const inp = m.querySelector("input");
+      inp.value = "";
+      const done = val => {
+        m.classList.remove("open");
+        okBtn.onclick = cancelBtn.onclick = inp.onkeydown = null;
+        resolve(val);
+      };
+      const okBtn = m.querySelector(".pwd-ok"), cancelBtn = m.querySelector(".pwd-cancel");
+      okBtn.onclick = () => done(inp.value);
+      cancelBtn.onclick = () => done(null);
+      inp.onkeydown = e => { if (e.key === "Enter") done(inp.value); if (e.key === "Escape") done(null); };
+      m.classList.add("open");
+      setTimeout(() => inp.focus(), 50);
+    });
+  }
+
+  // ----- Khởi động -----
+  function startApp() {
+    document.getElementById("lockScreen").classList.remove("open");
+    lastActivity = Date.now();
+    if (!appStarted) {
+      appStarted = true;
+      setInterval(checkDailyReminderBanner, 60000);
+    }
+    updateBadges();
+    renderPage();
+    showLastSyncInfo();
+  }
+
+  async function boot() {
+    if (!window.crypto || !crypto.subtle) {
+      document.getElementById("lockBox").innerHTML = `<h2>Không hỗ trợ</h2><p class="lock-sub">Trình duyệt này không hỗ trợ mã hóa. Hãy mở bằng Chrome, Edge hoặc Safari bản mới, qua đường link https hoặc file trên máy.</p>`;
+      document.getElementById("lockScreen").classList.add("open");
+      return;
+    }
+    try { vault = await loadVault(); }
+    catch (e) {
+      document.getElementById("lockBox").innerHTML = `<h2>Lỗi</h2><p class="lock-sub">Không mở được bộ nhớ trình duyệt (IndexedDB): ${qrEsc(e.message)}. Nếu đang ở chế độ ẩn danh, hãy mở ở chế độ thường.</p>`;
+      document.getElementById("lockScreen").classList.add("open");
+      return;
+    }
+    if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+    showLockScreen(vault ? "unlock" : "setup");
+  }
+
+  boot();
+</script>
+</body>
+</html>
