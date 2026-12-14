@@ -1712,7 +1712,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v4.8 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v4.8.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1835,8 +1835,8 @@
     const c = f => all.filter(f).length;
     if (tableKey === "nhankhau") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
-      { key: "tt", label: "Thường trú", n: c(r => r.LOAI_CU_TRU === "Thường trú"), color: "#6b8fd6" },
-      { key: "tam", label: "Tạm trú", n: c(r => r.LOAI_CU_TRU === "Tạm trú"), color: "#79a98a" },
+      { key: "tt", label: "Thường trú", n: c(r => r.LOAI_CU_TRU === "Thường trú"), color: "#6b8fd6", keep: true },
+      { key: "tam", label: "Tạm trú", n: c(r => r.LOAI_CU_TRU === "Tạm trú"), color: "#79a98a", keep: true },
       { key: "overdue", label: "Trễ hạn tạm trú", n: c(isTempResidencyOverdue), color: "#d27d72" },
       { key: "res:co_o", label: "Có ở", n: c(r => getResidenceCode(r) === "co_o"), color: "#79a98a" },
       { key: "res:trong_xa", label: "Đi trong xã", n: c(r => getResidenceCode(r) === "trong_xa"), color: "#6b8fd6" },
@@ -2186,7 +2186,7 @@
       }).join("");
     } else {
       const defs = quickDefs(tableKey), total = all.length;
-      statsEl.innerHTML = defs.filter(d => d.key === "" || d.n > 0 || filters.quick === d.key).map(d => {
+      statsEl.innerHTML = defs.filter(d => d.key === "" || d.keep || d.n > 0 || filters.quick === d.key).map(d => {
         const on = filters.quick === d.key && (d.key !== "" || !filters.quick);
         const off = filters.quick && filters.quick !== d.key;
         return `<button class="st ${on ? "on" : ""} ${off ? "off" : ""}" data-quick="${d.key}"><b>${d.n.toLocaleString("vi-VN")}</b><span>${esc(d.label)}</span><div class="bar"><i style="width:${total ? d.n / total * 100 : 0}%;background:${d.color}"></i></div></button>`;
