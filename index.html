@@ -1712,7 +1712,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v4.7.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v4.8 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1762,6 +1762,7 @@
         <button class="btn sm" onclick="openAddColumnPrompt()">➕ Thêm cột</button>
         <button class="btn sm" onclick="pickImportExcel()">📤 Nhập Excel</button>
         <button class="btn sm" onclick="exportCurrentFilteredExcel()">📥 Xuất Excel</button>
+        ${currentTab !== "nhankhau" ? `<button class="btn sm" onclick="openNkSupplement()">👥 Bổ sung từ Nhân khẩu</button>` : ""}
         <button class="btn sm pri" onclick="openAddModal()">＋ Thêm mới</button>`;
       renderListView(viewEl);
     } else if (currentTab === "thongke") {
@@ -1799,6 +1800,7 @@
       { icon: "＋", label: "Thêm mới", fn: () => openAddModal() },
       { icon: "📤", label: "Nhập từ Excel", fn: pickImportExcel },
       { icon: "📥", label: "Xuất Excel (danh sách đang hiện)", fn: exportCurrentFilteredExcel },
+      ...(currentTab !== "nhankhau" && ["doituong", "cosokd", "vanban"].includes(currentTab) ? [{ icon: "👥", label: selectedRowIds.size ? `Bổ sung từ Nhân khẩu (${selectedRowIds.size} đã chọn)` : "Bổ sung từ Nhân khẩu (tất cả)", fn: () => openNkSupplement() }] : []),
       { icon: "↩", label: undoStack.length ? `Hoàn tác: ${undoStack[undoStack.length - 1].label}` : "Hoàn tác (chưa có thao tác)", fn: undoLastAction },
       { icon: "➕", label: "Thêm cột mới", fn: openAddColumnPrompt },
       { icon: "📋", label: "Tải biểu mẫu lên / tạo trường", fn: () => openTemplateModal("ACTIVE_CONTEXT") }
@@ -2259,6 +2261,7 @@
         <select data-bulk="LOAI_DOI_TUONG"><option value="">Diện quản lý…</option><option>Quản lý theo diện pháp luật</option><option>Quản lý theo diện nghiệp vụ</option><option>Quản lý khác</option></select>`;
     }
     bar.innerHTML = `<b>Đã chọn ${n} hồ sơ</b>${extra}
+      ${tableKey !== "nhankhau" && nkIdKey(tableKey) ? `<button class="btn" data-bulkact="nk">👥 Bổ sung từ Nhân khẩu</button>` : ""}
       <button class="btn gold" data-bulkact="xls">📥 Xuất Excel</button>
       <button class="btn" data-bulkact="del">🗑 Xóa</button>
       <button class="btn" data-bulkact="clear">Bỏ chọn</button>`;
@@ -2286,6 +2289,7 @@
       if (a === "clear") { selectedRowIds.clear(); return updateList(); }
       if (a === "del") return deleteSelectedRows(tableKey);
       if (a === "xls") return exportCurrentFilteredExcel();
+      if (a === "nk") return openNkSupplement(tableKey);
       return;
     }
     const id = Number(t.dataset.id);
@@ -2551,7 +2555,7 @@
     updateResidencyPreview();
     applyTamHide();
     updateNatHint();
-    document.querySelectorAll('#modalFormBody input[data-key][oninput*="normalizeId12Input"]').forEach(el => { if (el.value) onIdInput(el); });
+    document.querySelectorAll('#modalFormBody input[data-key][oninput*="normalizeId12Input"]').forEach(el => { if (el.value) { el._nkDone = el.value; onIdInput(el, true); } });
   }
 
   function applyTamHide() {
@@ -2607,7 +2611,7 @@
   const TABLE_NAME = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở kinh doanh", vb_ma_tuy: "VB · Ma túy", vb_an_treo: "VB · Án treo", vb_thncd: "VB · THNCĐ", vb_sau_cai: "VB · Sau cai" };
   const personName = (t, r) => r.HO_TEN || r.CHU_CO_SO || r.TEN_CO_SO || "(không tên)";
 
-  function onIdInput(el) {
+  function onIdInput(el, noAuto) {
     const hint = document.querySelector(`[data-idhint="${el.dataset.key}"]`);
     if (!hint) return;
     const v = el.value;
@@ -2620,6 +2624,17 @@
     if (v.length < 12) { hint.innerHTML = v.length ? `${v.length}/12 số` : "12 chữ số, bắt đầu bằng 0"; hint.style.color = ""; return; }
     const hits = findById(v, activeModalTableKey, editingId);
     const same = hits.filter(h => h.t === activeModalTableKey);
+    const useNk = activeModalTableKey !== "nhankhau" && el.dataset.key === nkIdKey(activeModalTableKey);
+    if (useNk && !same.length) {
+      const src = nkById(v);
+      if (src) {
+        let msg = "";
+        if (!noAuto && el._nkDone !== v) { el._nkDone = v; const n = fillFormFromNk(src.id, false); msg = n ? ` · đã điền ${n} mục` : " · các ô đã có thông tin"; }
+        hint.innerHTML = `✓ Có trong Nhân khẩu: <b>${esc(src.HO_TEN || "")}</b>${msg} <button type="button" class="btn sm" onclick="nkOverwriteForm(${src.id})">Ghi đè theo Nhân khẩu</button>`;
+        hint.style.color = "var(--pri)"; return;
+      }
+      hint.textContent = "✓ Đủ 12 số · Chưa có trong Nhân khẩu"; hint.style.color = "var(--muted)"; return;
+    }
     if (same.length) {
       hint.innerHTML = `⚠️ Trùng định danh với <b>${esc(personName(same[0].t, same[0].r))}</b> trong mục này`;
       hint.style.color = "var(--red)";
@@ -2627,6 +2642,103 @@
       hint.innerHTML = `✓ Đã có ở mục ${esc(TABLE_NAME[hits[0].t])}: <b>${esc(personName(hits[0].t, hits[0].r))}</b> <button type="button" class="btn sm" onclick="prefillFrom('${hits[0].t}', ${hits[0].r.id})">Điền lại thông tin</button>`;
       hint.style.color = "var(--pri)";
     } else { hint.textContent = "✓ Đủ 12 số"; hint.style.color = "var(--pri)"; }
+  }
+
+  // ----- v4.8: lấy dữ liệu từ Nhân khẩu theo số định danh -----
+  const NK_SKIP_TARGET = ["TINH_TRANG_QUAN_LY", "LY_DO_KET_THUC", "LOAI_DOI_TUONG", "GHI_CHU", "NGAY_NHAP", "TEN_CO_SO", "NGANH_NGHE", "DIA_CHI"];
+  const NK_COSO_MAP = { CHU_CO_SO: "HO_TEN", NOI_DKTT_CHU_CS: "HKTT", NOI_O_HIEN_TAI_CHU_CS: "NOI_O_HIEN_TAI", SO_DIEN_THOAI: "SO_DIEN_THOAI" };
+  function nkIdKey(tableKey) {
+    const ids = (schema[tableKey] || []).filter(c => c.type === "id12");
+    return (ids.find(c => c.key === "DINH_DANH" || c.key === "DINH_DANH_CHU_CS") || ids[0] || {}).key || "";
+  }
+  // [cột đích, cột nguồn bên Nhân khẩu]
+  function nkFieldMap(tableKey) {
+    if (tableKey === "nhankhau") return [];
+    const src = schema.nhankhau || [];
+    const idKey = nkIdKey(tableKey);
+    if (tableKey === "cosokd") return Object.entries(NK_COSO_MAP).filter(([t, f]) => colOf("cosokd", t) && src.some(c => c.key === f));
+    const out = [];
+    (schema[tableKey] || []).forEach(c => {
+      if (c.key === idKey || NK_SKIP_TARGET.includes(c.key)) return;
+      if (/^auto_|multi_tien_an|subject_docs|license_doc/.test(c.type)) return;
+      const m = src.find(x => x.key === c.key) || src.find(x => lblFold(x.label) === lblFold(c.label));
+      if (m && !/^auto_/.test(m.type)) out.push([c.key, m.key]);
+    });
+    return out;
+  }
+  function nkById(id) {
+    id = String(id || "").trim(); if (!id) return null;
+    return (db.nhankhau || []).find(r => String(r.DINH_DANH || "").trim() === id) || null;
+  }
+  const nkVal = (tableKey, tKey, src, sKey) => {
+    const v = src[sKey]; if (v === undefined || v === null || String(v).trim() === "") return "";
+    return (colOf(tableKey, tKey) || {}).type === "dob_ddmmyyyy" ? formatDateDDMMYYYY(v) : String(v);
+  };
+  // điền form từ hồ sơ Nhân khẩu
+  function fillFormFromNk(srcId, overwrite) {
+    const t = activeModalTableKey, src = (db.nhankhau || []).find(r => r.id === srcId); if (!src) return 0;
+    let n = 0;
+    nkFieldMap(t).forEach(([tk, sk]) => {
+      const el = fv(tk); if (!el) return;
+      const v = nkVal(t, tk, src, sk); if (!v) return;
+      if (el.tagName === "SELECT") { if (![...el.options].some(o => o.value === v)) return; if (!overwrite && el.value && el.selectedIndex > 0) return; }
+      else if (!overwrite && String(el.value || "").trim() && !(tk === "QUOC_TICH" && isVNNationality(el.value))) return;
+      if (el.value !== v) { el.value = v; n++; }
+    });
+    if (n) {
+      const dob = (schema[t] || []).find(c => c.type === "dob_ddmmyyyy");
+      if (dob && fv(dob.key) && typeof updateAgePreview === "function") updateAgePreview(fv(dob.key).value);
+      updateResidencyPreview(); formDirty = true;
+    }
+    return n;
+  }
+  function nkOverwriteForm(srcId) {
+    const n = fillFormFromNk(srcId, true);
+    toast(n ? `Đã ghi đè ${n} mục theo Nhân khẩu` : "Thông tin đã giống bên Nhân khẩu");
+  }
+  // bổ sung hàng loạt (đã chọn, hoặc cả mục)
+  function nkPlan(tableKey, rows, overwrite) {
+    const idKey = nkIdKey(tableKey), map = nkFieldMap(tableKey);
+    let cells = 0, people = 0, matched = 0, noId = 0, notFound = 0;
+    const changes = [];
+    rows.forEach(r => {
+      const id = String(r[idKey] || "").trim();
+      if (!id) { noId++; return; }
+      const src = nkById(id); if (!src) { notFound++; return; }
+      matched++;
+      const ch = {};
+      map.forEach(([tk, sk]) => {
+        const v = nkVal(tableKey, tk, src, sk); if (!v) return;
+        const cur = String(r[tk] ?? "").trim();
+        if (overwrite ? cur !== v : !cur) ch[tk] = v;
+      });
+      const k = Object.keys(ch).length;
+      if (k) { cells += k; people++; changes.push([r, ch]); }
+    });
+    return { cells, people, matched, noId, notFound, changes };
+  }
+  function openNkSupplement(tableKey) {
+    tableKey = tableKey || getActiveDataKey();
+    if (!tableKey || tableKey === "nhankhau") return;
+    if (!nkIdKey(tableKey)) return toast("Mục này không có cột số định danh");
+    const sel = selectedRowIds.size ? (db[tableKey] || []).filter(r => selectedRowIds.has(r.id)) : (db[tableKey] || []);
+    if (!sel.length) return toast("Chưa có hồ sơ nào");
+    const a = nkPlan(tableKey, sel, false), b = nkPlan(tableKey, sel, true);
+    const scope = selectedRowIds.size ? `${sel.length} hồ sơ đã chọn` : `tất cả ${sel.length} hồ sơ`;
+    const info = `Bổ sung từ Nhân khẩu · ${scope} — tìm thấy ${a.matched} người` + (a.notFound ? `, ${a.notFound} không có bên Nhân khẩu` : "") + (a.noId ? `, ${a.noId} chưa có định danh` : "");
+    const apply = (plan, label) => {
+      if (!plan.cells) return toast("Không có ô nào cần bổ sung");
+      pushUndoSnapshot(`Bổ sung từ Nhân khẩu (${plan.people} hồ sơ)`);
+      const now = Date.now();
+      plan.changes.forEach(([r, ch]) => { Object.assign(r, ch); r.updatedAt = now; });
+      persist(); updateList();
+      toast(`${label}: ${plan.cells} ô cho ${plan.people} hồ sơ`);
+    };
+    openSheet(info, [
+      { icon: "✚", label: `Chỉ điền ô trống — ${a.cells} ô / ${a.people} người`, fn: () => apply(a, "Đã điền") },
+      { icon: "⟳", label: `Ghi đè theo Nhân khẩu — ${b.cells} ô / ${b.people} người`, fn: () => { if (b.cells && confirm(`Ghi đè ${b.cells} ô của ${b.people} hồ sơ theo dữ liệu Nhân khẩu?\n(Có thể bấm ↩ Hoàn tác)`)) apply(b, "Đã ghi đè"); } },
+      { icon: "✕", label: "Hủy", fn: () => {} }
+    ]);
   }
 
   // điền các ô còn trống từ một hồ sơ đã có
