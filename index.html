@@ -306,6 +306,7 @@
     .cm-main input[type=text] { width: 100%; height: 34px; }
     .cm-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13px; }
     .cm-opts label { display: inline-flex; gap: 6px; align-items: center; }
+    .idok { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 6px; color: var(--text); }
     .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
     .hh b { color: var(--text); }
     details.empties { grid-column: 1 / -1; }
@@ -836,6 +837,16 @@
       appCfg.fixCha461 = true;
       if (nFix) setTimeout(() => toast(`Đã gỡ nhãn “Đang CHA/CNBB” bị gắn nhầm cho ${nFix} hồ sơ`), 1500);
     }
+    // v4.7: định danh bị Excel làm mất số 0 ở đầu (11 chữ số) → thêm 0 (chạy 1 lần)
+    if (!appCfg.fixId0) {
+      let nId = 0;
+      ALL_DATA_KEYS.forEach(t => (schema[t] || []).filter(c => c.type === "id12").forEach(c => (db[t] || []).forEach(r => {
+        const v = String(r[c.key] ?? "").trim();
+        if (/^\d{11}$/.test(v)) { r[c.key] = "0" + v; r.updatedAt = Date.now(); nId++; }
+      })));
+      appCfg.fixId0 = true;
+      if (nId) setTimeout(() => toast(`Đã thêm số 0 ở đầu cho ${nId} số định danh bị mất số 0`), 2600);
+    }
     // v4.6: bỏ cột STT
     ALL_DATA_KEYS.forEach(t => {
       const cols = schema[t]; if (!Array.isArray(cols)) return;
@@ -978,6 +989,16 @@
   function normalizeId12Input(val) {
     return String(val || "").replace(/\D/g, "").slice(0, 12);
   }
+  // v4.7: định danh phải 12 số, bắt đầu bằng 0; trường hợp đặc biệt cần xác nhận (lưu ở row.DD_OK[cột] = số đã xác nhận)
+  const idCols = tableKey => (schema[tableKey] || []).filter(c => c.type === "id12");
+  const idConfirmed = (row, key) => Boolean(row && row.DD_OK && row.DD_OK[key] && row.DD_OK[key] === String(row[key] ?? "").trim());
+  function idIssues(tableKey, row) {
+    return idCols(tableKey).filter(c => {
+      const v = String(row[c.key] ?? "").trim();
+      return v && !isValidId12(v) && !idConfirmed(row, c.key);
+    });
+  }
+  const idFlag = (tableKey, row) => idIssues(tableKey, row).length > 0;
 
   function cleanDateText(v) {
     return String(v ?? "")
@@ -1343,7 +1364,16 @@
   };
   const RES_ORDER = ["co_o", "trong_xa", "ngoai_xa", "di_tinh", "xuat_canh", "cha_cnbb"];
   const RES_ALL = ["co_o", "trong_xa", "ngoai_xa", "di_tinh", "xuat_canh", "cha_cnbb", "chua_ro"];
-  const FOREIGN_RE = /\b(xuat canh|nuoc ngoai|dinh cu|han quoc|nhat ban|dai loan|trung quoc|hoa ky|nuoc my|campuchia|thai lan|malaysia|singapore|philippines|indonesia|an do|australia|nuoc uc|canada|phap|lien bang nga|vuong quoc anh|cong hoa duc|nuoc duc|chau au|korea|japan|taiwan|china|usa|lao\b(?! cai))/;
+  // Xuất cảnh: có chữ "xuất cảnh / nước ngoài / định cư", hoặc PHẦN CUỐI của địa chỉ là tên một nước
+  const FOREIGN_WORD_RE = /\b(xuat canh|nuoc ngoai|dinh cu)\b/;
+  const COUNTRY_NAMES = new Set(["han quoc", "nam han", "korea", "south korea", "nhat ban", "nhat", "japan", "dai loan", "taiwan", "trung quoc", "china", "hong kong", "ma cao", "hoa ky", "my", "usa", "us", "america", "canada", "uc", "australia", "new zealand", "anh", "vuong quoc anh", "uk", "england", "phap", "france", "duc", "germany", "nga", "lien bang nga", "russia", "y", "italia", "italy", "tay ban nha", "spain", "ha lan", "bi", "thuy si", "thuy dien", "na uy", "dan mach", "phan lan", "ba lan", "sec", "sec slovakia", "hungary", "romania", "bulgaria", "ukraina", "ukraine", "lao", "campuchia", "cambodia", "thai lan", "thailand", "malaysia", "singapore", "philippines", "indonesia", "myanmar", "brunei", "dong timor", "an do", "india", "pakistan", "banglades", "bangladesh", "sri lanka", "nepal", "mong co", "uae", "a rap xe ut", "saudi arabia", "qatar", "kuwait", "israel", "tho nhi ky", "ai cap", "nam phi", "angola", "mozambique", "nigeria", "cuba", "mexico", "brazil", "argentina", "chile", "peru", "colombia", "venezuela", "chau au", "chau my", "chau phi"]);
+  function isForeignPlace(fc) {
+    if (FOREIGN_WORD_RE.test(fc)) return true;
+    const parts = String(fc).split(/[,;\-–\/]/).map(x => x.trim()).filter(Boolean);
+    if (!parts.length) return false;
+    const last = parts[parts.length - 1].replace(/^(nuoc|quoc gia|vuong quoc|cong hoa|lien bang|dao|thanh pho|tp)\s+/, "").trim();
+    return COUNTRY_NAMES.has(last) || COUNTRY_NAMES.has(parts[parts.length - 1]);
+  }
   const CHA_RE = /\b(trai giam|trai tam giam|cai nghien)\b/;   // chỉ dò theo: trại giam, trại tạm giam, cai nghiện
   const CHUA_RO_NOTE = "Cần ghi rõ phường/xã, tỉnh/thành phố ở Nơi ở hiện tại";
   // tên tỉnh/thành (cả tên cũ trước sáp nhập) để nhận ra "đi tỉnh" khi địa chỉ không ghi chữ "Tỉnh"
@@ -1397,7 +1427,7 @@
     if (cur) {
       const fc = fv0(cur);
       if (CHA_RE.test(fc)) return "cha_cnbb";
-      if (FOREIGN_RE.test(fc)) return "xuat_canh";
+      if (isForeignPlace(fc)) return "xuat_canh";
     }
     if (row.LOAI_CU_TRU === "Tạm trú") return cur ? "co_o" : "chua_ro";
     if (!cur) return "chua_ro";
@@ -1513,6 +1543,7 @@
         });
         if (t.key === "nhankhau" && String(row.NOI_O_HIEN_TAI || "").trim() && getResidenceCode(row) === "chua_ro") missingCols.push("NƠI Ở HIỆN TẠI (ghi rõ phường/xã, tỉnh/thành phố)");
         if ((t.key === "nhankhau" || t.key === "doituong") && natFlag(row)) missingCols.push("KIỂM TRA LẠI QUỐC TỊCH");
+        idIssues(t.key, row).forEach(c => missingCols.push(`KIỂM TRA ${shortLabel(c.label)} (không bắt đầu bằng 0 / chưa đủ 12 số)`));
         if (missingCols.length) {
           report.push({
             tableKey: t.key,
@@ -1681,7 +1712,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v4.6.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v4.7.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1812,7 +1843,8 @@
       { key: "res:xuat_canh", label: "Xuất cảnh", n: c(r => getResidenceCode(r) === "xuat_canh"), color: "#b5483c", hide0: true },
       { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
       { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
-      { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true }
+      { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
+      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ];
     if (tableKey === "doituong") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
@@ -1820,12 +1852,14 @@
       { key: "nv", label: "Diện nghiệp vụ", n: c(r => r.LOAI_DOI_TUONG === "Quản lý theo diện nghiệp vụ"), color: "#e0b35a" },
       { key: "khac", label: "Diện khác", n: c(r => !r.LOAI_DOI_TUONG || r.LOAI_DOI_TUONG === "Quản lý khác"), color: "#6b8fd6" },
       { key: "ketthuc", label: "Đã kết thúc", n: c(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc"), color: "#b9b0a2" },
-      { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true }
+      { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
+      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ];
     if (tableKey === "cosokd") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
       { key: "du", label: "Hồ sơ đầy đủ", n: c(isCosoProfileComplete), color: "#79a98a" },
-      { key: "thieu", label: "Thiếu giấy phép / chủ", n: c(r => !isCosoProfileComplete(r)), color: "#d27d72" }
+      { key: "thieu", label: "Thiếu giấy phép / chủ", n: c(r => !isCosoProfileComplete(r)), color: "#d27d72" },
+      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ];
     return [];
   }
@@ -1833,6 +1867,7 @@
     if (!q) return true;
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
     if (q === "natflag") return natFlag(r);
+    if (q === "idflag") return idFlag(tableKey, r);
     switch (q) {
       case "tt": return r.LOAI_CU_TRU === "Thường trú";
       case "tam": return r.LOAI_CU_TRU === "Tạm trú";
@@ -1956,6 +1991,8 @@
 
   function rowTags(tableKey, r) {
     const t = [];
+    const badId = idIssues(tableKey, r);
+    if (badId.length) t.push(`<span class="tag tg-red" title="${esc(badId.map(c => shortLabel(c.label)).join(", "))}: không bắt đầu bằng 0 hoặc chưa đủ 12 số">⚠️ Kiểm tra định danh</span>`);
     if (tableKey === "nhankhau") {
       if (r.LOAI_CU_TRU === "Tạm trú") t.push(`<span class="tag tg-ok">Tạm trú</span>`);
       else if (r.LOAI_CU_TRU === "Thường trú") t.push(`<span class="tag tg-blue">Thường trú</span>`);
@@ -2001,7 +2038,11 @@
       const v = String(raw || "").trim();
       return v ? `<a class="tel" href="tel:${esc(v)}">📞 ${esc(v)}</a>${copyBtn(v, "số điện thoại")}` : "—";
     }
-    if (col.type === "id12") { const v = String(raw || "").trim(); return v ? `${esc(v)}${copyBtn(v, "định danh")}` : "—"; }
+    if (col.type === "id12") {
+      const v = String(raw || "").trim(); if (!v) return "—";
+      const note = isValidId12(v) ? "" : idConfirmed(r, col.key) ? ` <span class="tag tg-grey">Trường hợp đặc biệt · đã xác nhận</span>` : ` <span class="tag tg-red">⚠️ ${/^0/.test(v) ? "Chưa đủ 12 số" : "Không bắt đầu bằng 0"}</span>`;
+      return `${esc(v)}${copyBtn(v, "định danh")}${note}`;
+    }
     if (col.type === "dob_ddmmyyyy") {
       const v = formatDateDDMMYYYY(raw); if (!v) return "—";
       const a = calculateAge(raw);
@@ -2143,7 +2184,7 @@
       }).join("");
     } else {
       const defs = quickDefs(tableKey), total = all.length;
-      statsEl.innerHTML = defs.filter(d => !d.hide0 || d.n > 0 || filters.quick === d.key).map(d => {
+      statsEl.innerHTML = defs.filter(d => d.key === "" || d.n > 0 || filters.quick === d.key).map(d => {
         const on = filters.quick === d.key && (d.key !== "" || !filters.quick);
         const off = filters.quick && filters.quick !== d.key;
         return `<button class="st ${on ? "on" : ""} ${off ? "off" : ""}" data-quick="${d.key}"><b>${d.n.toLocaleString("vi-VN")}</b><span>${esc(d.label)}</span><div class="bar"><i style="width:${total ? d.n / total * 100 : 0}%;background:${d.color}"></i></div></button>`;
@@ -2470,7 +2511,8 @@
         return `<div class="form-field"><label>${lab}</label><input type="text" inputmode="numeric" data-key="${c.key}" value="${esc(formatDateDDMMYYYY(row[c.key] || ""))}" placeholder="dd/mm/yyyy" maxlength="10" oninput="onDobInput(this)" onblur="onDobBlur(this)" /><span class="form-hint">Gõ liền 8 số, ví dụ 15051990</span></div>`;
       }
       if (c.type === "id12") {
-        return `<div class="form-field"><label>${lab}</label><input type="text" inputmode="numeric" data-key="${c.key}" value="${esc(String(row[c.key] ?? "").trim())}" maxlength="12" placeholder="0xxxxxxxxxxx" oninput="this.value = normalizeId12Input(this.value); onIdInput(this)" /><span class="form-hint" data-idhint="${c.key}">12 chữ số, bắt đầu bằng 0</span></div>`;
+        return `<div class="form-field"><label>${lab}</label><input type="text" inputmode="numeric" data-key="${c.key}" value="${esc(String(row[c.key] ?? "").trim())}" maxlength="12" placeholder="0xxxxxxxxxxx" oninput="this.value = normalizeId12Input(this.value); onIdInput(this)" /><span class="form-hint" data-idhint="${c.key}">12 chữ số, bắt đầu bằng 0</span>
+          <label class="idok" data-idok="${c.key}" style="display:none"><input type="checkbox" class="chk" data-okfor="${c.key}" ${idConfirmed(row, c.key) ? "checked" : ""} onchange="onIdInput(document.querySelector('#modalFormBody input[data-key=&quot;${c.key}&quot;]'))" /> Trường hợp đặc biệt – đã xác nhận đúng</label></div>`;
       }
       if (c.type === "phone") {
         return `<div class="form-field"><label>${lab}</label><input type="tel" inputmode="numeric" autocomplete="off" data-key="${c.key}" value="${esc(String(row[c.key] ?? "").trim())}" maxlength="11" placeholder="Chỉ nhập số, vd 0909123456" oninput="this.value = this.value.replace(/\\D/g,'').slice(0,11)" /><span class="form-hint">Chỉ được nhập số (10–11 số)</span></div>`;
@@ -2509,6 +2551,7 @@
     updateResidencyPreview();
     applyTamHide();
     updateNatHint();
+    document.querySelectorAll('#modalFormBody input[data-key][oninput*="normalizeId12Input"]').forEach(el => { if (el.value) onIdInput(el); });
   }
 
   function applyTamHide() {
@@ -2568,8 +2611,13 @@
     const hint = document.querySelector(`[data-idhint="${el.dataset.key}"]`);
     if (!hint) return;
     const v = el.value;
+    const ok = document.querySelector(`[data-idok="${el.dataset.key}"]`);
+    const bad = v && (!/^0/.test(v) || v.length === 12) && !isValidId12(v);
+    if (ok) ok.style.display = bad ? "" : "none";
+    const ticked = document.querySelector(`#modalFormBody [data-okfor="${el.dataset.key}"]`)?.checked;
+    if (bad && ticked) { hint.textContent = "Trường hợp đặc biệt — đã xác nhận, không cảnh báo nữa"; hint.style.color = "var(--muted)"; return; }
+    if (bad) { hint.textContent = "⚠️ Định danh không bắt đầu bằng số 0 — kiểm tra lại, hoặc tích xác nhận nếu là trường hợp đặc biệt"; hint.style.color = "var(--red)"; return; }
     if (v.length < 12) { hint.innerHTML = v.length ? `${v.length}/12 số` : "12 chữ số, bắt đầu bằng 0"; hint.style.color = ""; return; }
-    if (!isValidId12(v)) { hint.textContent = "Định danh phải bắt đầu bằng số 0"; hint.style.color = "var(--red)"; return; }
     const hits = findById(v, activeModalTableKey, editingId);
     const same = hits.filter(h => h.t === activeModalTableKey);
     if (same.length) {
@@ -2754,7 +2802,17 @@
       if (c.type === "id12" && record[c.key]) {
         const cleanedId = normalizeId12Input(record[c.key]);
         record[c.key] = cleanedId;
-        if (!isValidId12(cleanedId)) { alert(`${shortLabel(c.label)} phải gồm đúng 12 chữ số và bắt đầu bằng số 0.`); return; }
+        record.DD_OK = Object.assign({}, record.DD_OK || {});
+        if (isValidId12(cleanedId)) delete record.DD_OK[c.key];
+        else {
+          const tick = document.querySelector(`#modalFormBody [data-okfor="${c.key}"]`);
+          if (tick && tick.checked) record.DD_OK[c.key] = cleanedId;
+          else {
+            delete record.DD_OK[c.key];
+            if (!confirm(`${shortLabel(c.label)} “${cleanedId}” ${/^0/.test(cleanedId) ? "chưa đủ 12 số" : "không bắt đầu bằng số 0"}.\n\nVẫn lưu và đánh dấu ⚠️ Kiểm tra định danh?\n(Nếu là trường hợp đặc biệt, bấm Hủy rồi tích ô “đã xác nhận đúng”.)`)) return;
+          }
+        }
+        if (!Object.keys(record.DD_OK).length) delete record.DD_OK;
         const dup = findById(cleanedId, tKey, editingId).find(h => h.t === tKey);
         if (dup && !confirm(`Định danh ${cleanedId} đã có trong mục này (${personName(dup.t, dup.r)}).\nVẫn lưu?`)) return;
       }
@@ -4704,6 +4762,15 @@ ${qrMatrix.toString()}
         return `<div class="warnbox">⚠️ <b>${bad.length}</b> hồ sơ có ngày sinh không đúng dạng ngày (vẫn được nhập nguyên văn để sửa sau). Ví dụ: ${bad.slice(0, 3).map(show).join(" · ")}</div>`;
       })()}
       ${Object.values(a.map).some(k => String(k).startsWith("__RES_")) ? `<div class="note"><span class="tag tg-ok">Cột đánh dấu X (CÓ Ở, ĐI TỈNH, XUẤT CẢNH, CHA/CNBB…) → Thực tế cư trú</span></div>` : ""}
+      ${(() => {
+        const idMapped = Object.entries(a.map).filter(([ci, k]) => (cols.find(c => c.key === k) || {}).type === "id12");
+        if (!idMapped.length) return "";
+        let fixed = 0, bad = 0;
+        for (let i = a.headerEnd + 1; i < a.sh.rows.length; i++) idMapped.forEach(([ci]) => { const d = String(((a.sh.rows[i] || [])[ci]) ?? "").replace(/\D/g, ""); if (d.length === 11) fixed++; });
+        recs.forEach(r => idMapped.forEach(([, k]) => { const v = String(r[k] || "").trim(); if (v && !isValidId12(v)) bad++; }));
+        return (fixed ? `<div class="note" style="color:var(--pri)">✓ Đã thêm số 0 ở đầu cho <b>${fixed}</b> số định danh bị Excel làm mất số 0</div>` : "") +
+               (bad ? `<div class="warnbox">⚠️ <b>${bad}</b> số định danh không bắt đầu bằng 0 hoặc chưa đủ 12 số — vẫn được nhập và đánh dấu “Kiểm tra định danh” để rà lại.</div>` : "");
+      })()}
       ${hasTitle ? "" : `<div class="warnbox">⚠️ Chưa xác định được cột <b>${esc(shortLabel(titleCol ? titleCol.label : "Họ tên"))}</b>. Hãy chọn cột tương ứng ở bảng bên dưới (hoặc đổi “Dòng tiêu đề”).</div>`}
       <div class="imp-sum">
         <div><b>${recs.length}</b><span>hồ sơ đọc được</span></div>
