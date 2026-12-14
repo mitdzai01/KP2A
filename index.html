@@ -70,7 +70,7 @@
       appearance: none; -webkit-appearance: none; width: 20px; height: 20px; border: 1.5px solid #cbc2b3; border-radius: 5px;
       background: #fff; cursor: pointer; display: inline-grid; place-content: center; vertical-align: middle; margin: 0; flex: none; padding: 0;
     }
-    .chk:checked { background: var(--pri); border-color: var(--pri); }
+    .chk:checked, input.chk:checked { background: var(--pri) !important; border-color: var(--pri) !important; }
     .chk:checked::after { content: ""; width: 10px; height: 6px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
     input[type="checkbox"] { accent-color: var(--pri); width: 17px; height: 17px; }
     .note, .form-hint { font-size: 12.5px; color: var(--muted); }
@@ -299,6 +299,17 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%); }
 
+    .colmgr { display: flex; flex-direction: column; gap: 6px; max-height: 480px; overflow: auto; }
+    .cm-row { display: flex; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .cm-mv { display: flex; flex-direction: column; }
+    .cm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .cm-main input[type=text] { width: 100%; height: 34px; }
+    .cm-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13px; }
+    .cm-opts label { display: inline-flex; gap: 6px; align-items: center; }
+    .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
+    .hh b { color: var(--text); }
+    details.empties { grid-column: 1 / -1; }
+    details.empties summary { cursor: pointer; color: var(--pri); font-size: 13px; font-weight: 500; padding: 2px 0; }
     /* ---------- hình nền ---------- */
     .app-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
     #homeView, #secView { position: relative; z-index: 1; }
@@ -630,6 +641,7 @@
       { key: "DINH_DANH", label: "ĐỊNH DANH (12 số)", type: "id12" },
       { key: "TUOI", label: "TUỔI (Tự động)", type: "auto_age", source: "NGAY_SINH" },
       { key: "GIOI_TINH", label: "GIỚI TÍNH", type: "select", options: ["Nam", "Nữ"] },
+      { key: "QUOC_TICH", label: "QUỐC TỊCH", type: "text", optional: true },
       { key: "SO_DIEN_THOAI", label: "SỐ ĐIỆN THOẠI", type: "phone" },
       { key: "CHU_HO", label: "CHỦ HỘ", type: "text" },
       { key: "SO_HSCT", label: "SỐ HSCT", type: "text" },
@@ -638,7 +650,7 @@
       { key: "TINH_TRANG_CU_TRU", label: "TÌNH TRẠNG CƯ TRÚ (Tự động)", type: "auto_residency_status" },
       { key: "NGAY_NHAP", label: "NGÀY NHẬP", type: "date" },
       { key: "HAN_TAM_TRU", label: "HẠN TẠM TRÚ", type: "date" },
-      { key: "KHU_VUC", label: "KHU VỰC (PHỤ TRÁCH)", type: "text" },
+      { key: "KHU_VUC", label: "KHU VỰC (PHỤ TRÁCH)", type: "auto_area" },
       { key: "KP", label: "KP", type: "text" }
     ],
     doituong: [
@@ -790,7 +802,7 @@
     });
     // cột CÓ Ở / ĐI TỈNH / ĐI NGOÀI XÃ TRONG TỈNH / ĐI TRONG XÃ (tạo từ nhập Excel trước đây) → thực tế cư trú
     if (Array.isArray(schema.nhankhau)) {
-      const markCols = { "co o": "co_o", "di tinh": "di_tinh", "di ngoai xa trong tinh": "ngoai_xa", "di ngoai xa": "ngoai_xa", "di trong xa": "trong_xa" };
+      const markCols = { "co o": "co_o", "di tinh": "di_tinh", "di ngoai xa trong tinh": "ngoai_xa", "di ngoai xa": "ngoai_xa", "di trong xa": "trong_xa", "xuat canh": "xuat_canh", "dang cha cnbb": "cha_cnbb", "cha cnbb": "cha_cnbb" };
       const found = schema.nhankhau.filter(c => /^(FLD_|COL_)/.test(c.key) && markCols[lblKey(c.label)]);
       if (found.length) {
         (db.nhankhau || []).forEach(r => {
@@ -815,11 +827,55 @@
         if (parseDateParts(v)) { const f = formatDateDDMMYYYY(v); if (f !== v) r[c.key] = f; }
       });
     }));
+    // v4.6.1: gỡ nhãn CHA/CNBB bị gắn nhầm do cột "HỌ TÊN CHA" (chỉ giữ khi nơi ở ghi rõ trại giam / cai nghiện…)
+    if (!appCfg.fixCha461) {
+      let nFix = 0;
+      (db.nhankhau || []).forEach(r => {
+        if (r.TT_THUC_TE === "cha_cnbb" && !CHA_RE.test(fv0(String(r.NOI_O_HIEN_TAI || "")))) { delete r.TT_THUC_TE; r.updatedAt = Date.now(); nFix++; }
+      });
+      appCfg.fixCha461 = true;
+      if (nFix) setTimeout(() => toast(`Đã gỡ nhãn “Đang CHA/CNBB” bị gắn nhầm cho ${nFix} hồ sơ`), 1500);
+    }
+    // v4.6: bỏ cột STT
+    ALL_DATA_KEYS.forEach(t => {
+      const cols = schema[t]; if (!Array.isArray(cols)) return;
+      const stt = cols.filter(c => /^(stt|tt|so tt|so thu tu)$/.test(lblKey(c.label)));
+      if (!stt.length) return;
+      (db[t] || []).forEach(r => stt.forEach(c => delete r[c.key]));
+      schema[t] = cols.filter(c => !stt.includes(c));
+    });
+    // v4.6: khu vực tự lấy theo khu phố
+    const kvCol = (schema.nhankhau || []).find(c => c.key === "KHU_VUC");
+    if (kvCol && kvCol.type !== "auto_area") {
+      if (!(appCfg.khuVuc || []).length) {
+        const votes = {};
+        (db.nhankhau || []).forEach(r => { const kp = kpNorm(r.KP), kv = String(r.KHU_VUC || "").trim(); if (kp && kv) { votes[kp] = votes[kp] || {}; votes[kp][kv] = (votes[kp][kv] || 0) + 1; } });
+        appCfg.khuVuc = Object.entries(votes).map(([kp, v]) => ({ kp, ten: Object.entries(v).sort((a, b) => b[1] - a[1])[0][0] }));
+      }
+      kvCol.type = "auto_area";
+    }
+    appCfg.khuVuc = (appCfg.khuVuc || []).map(x => ({ ten: x.ten || "", kp: kpNorm(x.kp) })).filter(x => x.kp);
+    // v4.6: cột Quốc tịch (mặc định Việt Nam)
+    [["nhankhau", "GIOI_TINH"], ["doituong", "DINH_DANH"]].forEach(([t, after]) => {
+      const cols = schema[t]; if (!Array.isArray(cols)) return;
+      if (!cols.some(c => c.key === "QUOC_TICH" || lblKey(c.label) === "quoc tich")) {
+        const i = cols.findIndex(c => c.key === after);
+        cols.splice(i >= 0 ? i + 1 : cols.length, 0, { key: "QUOC_TICH", label: "QUỐC TỊCH", type: "text", optional: true });
+      }
+      const qc = cols.find(c => c.key === "QUOC_TICH" || lblKey(c.label) === "quoc tich");
+      (db[t] || []).forEach(r => { if (!String(r[qc.key] || "").trim()) r[qc.key] = "Việt Nam"; });
+    });
+    // v4.6: cờ "ẩn với tạm trú" và "bắt buộc nhập" cho từng cột
+    ALL_DATA_KEYS.forEach(t => (schema[t] || []).forEach(c => {
+      if (t === "nhankhau" && c.hideTam === undefined) c.hideTam = defaultHideTam(c);
+      if (c.optional === undefined) c.optional = defaultOptional(c);
+      if (c.type === "text" && /can cuoc|cccd|dinh danh/.test(lblKey(c.label)) && /^COL_|^FLD_/.test(c.key)) c.type = "id12";
+    }));
     if (!appCfg.homeWard) appCfg.homeWard = "Gò Vấp";
     if (!appCfg.homeCity) appCfg.homeCity = "Hồ Chí Minh";
     const nk = schema.nhankhau;
     if (Array.isArray(nk) && nk.some(c => c.key === "KP") && !nk.some(c => c.key === "KHU_VUC")) {
-      nk.splice(nk.findIndex(c => c.key === "KP"), 0, { key: "KHU_VUC", label: "KHU VỰC (PHỤ TRÁCH)", type: "text" });
+      nk.splice(nk.findIndex(c => c.key === "KP"), 0, { key: "KHU_VUC", label: "KHU VỰC (PHỤ TRÁCH)", type: "auto_area" });
     }
   }
 
@@ -1067,10 +1123,7 @@
     const now = Date.now();
     recs.forEach(r => {
       r[field] = value;
-      if (field === "KP") {
-        const e = (appCfg.khuVuc || []).find(x => normalizeCompareStr(x.kp) === normalizeCompareStr(value));
-        if (e && e.ten && hasCol(tableKey, "KHU_VUC")) r.KHU_VUC = e.ten;
-      }
+      if (field === "KP") r.KP = kpNorm(value);
       r.updatedAt = now;
     });
     persist();
@@ -1106,7 +1159,7 @@
     const u = label.toUpperCase();
     if (u.includes("NGÀY SINH")) return "dob_ddmmyyyy";
     if (u.includes("ĐIỆN THOẠI") || /\bSĐT\b|\bSDT\b/.test(u)) return "phone";
-    if (u.includes("ĐỊNH DANH") || u.includes("CCCD")) return "id12";
+    if (u.includes("ĐỊNH DANH") || u.includes("CCCD") || u.includes("CĂN CƯỚC")) return "id12";
     if (u.includes("NGÀY") || u.includes("HẠN")) return "date";
     return "text";
   }
@@ -1205,6 +1258,78 @@
   function normalizeCompareStr(s) { return String(s || "").trim().replace(/\s+/g, " ").toLowerCase(); }
 
   // =========================================================================
+  // v4.6 — KHU PHỐ → NGƯỜI PHỤ TRÁCH · QUỐC TỊCH · CỘT ẨN VỚI TẠM TRÚ
+  // =========================================================================
+  // "3", "KP3", "Khu phố 3", "kp 03" → "KP 3"; giá trị khác (vd "X") giữ nguyên
+  function kpNorm(v) {
+    const s = String(v ?? "").trim();
+    if (!s) return "";
+    const f = foldVN(s).replace(/[.\-_]/g, " ").replace(/\s+/g, " ").trim();
+    const m = f.match(/^(?:kp|k\s*p|khu pho|khu)?\s*0*(\d+[a-z]?)$/);
+    return m ? "KP " + m[1].toUpperCase() : s;
+  }
+  function areaMap() {
+    const m = {};
+    (appCfg.khuVuc || []).forEach(x => { const k = kpNorm(x.kp); if (k && x.ten) m[k] = x.ten; });
+    return m;
+  }
+  let _areaMapCache = null, _areaMapSig = "";
+  function areaOf(row) {
+    const sig = JSON.stringify(appCfg.khuVuc || []);
+    if (sig !== _areaMapSig) { _areaMapCache = areaMap(); _areaMapSig = sig; }
+    return _areaMapCache[kpNorm(row.KP)] || "";
+  }
+  const NO_AREA = "__none";
+
+  // ----- Quốc tịch -----
+  const VN_LETTERS = new Set("aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệghiìíỉĩịklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvxyỳýỷỹỵ".split(""));
+  function isForeignName(name) {
+    const s = String(name || "").normalize("NFC").toLowerCase();
+    for (const ch of s) {
+      if (/[\s.'\-()0-9]/.test(ch)) continue;
+      if (!VN_LETTERS.has(ch)) return true;     // f j w z, chữ Hán/Hàn/Nhật/Nga/Thái, ñ ü ç…
+    }
+    return false;
+  }
+  function isVNNationality(v) { const f = foldVN(String(v || "Việt Nam")).trim(); return !f || f === "viet nam" || f === "vn" || f === "vietnam"; }
+  function natFlag(row) {
+    if (row.QT_OK) return false;
+    if (!isVNNationality(row.QUOC_TICH)) return false;
+    return isForeignName(row.HO_TEN) || /[a-z]/i.test(String(row.DINH_DANH || ""));
+  }
+  const COUNTRIES = ["Việt Nam", "Trung Quốc", "Đài Loan", "Hàn Quốc", "Nhật Bản", "Lào", "Campuchia", "Thái Lan", "Philippines", "Malaysia", "Singapore", "Indonesia", "Ấn Độ", "Hoa Kỳ", "Canada", "Úc", "Anh", "Pháp", "Đức", "Nga", "Không quốc tịch"];
+
+  // ----- Cột ẩn với người tạm trú / cột không bắt buộc -----
+  const TAM_HIDE_RE = /\b(so hsct|hsct|cha|me|vo|chong|dan toc|ton giao|hon nhan)\b/;
+  const lblFold = l => foldVN(String(l || "").replace(/\s*\(.*?\)\s*/g, " ")).replace(/[^a-z0-9]+/g, " ").trim();
+  function defaultHideTam(c) { const f = lblFold(c.label); return TAM_HIDE_RE.test(f) && !/\b(mqh|quan he)\b/.test(f); }
+  const OPTIONAL_KEYS = ["NGAY_NHAP", "HAN_TAM_TRU", "GHI_CHU", "LY_DO_KET_THUC", "SO_DIEN_THOAI", "KHU_VUC", "QUOC_TICH"];
+  function defaultOptional(c) { return OPTIONAL_KEYS.includes(c.key) || c.type === "phone" || /^COL_/.test(c.key) || ["auto_age", "auto_residency_status", "auto_area", "multi_tien_an"].includes(c.type); }
+  const isHiddenForRow = (tableKey, c, row) => tableKey === "nhankhau" && row && row.LOAI_CU_TRU === "Tạm trú" && c.hideTam;
+
+  // ----- Sắp xếp ngẫu nhiên ổn định trong 1 lần vào mục -----
+  function seededRank(id, seed) {
+    let h = (Number(seed) || 1) ^ 0x9e3779b9;
+    const s = String(id);
+    for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 0x85ebca6b); h ^= h >>> 13; }
+    h = Math.imul(h ^ (h >>> 16), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  function mqhKey(tableKey) {
+    const c = (schema[tableKey] || []).find(c => /\b(mqh|quan he)\b/.test(lblFold(c.label)));
+    return c ? c.key : null;
+  }
+  function householdKey(r) {
+    const hs = String(r.SO_HSCT || "").trim();
+    const ch = foldVN(r.CHU_HO || r.HO_TEN || "").trim().replace(/\s+/g, " ");
+    return (hs ? hs + "|" : "") + ch;
+  }
+  function isHouseHead(r, mk) {
+    if (mk && /chu ho/.test(foldVN(r[mk] || ""))) return true;
+    return foldVN(r.HO_TEN || "").trim() === foldVN(r.CHU_HO || "").trim() && Boolean(String(r.CHU_HO || "").trim());
+  }
+
+  // =========================================================================
   // 4b. THỰC TẾ CƯ TRÚ: Có ở · Đi trong xã · Đi ngoài xã trong tỉnh · Đi tỉnh · Chưa rõ
   // =========================================================================
   const RES = {
@@ -1212,9 +1337,14 @@
     trong_xa: { label: "Đi trong xã", cls: "tg-blue", x: "ĐI TRONG XÃ" },
     ngoai_xa: { label: "Đi ngoài xã trong tỉnh", cls: "tg-warn", x: "ĐI NGOÀI XÃ TRONG TỈNH" },
     di_tinh: { label: "Đi tỉnh", cls: "tg-red", x: "ĐI TỈNH" },
+    xuat_canh: { label: "Xuất cảnh", cls: "tg-red", x: "XUẤT CẢNH", note: "Đang ở nước ngoài" },
+    cha_cnbb: { label: "Đang CHA/CNBB", cls: "tg-grey", x: "ĐANG CHA/CNBB", note: "Đang chấp hành án / cai nghiện bắt buộc" },
     chua_ro: { label: "Chưa rõ nơi ở", cls: "tg-grey", x: "" }
   };
-  const RES_ORDER = ["co_o", "trong_xa", "ngoai_xa", "di_tinh"];
+  const RES_ORDER = ["co_o", "trong_xa", "ngoai_xa", "di_tinh", "xuat_canh", "cha_cnbb"];
+  const RES_ALL = ["co_o", "trong_xa", "ngoai_xa", "di_tinh", "xuat_canh", "cha_cnbb", "chua_ro"];
+  const FOREIGN_RE = /\b(xuat canh|nuoc ngoai|dinh cu|han quoc|nhat ban|dai loan|trung quoc|hoa ky|nuoc my|campuchia|thai lan|malaysia|singapore|philippines|indonesia|an do|australia|nuoc uc|canada|phap|lien bang nga|vuong quoc anh|cong hoa duc|nuoc duc|chau au|korea|japan|taiwan|china|usa|lao\b(?! cai))/;
+  const CHA_RE = /\b(trai giam|trai tam giam|cai nghien)\b/;   // chỉ dò theo: trại giam, trại tạm giam, cai nghiện
   const CHUA_RO_NOTE = "Cần ghi rõ phường/xã, tỉnh/thành phố ở Nơi ở hiện tại";
   // tên tỉnh/thành (cả tên cũ trước sáp nhập) để nhận ra "đi tỉnh" khi địa chỉ không ghi chữ "Tỉnh"
   const PROVINCES = ["ha noi", "hai phong", "da nang", "can tho", "hue", "thua thien hue", "an giang", "ba ria vung tau", "vung tau", "bac giang", "bac kan", "bac lieu", "bac ninh", "ben tre", "binh dinh", "binh duong", "binh phuoc", "binh thuan", "ca mau", "cao bang", "dak lak", "dak nong", "dien bien", "dong nai", "dong thap", "gia lai", "ha giang", "ha nam", "ha tinh", "hai duong", "hau giang", "hoa binh", "hung yen", "khanh hoa", "kien giang", "kon tum", "lai chau", "lam dong", "lang son", "lao cai", "long an", "nam dinh", "nghe an", "ninh binh", "ninh thuan", "phu tho", "phu yen", "quang binh", "quang nam", "quang ngai", "quang ninh", "quang tri", "soc trang", "son la", "tay ninh", "thai binh", "thai nguyen", "thanh hoa", "tien giang", "tra vinh", "tuyen quang", "vinh long", "vinh phuc", "yen bai", "da lat", "nha trang", "bien hoa", "my tho"];
@@ -1264,6 +1394,11 @@
   function computeResidence(row) {
     if (row.TT_THUC_TE && RES[row.TT_THUC_TE]) return row.TT_THUC_TE;     // theo đánh dấu trong file / chọn tay
     const cur = String(row.NOI_O_HIEN_TAI || "").trim();
+    if (cur) {
+      const fc = fv0(cur);
+      if (CHA_RE.test(fc)) return "cha_cnbb";
+      if (FOREIGN_RE.test(fc)) return "xuat_canh";
+    }
     if (row.LOAI_CU_TRU === "Tạm trú") return cur ? "co_o" : "chua_ro";
     if (!cur) return "chua_ro";
     const h = splitAddress(row.HKTT), n = splitAddress(cur), home = homeArea();
@@ -1329,6 +1464,7 @@
     if (col.key === "LOAI_CU_TRU") return row[col.key] || "";
     if (col.type === "auto_age") return calculateAge(row[col.source]);
     if (col.type === "auto_residency_status") return getResidenceLabel(row);
+    if (col.type === "auto_area") return areaOf(row);
     if (col.type === "multi_tien_an") return formatTienAnText(row[col.key]);
     if (col.type === "subject_docs") return formatSubjectDocsText(row[col.key]);
     if (col.type === "license_doc") return formatLicenseText(row[col.key]);
@@ -1358,14 +1494,13 @@
 
     tables.forEach(t => {
       const cols = (schema[t.key] || []).filter(c =>
-        !["auto_age", "auto_residency_status", "multi_tien_an"].includes(c.type) &&
-        !["HAN_TAM_TRU", "LY_DO_KET_THUC", "GHI_CHU", "SO_DIEN_THOAI", "KHU_VUC"].includes(c.key) && c.type !== "phone"
+        !["auto_age", "auto_residency_status", "auto_area", "multi_tien_an"].includes(c.type) && !c.optional
       );
       (db[t.key] || []).forEach((row, idx) => {
         if (t.key === "doituong" && row.TINH_TRANG_QUAN_LY === "Đã kết thúc") return;
         const missingCols = [];
         cols.forEach(c => {
-          if (t.key === "nhankhau" && row.LOAI_CU_TRU === "Tạm trú" && c.key === "HKTT") return;
+          if (t.key === "nhankhau" && row.LOAI_CU_TRU === "Tạm trú" && (c.key === "HKTT" || c.hideTam)) return;
           if (c.type === "subject_docs") {
             const docs = Array.isArray(row[c.key]) ? row[c.key] : [];
             if (!docs.length) missingCols.push(c.label);
@@ -1377,6 +1512,7 @@
           }
         });
         if (t.key === "nhankhau" && String(row.NOI_O_HIEN_TAI || "").trim() && getResidenceCode(row) === "chua_ro") missingCols.push("NƠI Ở HIỆN TẠI (ghi rõ phường/xã, tỉnh/thành phố)");
+        if ((t.key === "nhankhau" || t.key === "doituong") && natFlag(row)) missingCols.push("KIỂM TRA LẠI QUỐC TỊCH");
         if (missingCols.length) {
           report.push({
             tableKey: t.key,
@@ -1453,7 +1589,7 @@
   };
   const DATA_TABS = ["nhankhau", "doituong", "cosokd"];
 
-  function emptyFilters() { return { search: "", quick: "", kp: new Set(), ageMin: "", ageMax: "", sort: "new" }; }
+  function emptyFilters() { return { search: "", quick: "", kp: new Set(), area: "", ageMin: "", ageMax: "", sort: "random", seed: Math.floor(Math.random() * 2147483647) + 1 }; }
   let filters = emptyFilters();
   let listPage = 1;
   const PAGE_SIZE = 60;
@@ -1471,6 +1607,8 @@
     currentTab = tab;
     resetSectionState();
     if (opts.quick) filters.quick = opts.quick;
+    if (opts.area !== undefined) filters.area = opts.area;
+    if (opts.kp) filters.kp = new Set([opts.kp]);
     if (!opts.noPush) {
       try { history.pushState({ kp2a: "sec", tab }, ""); } catch (e) {}
     }
@@ -1543,7 +1681,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v4.5 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v4.6.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1652,7 +1790,7 @@
     return c.text;
   }
   const BLANK_KP = "(Chưa có KP)";
-  const kpOf = r => String(r.KP || "").trim() || BLANK_KP;
+  const kpOf = r => kpNorm(r.KP) || BLANK_KP;
   const hasCol = (tableKey, key) => (schema[tableKey] || []).some(c => c.key === key);
   const colOf = (tableKey, key) => (schema[tableKey] || []).find(c => c.key === key);
   const shortLabel = l => String(l || "").replace(/\s*\(.*?\)\s*/g, " ").trim();
@@ -1671,14 +1809,18 @@
       { key: "res:trong_xa", label: "Đi trong xã", n: c(r => getResidenceCode(r) === "trong_xa"), color: "#6b8fd6" },
       { key: "res:ngoai_xa", label: "Đi ngoài xã trong tỉnh", n: c(r => getResidenceCode(r) === "ngoai_xa"), color: "#e0b35a" },
       { key: "res:di_tinh", label: "Đi tỉnh", n: c(r => getResidenceCode(r) === "di_tinh"), color: "#d27d72" },
-      { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" }
+      { key: "res:xuat_canh", label: "Xuất cảnh", n: c(r => getResidenceCode(r) === "xuat_canh"), color: "#b5483c", hide0: true },
+      { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
+      { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
+      { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true }
     ];
     if (tableKey === "doituong") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
       { key: "pl", label: "Diện pháp luật", n: c(r => r.LOAI_DOI_TUONG === "Quản lý theo diện pháp luật"), color: "#d27d72" },
       { key: "nv", label: "Diện nghiệp vụ", n: c(r => r.LOAI_DOI_TUONG === "Quản lý theo diện nghiệp vụ"), color: "#e0b35a" },
       { key: "khac", label: "Diện khác", n: c(r => !r.LOAI_DOI_TUONG || r.LOAI_DOI_TUONG === "Quản lý khác"), color: "#6b8fd6" },
-      { key: "ketthuc", label: "Đã kết thúc", n: c(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc"), color: "#b9b0a2" }
+      { key: "ketthuc", label: "Đã kết thúc", n: c(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc"), color: "#b9b0a2" },
+      { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true }
     ];
     if (tableKey === "cosokd") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
@@ -1690,6 +1832,7 @@
   function quickMatch(tableKey, q, r) {
     if (!q) return true;
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
+    if (q === "natflag") return natFlag(r);
     switch (q) {
       case "tt": return r.LOAI_CU_TRU === "Thường trú";
       case "tam": return r.LOAI_CU_TRU === "Tạm trú";
@@ -1714,6 +1857,19 @@
     const titleKey = specFor(tableKey).title;
     const mode = filters.sort;
     const byId = (a, b) => (Number(a.id) || 0) - (Number(b.id) || 0);
+    if (mode === "random") { const sd = filters.seed; return rows.map(r => [seededRank(r.id, sd), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
+    if (mode === "ho") {
+      const mk = mqhKey(tableKey);
+      const groups = new Map();
+      rows.forEach(r => { const k = householdKey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+      const ageOf = r => { const a = calculateAge(r.NGAY_SINH); return a === "" ? -1 : a; };
+      const list = [...groups.entries()].map(([k, rs]) => {
+        rs.sort((a, b) => (isHouseHead(b, mk) - isHouseHead(a, mk)) || (ageOf(b) - ageOf(a)));
+        return { k, rs };
+      });
+      list.sort((a, b) => kpOf(a.rs[0]).localeCompare(kpOf(b.rs[0]), "vi", { numeric: true }) || foldVN(a.rs[0].CHU_HO || a.rs[0].HO_TEN || "").localeCompare(foldVN(b.rs[0].CHU_HO || b.rs[0].HO_TEN || "")));
+      return list.flatMap(g => g.rs);
+    }
     if (mode === "old") return rows.sort(byId);
     if (mode === "ten") return rows.sort((a, b) => nameSortKey(a, titleKey).localeCompare(nameSortKey(b, titleKey), "vi"));
     if (mode === "kp") return rows.sort((a, b) => kpOf(a).localeCompare(kpOf(b), "vi", { numeric: true }) || nameSortKey(a, titleKey).localeCompare(nameSortKey(b, titleKey), "vi"));
@@ -1731,6 +1887,7 @@
     const kwDigits = kw.replace(/\D/g, "");
     const rows = (db[tableKey] || []).filter(row => {
       if (!quickMatch(tableKey, filters.quick, row)) return false;
+      if (filters.area) { const a = areaOf(row); if (filters.area === NO_AREA ? a : a !== filters.area) return false; }
       if (filters.kp.size && !filters.kp.has(kpOf(row))) return false;
       if (filters.ageMin !== "" || filters.ageMax !== "") {
         const age = calculateAge(row.NGAY_SINH);
@@ -1805,8 +1962,11 @@
       if (isTempResidencyOverdue(r)) t.push(`<span class="tag tg-red">Trễ hạn</span>`);
       const rc = getResidenceCode(r);
       if (rc === "chua_ro") t.push(`<span class="tag tg-grey" title="${CHUA_RO_NOTE}">⚠️ Chưa rõ nơi ở</span>`);
-      else if (rc !== "co_o") t.push(`<span class="tag ${RES[rc].cls}">${RES[rc].label}</span>`);
+      else if (rc !== "co_o") t.push(`<span class="tag ${RES[rc].cls}" title="${RES[rc].note || ""}">${RES[rc].label}</span>`);
+      if (natFlag(r)) t.push(`<span class="tag tg-warn" title="Họ tên/định danh có ký tự lạ — kiểm tra quốc tịch">⚠️ Kiểm tra quốc tịch</span>`);
+      else if (!isVNNationality(r.QUOC_TICH)) t.push(`<span class="tag tg-grey">${esc(r.QUOC_TICH)}</span>`);
     } else if (tableKey === "doituong") {
+      if (natFlag(r)) t.push(`<span class="tag tg-warn">⚠️ Kiểm tra quốc tịch</span>`);
       if (r.TINH_TRANG_QUAN_LY === "Đã kết thúc") t.push(`<span class="tag tg-grey">Đã kết thúc</span>`);
       else t.push(`<span class="tag tg-ok">Đang quản lý</span>`);
       const n = Array.isArray(r.TIEN_AN_TIEN_SU) ? r.TIEN_AN_TIEN_SU.length : 0;
@@ -1821,8 +1981,8 @@
     if (!key) return "";
     if (key === "__KP_SDT") {
       const ph = r.SO_DIEN_THOAI ? `<a class="tel" href="tel:${esc(r.SO_DIEN_THOAI)}">${esc(r.SO_DIEN_THOAI)}</a>` : "";
-      const kp = String(r.KP || "").trim();
-      const kv = String(r.KHU_VUC || "").trim();
+      const kp = kpNorm(r.KP);
+      const kv = areaOf(r);
       return [kp ? esc(kp) + (kv ? ` <span class="note">(${esc(kv)})</span>` : "") : "", ph].filter(Boolean).join("<br>") || "—";
     }
     if (key === "__DIEN") {
@@ -1853,9 +2013,11 @@
     }
     if (col.type === "auto_residency_status") {
       const rc = getResidenceCode(r);
-      return `<span class="tag ${RES[rc].cls}">${RES[rc].label}</span>${rc === "chua_ro" ? ` <span class="note">${CHUA_RO_NOTE}</span>` : ""}${r.TT_THUC_TE ? ` <span class="note">(theo đánh dấu)</span>` : ""}`;
+      return `<span class="tag ${RES[rc].cls}">${RES[rc].label}</span>${rc === "chua_ro" ? ` <span class="note">${CHUA_RO_NOTE}</span>` : RES[rc].note ? ` <span class="note">${RES[rc].note}</span>` : ""}${r.TT_THUC_TE ? ` <span class="note">(theo đánh dấu)</span>` : ""}`;
     }
     if (col.type === "auto_age") { const a = calculateAge(r[col.source]); return a === "" ? "—" : a + " tuổi"; }
+    if (col.type === "auto_area") return esc(areaOf(r)) || `<span class="note">Chưa phân công (đặt trong Tiện ích → Khu phố)</span>`;
+    if (col.key === "QUOC_TICH") return esc(r[col.key] || "Việt Nam") + (natFlag(r) ? ` <span class="tag tg-warn">⚠️ Kiểm tra quốc tịch</span>` : "");
     if (col.type === "multi_tien_an") {
       const list = Array.isArray(raw) ? raw : [];
       return list.length ? list.map((it, i) => `<div>${i + 1}. ${esc([it.ban_an && "Bản án " + it.ban_an, it.toi_danh, it.ngay_chap_hanh && "từ " + formatDateVN(it.ngay_chap_hanh), it.ngay_chap_hanh_xong && "xong " + formatDateVN(it.ngay_chap_hanh_xong)].filter(Boolean).join(" · "))}</div>`).join("") : "Không có";
@@ -1885,8 +2047,21 @@
       return `<span>${s.pre || ""}${esc(v)}${age !== "" ? ` (${age}t)` : ""}</span>${s.copy ? copyBtn(v, s.cl || "") : ""}`;
     }).filter(Boolean).join(`<span style="opacity:.5">·</span>`);
     const colsHtml = (cls, key, label) => key ? `<div class="${cls}"><div class="k">${esc(label)}</div><div class="v">${cellText(tableKey, r, key)}</div></div>` : `<div class="${cls}"></div>`;
-    const detail = open ? `<div class="detail">${(schema[tableKey] || []).filter(c => c.key !== sp.title).map(c =>
-      `<div class="f"><div class="k">${esc(shortLabel(c.label))}</div><div class="v">${fieldHtml(tableKey, r, c)}</div></div>`).join("")}</div>` : "";
+    let detail = "";
+    if (open) {
+      const isEmpty = c => {
+        if (["auto_age", "auto_residency_status"].includes(c.type)) return false;
+        if (c.type === "auto_area") return !areaOf(r);
+        const v = r[c.key];
+        if (Array.isArray(v)) return !v.length;
+        if (v && typeof v === "object") return !(v.so_gp || v.file_data);
+        return v === undefined || v === null || String(v).trim() === "";
+      };
+      const cell = c => `<div class="f"><div class="k">${esc(shortLabel(c.label))}</div><div class="v">${fieldHtml(tableKey, r, c)}</div></div>`;
+      const cols = (schema[tableKey] || []).filter(c => c.key !== sp.title && !isHiddenForRow(tableKey, c, r));
+      const full = cols.filter(c => !isEmpty(c)), empty = cols.filter(isEmpty);
+      detail = `<div class="detail">${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
+    }
     return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
       <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
       <div class="av">${esc(initialOf(name))}</div>
@@ -1909,16 +2084,17 @@
     const tableKey = getActiveDataKey();
     const isNk = tableKey === "nhankhau";
     const ageOK = tableKey === "nhankhau" || tableKey === "doituong";
-    const sortOpts = [["new", "Mới nhất"], ["old", "Cũ nhất"], ["ten", "Tên A→Z"]]
-      .concat(isNk ? [["kp", "Theo KP"], ["han", "Hạn tạm trú"]] : []);
+    const sortOpts = [["random", "🔀 Ngẫu nhiên"], ["new", "Mới nhất"], ["old", "Cũ nhất"], ["ten", "Tên A→Z"]]
+      .concat(isNk ? [["ho", "Theo chủ hộ"], ["kp", "Theo KP"], ["han", "Hạn tạm trú"]] : []);
     const ph = tableKey === "cosokd" ? "Tìm tên cơ sở, chủ, địa chỉ, SĐT…" : "Tìm họ tên, định danh, địa chỉ, SĐT…";
     container.innerHTML = `
       ${currentTab === "vanban" ? `<div class="flt-h"><b>Nhóm văn bản</b></div>` : `<div class="flt-h"><span><b>Lọc nhanh</b><span class="note"> · bấm để lọc, bấm lại để bỏ</span></span></div>`}
       <div class="stats" id="lvStats"></div>
-      ${isNk ? `<div class="flt-h"><span><b>Lọc theo khu phố</b></span><button class="clear" id="lvClrKp" onclick="filters.kp.clear(); listPage=1; updateList()" hidden>Bỏ lọc khu phố</button></div><div class="chips-row" id="lvPills"></div>` : ""}
+      ${isNk ? `<div class="flt-h"><span><b>Lọc theo khu vực (người phụ trách)</b></span><button class="clear" id="lvClrKp" onclick="filters.kp.clear(); filters.area=''; listPage=1; updateList()" hidden>Bỏ lọc khu vực</button></div><div class="chips-row" id="lvPills"></div><div class="chips-row" id="lvPills2" style="margin-top:8px"></div>` : ""}
       <div class="tools sticky">
         <label class="search"><span>🔍</span><input type="search" id="lvQ" placeholder="${ph}" value="${esc(filters.search)}" autocomplete="off" /></label>
         <select class="sel" id="lvSort" title="Sắp xếp">${sortOpts.map(([v, l]) => `<option value="${v}" ${filters.sort === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="btn sm" id="lvShuffle" title="Xáo lại thứ tự ngẫu nhiên" style="height:38px;border-radius:999px;padding:0 12px;flex:0 0 auto">🔀</button>
         ${ageOK ? `<input type="text" inputmode="numeric" class="age" id="lvAgeMin" placeholder="Tuổi từ" value="${esc(filters.ageMin)}" /><input type="text" inputmode="numeric" class="age" id="lvAgeMax" placeholder="đến" value="${esc(filters.ageMax)}" />` : ""}
         <span class="count" id="lvCount"></span>
       </div>
@@ -1935,6 +2111,10 @@
       timer = setTimeout(run, 220);
     });
     document.getElementById("lvSort").onchange = e => { filters.sort = e.target.value; listPage = 1; updateList(); };
+    document.getElementById("lvShuffle").onclick = () => {
+      filters.sort = "random"; filters.seed = Math.floor(Math.random() * 2147483647) + 1;
+      document.getElementById("lvSort").value = "random"; listPage = 1; updateList(); toast("Đã xáo lại thứ tự");
+    };
     if (ageOK) {
       ["lvAgeMin", "lvAgeMax"].forEach(id => document.getElementById(id).addEventListener("input", e => {
         e.target.value = e.target.value.replace(/\D/g, "").slice(0, 3);
@@ -1963,23 +2143,36 @@
       }).join("");
     } else {
       const defs = quickDefs(tableKey), total = all.length;
-      statsEl.innerHTML = defs.map(d => {
+      statsEl.innerHTML = defs.filter(d => !d.hide0 || d.n > 0 || filters.quick === d.key).map(d => {
         const on = filters.quick === d.key && (d.key !== "" || !filters.quick);
         const off = filters.quick && filters.quick !== d.key;
         return `<button class="st ${on ? "on" : ""} ${off ? "off" : ""}" data-quick="${d.key}"><b>${d.n.toLocaleString("vi-VN")}</b><span>${esc(d.label)}</span><div class="bar"><i style="width:${total ? d.n / total * 100 : 0}%;background:${d.color}"></i></div></button>`;
       }).join("");
     }
-    // nút lọc khu phố
+    // nút lọc 2 tầng: người phụ trách → khu phố
     const pillsEl = document.getElementById("lvPills");
     if (pillsEl) {
-      const cnt = {};
-      all.forEach(r => { const k = kpOf(r); cnt[k] = (cnt[k] || 0) + 1; });
-      const keys = Object.keys(cnt).sort((a, b) => a === BLANK_KP ? 1 : b === BLANK_KP ? -1 : a.localeCompare(b, "vi", { numeric: true }));
-      const who = kp => { const e = (appCfg.khuVuc || []).find(x => normalizeCompareStr(x.kp) === normalizeCompareStr(kp)); return e && e.ten ? ` · ${esc(e.ten)}` : ""; };
-      pillsEl.innerHTML = keys.length
-        ? `<button class="chipf ${filters.kp.size ? "" : "on"}" data-kpall="1">Tất cả</button>` + keys.map(k => `<button class="chipf ${filters.kp.has(k) ? "on" : ""}" data-kp="${esc(k)}">${esc(k)}${who(k)} <small>${cnt[k]}</small></button>`).join("")
-        : `<span class="note">Khu phố sẽ hiện ở đây khi có hồ sơ.</span>`;
-      document.getElementById("lvClrKp").hidden = !filters.kp.size;
+      const byArea = new Map();
+      all.forEach(r => {
+        const a = areaOf(r) || NO_AREA, kp = kpOf(r);
+        if (!byArea.has(a)) byArea.set(a, { n: 0, kps: new Map() });
+        const g = byArea.get(a); g.n++; g.kps.set(kp, (g.kps.get(kp) || 0) + 1);
+      });
+      const sortKp = (a, b) => a === BLANK_KP ? 1 : b === BLANK_KP ? -1 : a.localeCompare(b, "vi", { numeric: true });
+      const areas = [...byArea.keys()].sort((a, b) => a === NO_AREA ? 1 : b === NO_AREA ? -1 : a.localeCompare(b, "vi"));
+      pillsEl.innerHTML = all.length
+        ? `<button class="chipf ${filters.area || filters.kp.size ? "" : "on"}" data-kpall="1">Tất cả</button>` + areas.map(a => {
+            const g = byArea.get(a), kps = [...g.kps.keys()].sort(sortKp);
+            const name = a === NO_AREA ? "Chưa phân công" : a;
+            return `<button class="chipf ${filters.area === a ? "on" : ""}" data-area="${esc(a)}">${esc(name)} <small>· ${esc(kps.map(k => k.replace(/^KP /, "")).join(", "))} (${g.n})</small></button>`;
+          }).join("")
+        : `<span class="note">Khu vực sẽ hiện ở đây khi có hồ sơ.</span>`;
+      const p2 = document.getElementById("lvPills2");
+      if (filters.area && byArea.has(filters.area)) {
+        const g = byArea.get(filters.area), kps = [...g.kps.keys()].sort(sortKp);
+        p2.innerHTML = kps.length > 1 ? `<span class="note" style="align-self:center">Khu phố:</span>` + kps.map(k => `<button class="chipf ${filters.kp.has(k) ? "on" : ""}" data-kp="${esc(k)}">${esc(k)} <small>${g.kps.get(k)}</small></button>`).join("") : "";
+      } else p2.innerHTML = "";
+      document.getElementById("lvClrKp").hidden = !filters.kp.size && !filters.area;
     }
     // danh sách
     const rows = getFilteredRows(tableKey);
@@ -1989,7 +2182,16 @@
     for (const id of [...selectedRowIds]) if (!all.some(r => r.id === id)) selectedRowIds.delete(id);
     const sp = specFor(tableKey);
     document.getElementById("lvCount").textContent = rows.length === all.length ? `${all.length.toLocaleString("vi-VN")} hồ sơ` : `Đang hiện ${rows.length.toLocaleString("vi-VN")} / ${all.length.toLocaleString("vi-VN")}`;
-    document.getElementById("lvList").innerHTML = view.length ? view.map(r => renderItem(tableKey, r, sp)).join("") :
+    let lastHh = null;
+    const hhCount = filters.sort === "ho" ? rows.reduce((m, r) => { const k = householdKey(r); m[k] = (m[k] || 0) + 1; return m; }, {}) : null;
+    document.getElementById("lvList").innerHTML = view.length ? view.map(r => {
+      let head = "";
+      if (hhCount) {
+        const k = householdKey(r);
+        if (k !== lastHh) { lastHh = k; head = `<div class="hh">🏠 Hộ <b>${esc(r.CHU_HO || r.HO_TEN || "")}</b>${r.SO_HSCT ? ` · HSCT ${esc(r.SO_HSCT)}` : ""} · ${hhCount[k]} người${r.KP ? ` · ${esc(kpNorm(r.KP))}` : ""}</div>`; }
+      }
+      return head + renderItem(tableKey, r, sp);
+    }).join("") :
       `<div class="empty">${all.length ? "<b>Không có hồ sơ khớp bộ lọc</b>Bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm." : "<b>Chưa có hồ sơ nào</b>Bấm “＋ Thêm mới”, hoặc “Nhập Excel” để chuyển dữ liệu cũ sang."}</div>`;
     document.getElementById("lvPager").innerHTML = pages > 1
       ? `<span>Trang ${listPage}/${pages}</span><span class="row"><button class="btn sm" ${listPage <= 1 ? "disabled" : ""} data-pg="-1">← Trang trước</button><button class="btn sm" ${listPage >= pages ? "disabled" : ""} data-pg="1">Trang sau →</button></span>` : "";
@@ -2008,7 +2210,7 @@
     if (!n) { bar.innerHTML = ""; return; }
     let extra = "";
     if (tableKey === "nhankhau") {
-      const kps = [...new Set([...(appCfg.khuVuc || []).map(k => k.kp), ...(db.nhankhau || []).map(r => String(r.KP || "").trim())].filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+      const kps = [...new Set([...(appCfg.khuVuc || []).map(k => k.kp), ...(db.nhankhau || []).map(r => kpNorm(r.KP))].filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
       extra = `<select data-bulk="LOAI_CU_TRU"><option value="">Loại cư trú…</option><option>Thường trú</option><option>Tạm trú</option></select>
         <select data-bulk="KP"><option value="">Đặt KP…</option>${kps.map(k => `<option>${esc(k)}</option>`).join("")}<option value="__other">Khác…</option></select>`;
     } else if (tableKey === "doituong") {
@@ -2022,7 +2224,7 @@
   }
 
   function onListClick(e) {
-    const t = e.target.closest("[data-quick],[data-vb],[data-kp],[data-kpall],[data-pg],[data-act],[data-bulkact]");
+    const t = e.target.closest("[data-quick],[data-vb],[data-kp],[data-kpall],[data-area],[data-pg],[data-act],[data-bulkact]");
     if (!t) {
       // bấm vào thân thẻ (máy tính) → mở/đóng chi tiết
       const item = e.target.closest(".item");
@@ -2034,7 +2236,8 @@
     const tableKey = getActiveDataKey();
     if (t.dataset.quick !== undefined) { filters.quick = filters.quick === t.dataset.quick ? "" : t.dataset.quick; listPage = 1; return updateList(); }
     if (t.dataset.vb) { if (activeVbGroup !== t.dataset.vb) { activeVbGroup = t.dataset.vb; resetSectionState(); renderPage(); } return; }
-    if (t.dataset.kpall) { filters.kp.clear(); listPage = 1; return updateList(); }
+    if (t.dataset.kpall) { filters.kp.clear(); filters.area = ""; listPage = 1; return updateList(); }
+    if (t.dataset.area !== undefined) { filters.area = filters.area === t.dataset.area ? "" : t.dataset.area; filters.kp.clear(); listPage = 1; return updateList(); }
     if (t.dataset.kp !== undefined) { const v = t.dataset.kp; filters.kp.has(v) ? filters.kp.delete(v) : filters.kp.add(v); listPage = 1; return updateList(); }
     if (t.dataset.pg) { listPage += Number(t.dataset.pg); updateList(); return window.scrollTo(0, 0); }
     if (t.dataset.bulkact) {
@@ -2158,8 +2361,6 @@
         const kp = [...filters.kp][0];
         if (kp !== BLANK_KP) {
           defaultRow.KP = kp;
-          const e = (appCfg.khuVuc || []).find(x => normalizeCompareStr(x.kp) === normalizeCompareStr(kp));
-          if (e) defaultRow.KHU_VUC = e.ten;
         }
       }
     }
@@ -2187,6 +2388,7 @@
   function suggestValues(tableKey, key) {
     const seen = new Set(), out = [];
     const push = v => { const t = String(v || "").trim(); const k = foldVN(t); if (t && !seen.has(k)) { seen.add(k); out.push(t); } };
+    if (key === "__QT") { COUNTRIES.forEach(push); return out; }
     if (key === "KP") (appCfg.khuVuc || []).forEach(x => push(x.kp));
     if (key === "KHU_VUC") (appCfg.khuVuc || []).forEach(x => push(x.ten));
     const tables = SHARED_SUGGEST[key] || [tableKey];
@@ -2212,7 +2414,23 @@
       </div>`;
     }
     html += cols.map(c => {
+      const h = fieldControlHtml(c, row, tableKey, lists);
+      return tableKey === "nhankhau" && c.hideTam ? h.replace(/^\s*<div class="/, '<div data-hidetam="1" class="') : h;
+    }).join("");
+    html += lists.map(k => `<datalist id="dl_${k}">${suggestValues(tableKey, k).map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
+    finishModalFields(html, tableKey);
+  }
+
+  function fieldControlHtml(c, row, tableKey, lists) {
       const lab = esc(c.label);
+      if (c.type === "auto_area") {
+        return `<div class="form-field"><label>${lab}</label><input type="text" id="preview_area" value="${esc(areaOf(row) || "Chưa phân công")}" disabled /><span class="form-hint">Tự lấy theo khu phố (Tiện ích → Khu phố → Người phụ trách)</span></div>`;
+      }
+      if (c.key === "QUOC_TICH") {
+        if (!lists.includes("__QT")) lists.push("__QT");
+        return `<div class="form-field"><label>${lab}</label><input type="text" data-key="QUOC_TICH" value="${esc(row.QUOC_TICH || "Việt Nam")}" list="dl___QT" autocomplete="off" oninput="updateNatHint()" /><span class="form-hint" id="natHint"></span></div>
+          <div class="form-field" id="natOkWrap"><label>Kiểm tra quốc tịch</label><select data-key="QT_OK" onchange="updateNatHint()"><option value="" ${!row.QT_OK ? "selected" : ""}>Chưa kiểm tra</option><option value="1" ${row.QT_OK ? "selected" : ""}>Đã kiểm tra – đúng</option></select></div>`;
+      }
       if (c.type === "auto_age") {
         const ageVal = calculateAge(row[c.source || "NGAY_SINH"]);
         return `<div class="form-field"><label>${lab}</label><input type="text" id="preview_age" value="${ageVal !== "" ? ageVal + " tuổi" : "Tự tính theo năm sinh"}" disabled /></div>`;
@@ -2245,7 +2463,7 @@
       if (c.type === "select") {
         const opts = c.options || [];
         const cur = row[c.key] !== undefined && row[c.key] !== "" ? row[c.key] : opts[0];
-        const extra = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview()"` : "";
+        const extra = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview(); applyTamHide()"` : "";
         return `<div class="form-field"><label>${lab}</label><select data-key="${c.key}" ${extra}>${opts.map(o => `<option value="${esc(o)}" ${cur === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
       }
       if (c.type === "dob_ddmmyyyy") {
@@ -2264,13 +2482,15 @@
       if (c.key === "HKTT" || c.key === "NOI_O_HIEN_TAI") extra = `oninput="updateResidencyPreview()"`;
       if (c.key === "KHU_VUC" || c.key === "KP") extra = `oninput="onAreaInput(this)"`;
       const isTitle = c.key === "HO_TEN" || (tableKey === "cosokd" && c.key === "CHU_CO_SO");
-      if (isTitle) extra = `onchange="onNameChange(this)"`;
+      if (isTitle) extra = `onchange="onNameChange(this); updateNatHint()" oninput="updateNatHint()"`;
       const listId = "dl_" + c.key;
       if (!lists.includes(c.key)) lists.push(c.key);
       const wide = ["HKTT", "NOI_O_HIEN_TAI", "DIA_CHI", "NOI_DKTT_CHU_CS", "NOI_O_HIEN_TAI_CHU_CS", "GHI_CHU", "LY_DO_KET_THUC", "HO_TEN", "TEN_CO_SO"].includes(c.key);
       return `<div class="form-field ${wide ? "full" : ""}"><label>${lab}</label><input type="text" data-key="${c.key}" value="${esc(row[c.key] || "")}" list="${listId}" autocomplete="off" ${extra} />${isTitle ? `<span class="form-hint" id="nameHint"></span>` : ""}</div>`;
-    }).join("");
-    html += lists.map(k => `<datalist id="dl_${k}">${suggestValues(tableKey, k).map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
+  }
+
+  function finishModalFields(html, tableKey) {
+    const body = document.getElementById("modalFormBody");
     body.innerHTML = html;
     body.oninput = () => { formDirty = true; };
 
@@ -2287,6 +2507,22 @@
     if (tableKey === "doituong") { renderTienAnRows(); renderSubjectDocsList(); }
     if (tableKey === "cosokd") renderLicenseFileStatus();
     updateResidencyPreview();
+    applyTamHide();
+    updateNatHint();
+  }
+
+  function applyTamHide() {
+    const isTam = (fv("LOAI_CU_TRU") || {}).value === "Tạm trú";
+    document.querySelectorAll('#modalFormBody [data-hidetam="1"]').forEach(el => { el.style.display = isTam ? "none" : ""; });
+  }
+  function updateNatHint() {
+    const h = document.getElementById("natHint"); if (!h) return;
+    const row = { HO_TEN: (fv("HO_TEN") || {}).value, DINH_DANH: (fv("DINH_DANH") || {}).value, QUOC_TICH: (fv("QUOC_TICH") || {}).value, QT_OK: (fv("QT_OK") || {}).value };
+    const flag = natFlag(row);
+    h.textContent = flag ? "⚠️ Họ tên hoặc định danh có ký tự không phải tiếng Việt — kiểm tra lại quốc tịch" : "";
+    h.style.color = flag ? "var(--t-doing)" : "";
+    const w = document.getElementById("natOkWrap");
+    if (w) w.style.display = flag || row.QT_OK ? "" : "none";
   }
 
   document.addEventListener("paste", e => {
@@ -2311,16 +2547,10 @@
 
   const fv = key => document.querySelector(`#modalFormBody [data-key="${key}"]`);
 
-  // Khu vực ⇄ Khu phố
+  // Khu phố → hiện người phụ trách
   function onAreaInput(el) {
-    const list = appCfg.khuVuc || [];
-    if (el.dataset.key === "KHU_VUC") {
-      const e = list.find(x => normalizeCompareStr(x.ten) === normalizeCompareStr(el.value));
-      if (e && e.kp && fv("KP")) fv("KP").value = e.kp;
-    } else {
-      const e = list.find(x => normalizeCompareStr(x.kp) === normalizeCompareStr(el.value));
-      if (e && e.ten && fv("KHU_VUC") && !fv("KHU_VUC").value.trim()) fv("KHU_VUC").value = e.ten;
-    }
+    const p = document.getElementById("preview_area");
+    if (p) p.value = areaOf({ KP: el.value }) || "Chưa phân công";
   }
 
   // tìm hồ sơ khác cùng định danh
@@ -2352,7 +2582,7 @@
   }
 
   // điền các ô còn trống từ một hồ sơ đã có
-  const PREFILL_KEYS = ["HO_TEN", "NGAY_SINH", "DINH_DANH", "GIOI_TINH", "HKTT", "NOI_O_HIEN_TAI", "SO_DIEN_THOAI", "KP", "KHU_VUC", "CHU_HO"];
+  const PREFILL_KEYS = ["HO_TEN", "NGAY_SINH", "DINH_DANH", "GIOI_TINH", "QUOC_TICH", "HKTT", "NOI_O_HIEN_TAI", "SO_DIEN_THOAI", "KP", "CHU_HO"];
   function prefillFrom(t, id) {
     const src = (db[t] || []).find(r => r.id === id); if (!src) return;
     let n = 0;
@@ -2553,6 +2783,9 @@
       };
     }
 
+    if (record.KP !== undefined && String(record.KP).trim()) record.KP = kpNorm(record.KP);
+    if (hasCol(tKey, "QUOC_TICH") && !String(record.QUOC_TICH || "").trim()) record.QUOC_TICH = "Việt Nam";
+    delete record.KHU_VUC;
     record.updatedAt = Date.now();
     const wasEditing = editingId;
     pushUndoSnapshot(wasEditing ? "Sửa hồ sơ" : "Thêm hồ sơ mới");
@@ -2590,7 +2823,9 @@
     if (!colName || !colName.trim()) return;
     pushUndoSnapshot("Thêm cột mới");
     const label = colName.trim().toUpperCase();
-    schema[tKey].push({ key: "COL_" + Date.now(), label, type: inferFieldTypeFromLabel(label) });
+    const nc = { key: "COL_" + Date.now(), label, type: inferFieldTypeFromLabel(label), optional: true };
+    if (tKey === "nhankhau") nc.hideTam = defaultHideTam(nc);
+    schema[tKey].push(nc);
     persist();
     renderPage();
     toast(`Đã thêm cột “${label}”`);
@@ -2847,7 +3082,7 @@
         ${nkPieHtml}
         <div class="stat-section-title" style="font-size:14.5px; margin:6px 0 8px;">Thực tế cư trú</div>
         <div class="grid-cards" style="margin-bottom:14px;">
-          ${["co_o", "trong_xa", "ngoai_xa", "di_tinh", "chua_ro"].map(k => {
+          ${RES_ALL.map(k => {
             const n = nk.filter(r => getResidenceCode(r) === k).length;
             return `<button class="stat-card" style="text-align:left;cursor:pointer" onclick="goSection('nhankhau', { quick: 'res:${k}' })"><div class="label">${RES[k].label.toUpperCase()}</div><div class="value">${n}</div><div class="sub">Bấm để xem danh sách</div></button>`;
           }).join("")}
@@ -2893,6 +3128,8 @@
           </table>
         </div>
       </div>
+
+      ${areaStatsHtml()}
 
       <!-- 2. THỐNG KÊ ĐỐI TƯỢNG -->
       <div class="panel">
@@ -2994,21 +3231,20 @@
       </div>
 
       <div class="box">
-        <h3>🗺️ Địa bàn · Khu vực → Khu phố</h3>
-        <p class="d">Gõ tên người phụ trách (khu vực) khi nhập Nhân khẩu thì khu phố tự điền, và ngược lại. Tên phụ trách cũng hiện trên nút lọc khu phố. Danh sách này được đồng bộ cùng dữ liệu.</p>
+        <h3>🗺️ Khu phố → Người phụ trách (khu vực)</h3>
+        <p class="d">Nhập người phụ trách cho từng khu phố. Hồ sơ thuộc khu phố nào sẽ tự mang tên người phụ trách khu phố đó — không cần nhập tay từng hồ sơ. Một người có thể phụ trách nhiều khu phố. Được đồng bộ cùng dữ liệu.</p>
         <div class="row" style="margin-bottom:12px;">
           <label class="note" style="flex:1; min-width:180px">Phường/xã của địa bàn<input type="text" id="homeWard" value="${esc(appCfg.homeWard || "Gò Vấp")}" style="width:100%; margin-top:4px" /></label>
           <label class="note" style="flex:1; min-width:180px">Tỉnh/thành phố<input type="text" id="homeCity" value="${esc(appCfg.homeCity || "Hồ Chí Minh")}" style="width:100%; margin-top:4px" /></label>
         </div>
-        <p class="d" style="margin-top:-4px">Dùng để xác định thực tế cư trú: khác địa chỉ nhưng cùng phường/xã → <b>Đi trong xã</b>; phường/xã khác cùng tỉnh/thành → <b>Đi ngoài xã trong tỉnh</b>; tỉnh/thành khác → <b>Đi tỉnh</b>.</p>
-        <div id="kvRows" style="display:flex; flex-direction:column; gap:8px;">
-          ${kv.map((k, i) => kvRowHtml(k, i)).join("") || `<span class="note" id="kvEmpty">Chưa có khu vực nào.</span>`}
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button class="btn sm" onclick="addKvRow()">＋ Thêm khu vực</button>
-          <button class="btn sm" onclick="fillKvFromData()">Lấy khu phố từ dữ liệu</button>
-          <button class="btn sm pri" onclick="saveKvRows()">💾 Lưu khu vực</button>
-        </div>
+        <p class="d" style="margin-top:-4px">Phường/xã và tỉnh/thành phố của địa bàn dùng để xác định thực tế cư trú: khác địa chỉ nhưng cùng phường/xã → <b>Đi trong xã</b>; phường/xã khác cùng tỉnh/thành → <b>Đi ngoài xã trong tỉnh</b>; tỉnh/thành khác → <b>Đi tỉnh</b>.</p>
+        ${kpBoxHtml()}
+      </div>
+
+      <div class="box">
+        <h3>🧩 Quản lý cột</h3>
+        <p class="d">Đổi tên, đổi thứ tự, xóa cột; chọn cột <b>bắt buộc nhập</b> (bỏ trống sẽ bị tính là thiếu thông tin) và cột <b>ẩn với người tạm trú</b>.</p>
+        <div id="colMgr">${colMgrHtml()}</div>
       </div>
 
       <div class="box">
@@ -3020,6 +3256,10 @@
             <option value="ALL" ${qrConfig.residency === "ALL" ? "selected" : ""}>Tất cả cư trú</option>
             <option value="Thường trú" ${qrConfig.residency === "Thường trú" ? "selected" : ""}>Thường trú</option>
             <option value="Tạm trú" ${qrConfig.residency === "Tạm trú" ? "selected" : ""}>Tạm trú</option>
+          </select>
+          <select onchange="onChangeQrExport('area', this.value)">
+            <option value="">Tất cả người phụ trách</option>
+            ${[...new Set((db.nhankhau || []).map(r => areaOf(r) || NO_AREA))].sort().map(a => `<option value="${qrEsc(a)}" ${qrConfig.area === a ? "selected" : ""}>${qrEsc(a === NO_AREA ? "Chưa phân công" : a)}</option>`).join("")}
           </select>
           <select onchange="onChangeQrExport('kp', this.value)">
             <option value="">Tất cả KP</option>
@@ -3106,6 +3346,163 @@
     if (tableKey.startsWith("vb_")) { activeVbGroup = tableKey; goSection("vanban"); }
     else goSection(tableKey);
     openEditModal(recordId, tableKey);
+  }
+
+  // ----- Tiện ích: Khu phố → Người phụ trách -----
+  function kpRowsData() {
+    const cnt = {};
+    (db.nhankhau || []).forEach(r => { const k = kpNorm(r.KP); if (k) cnt[k] = (cnt[k] || 0) + 1; });
+    const map = areaMap();
+    const kps = [...new Set([...Object.keys(cnt), ...Object.keys(map)])].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+    return kps.map(k => ({ kp: k, ten: map[k] || "", n: cnt[k] || 0 }));
+  }
+  function kpBoxHtml() {
+    const rows = kpRowsData();
+    const raw = new Set((db.nhankhau || []).map(r => String(r.KP || "").trim()).filter(Boolean));
+    const needNorm = [...raw].some(v => kpNorm(v) !== v);
+    const names = [...new Set((appCfg.khuVuc || []).map(x => x.ten).filter(Boolean))];
+    return `
+      <div class="table-container" style="max-height:360px">
+        <table><thead><tr><th style="width:70px">Khu phố</th><th>Người phụ trách</th><th style="width:50px;text-align:right">Số</th></tr></thead>
+        <tbody id="kpRows">${rows.map((r, i) => kpRowHtml(r, i)).join("") || `<tr><td colspan="3" class="note">Chưa có khu phố nào trong dữ liệu.</td></tr>`}</tbody></table>
+      </div>
+      <datalist id="dlPeople">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" onclick="addKpRow()">＋ Thêm khu phố</button>
+        ${needNorm ? `<button class="btn sm" onclick="normalizeAllKp()">🔧 Chuẩn hóa khu phố trong dữ liệu</button>` : ""}
+        <button class="btn sm pri" onclick="saveKpRows()">💾 Lưu người phụ trách</button>
+      </div>`;
+  }
+  const kpRowHtml = (r, i) => `<tr class="kp-row"><td>${r.n || r.kp === "" ? `<b data-kpv="${esc(r.kp)}">${esc(r.kp)}</b>` : `<input type="text" data-kpv-in value="${esc(r.kp)}" placeholder="vd KP 6" style="width:64px;height:34px" />`}</td>
+      <td><input type="text" data-kpten value="${esc(r.ten)}" list="dlPeople" placeholder="Nhập họ tên người phụ trách" style="width:100%;height:36px" /></td>
+      <td style="text-align:right">${r.n ? r.n.toLocaleString("vi-VN") : "—"}</td></tr>`;
+  function addKpRow() {
+    const tb = document.getElementById("kpRows");
+    tb.insertAdjacentHTML("beforeend", kpRowHtml({ kp: "", ten: "", n: 0 }, tb.children.length));
+    tb.lastElementChild.querySelector("input").focus();
+  }
+  function saveKpRows() {
+    const out = [];
+    document.querySelectorAll("#kpRows .kp-row").forEach(tr => {
+      const kpEl = tr.querySelector("[data-kpv]"), kpIn = tr.querySelector("[data-kpv-in]");
+      const kp = kpNorm(kpEl ? kpEl.dataset.kpv : (kpIn ? kpIn.value : ""));
+      const ten = tr.querySelector("[data-kpten]").value.trim();
+      if (kp && ten && !out.some(x => x.kp === kp)) out.push({ kp, ten });
+    });
+    const hw = document.getElementById("homeWard"), hc = document.getElementById("homeCity");
+    if (hw && hw.value.trim()) appCfg.homeWard = hw.value.trim();
+    if (hc && hc.value.trim()) appCfg.homeCity = hc.value.trim();
+    appCfg.khuVuc = out;
+    appCfg.updatedAt = Date.now();
+    persist();
+    toast(`Đã lưu người phụ trách cho ${out.length} khu phố`);
+    renderPage();
+  }
+  function normalizeAllKp() {
+    const recs = (db.nhankhau || []).filter(r => String(r.KP || "").trim() && kpNorm(r.KP) !== r.KP);
+    if (!recs.length) return toast("Khu phố đã thống nhất");
+    if (!confirm(`Chuẩn hóa khu phố cho ${recs.length} hồ sơ (vd "3", "kp3", "Khu phố 3" → "KP 3")?`)) return;
+    pushUndoSnapshot("Chuẩn hóa khu phố");
+    const now = Date.now();
+    recs.forEach(r => { r.KP = kpNorm(r.KP); r.updatedAt = now; });
+    persist(); renderPage();
+    toast(`Đã chuẩn hóa ${recs.length} hồ sơ`);
+  }
+
+  // ----- Tiện ích: Quản lý cột -----
+  let colMgrTable = "nhankhau";
+  const COL_TABLES = [["nhankhau", "Nhân khẩu"], ["doituong", "Đối tượng"], ["cosokd", "Cơ sở kinh doanh"], ["vb_ma_tuy", "VB · Ma túy"], ["vb_an_treo", "VB · Án treo"], ["vb_thncd", "VB · THNCĐ"], ["vb_sau_cai", "VB · Sau cai"]];
+  const LOCKED_KEYS = ["HO_TEN", "LOAI_CU_TRU", "TEN_CO_SO"];
+  const TYPE_NAME = { text: "Chữ", select: "Chọn", dob_ddmmyyyy: "Ngày sinh", date: "Ngày", id12: "Định danh 12 số", phone: "Số điện thoại", auto_age: "Tự tính", auto_residency_status: "Tự tính", auto_area: "Tự tính", multi_tien_an: "Danh sách", subject_docs: "Tài liệu", license_doc: "Giấy phép" };
+  function colMgrHtml() {
+    const t = colMgrTable, cols = schema[t] || [];
+    const isNk = t === "nhankhau";
+    return `
+      <div class="row" style="margin-bottom:10px">
+        <select onchange="colMgrTable=this.value; document.getElementById('colMgr').innerHTML = colMgrHtml()">${COL_TABLES.map(([k, l]) => `<option value="${k}" ${k === t ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <span class="note">${cols.length} cột · đổi tên xong bấm ra ngoài ô là lưu</span>
+      </div>
+      <div class="colmgr">${cols.map((c, i) => `<div class="cm-row">
+          <div class="cm-mv"><button class="ib" title="Lên" onclick="colMove(${i},-1)" ${i === 0 ? "disabled" : ""}>↑</button><button class="ib" title="Xuống" onclick="colMove(${i},1)" ${i === cols.length - 1 ? "disabled" : ""}>↓</button></div>
+          <div class="cm-main">
+            <input type="text" value="${esc(c.label)}" onchange="colRename(${i}, this.value)" />
+            <div class="cm-opts"><span class="note">${TYPE_NAME[c.type] || c.type}</span>
+              ${/^auto_/.test(c.type) ? "" : `<label><input type="checkbox" class="chk" ${!c.optional ? "checked" : ""} onchange="colFlag(${i}, 'optional', !this.checked)" /> Bắt buộc</label>`}
+              ${isNk && !LOCKED_KEYS.includes(c.key) ? `<label><input type="checkbox" class="chk" ${c.hideTam ? "checked" : ""} onchange="colFlag(${i}, 'hideTam', this.checked)" /> Ẩn với tạm trú</label>` : ""}
+            </div>
+          </div>
+          ${LOCKED_KEYS.includes(c.key) ? `<span style="width:34px"></span>` : `<button class="ib del" title="Xóa cột" onclick="colDelete(${i})">🗑</button>`}
+        </div>`).join("")}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" onclick="openAddColumnPromptFor(colMgrTable)">➕ Thêm cột mới</button></div>`;
+  }
+  function refreshColMgr() { const el = document.getElementById("colMgr"); if (el) el.innerHTML = colMgrHtml(); }
+  function colMove(i, d) {
+    const cols = schema[colMgrTable]; const j = i + d;
+    if (j < 0 || j >= cols.length) return;
+    pushUndoSnapshot("Đổi thứ tự cột");
+    [cols[i], cols[j]] = [cols[j], cols[i]];
+    persist(); refreshColMgr();
+  }
+  function colRename(i, v) {
+    v = String(v || "").trim().toUpperCase(); if (!v) return refreshColMgr();
+    pushUndoSnapshot("Đổi tên cột");
+    schema[colMgrTable][i].label = v;
+    persist(); refreshColMgr(); toast("Đã đổi tên cột");
+  }
+  function colFlag(i, flag, val) {
+    schema[colMgrTable][i][flag] = Boolean(val);
+    persist(); toast("Đã lưu");
+  }
+  function colDelete(i) {
+    const c = schema[colMgrTable][i];
+    const n = (db[colMgrTable] || []).filter(r => r[c.key] !== undefined && String(r[c.key]).trim() !== "").length;
+    if (!confirm(`Xóa cột “${c.label}”?` + (n ? `\nDữ liệu của cột này ở ${n} hồ sơ cũng bị xóa.` : "") + "\n(Bấm ↩ Hoàn tác nếu xóa nhầm)")) return;
+    pushUndoSnapshot(`Xóa cột ${c.label}`);
+    schema[colMgrTable].splice(i, 1);
+    (db[colMgrTable] || []).forEach(r => { delete r[c.key]; });
+    persist(); refreshColMgr(); toast(`Đã xóa cột “${c.label}”`);
+  }
+  function openAddColumnPromptFor(t) {
+    const name = prompt("Nhập tên cột mới:");
+    if (!name || !name.trim()) return;
+    pushUndoSnapshot("Thêm cột mới");
+    const label = name.trim().toUpperCase();
+    const nc = { key: "COL_" + Date.now(), label, type: inferFieldTypeFromLabel(label), optional: true };
+    if (t === "nhankhau") nc.hideTam = defaultHideTam(nc);
+    schema[t].push(nc);
+    persist(); refreshColMgr(); toast(`Đã thêm cột “${label}”`);
+  }
+
+  // ----- Thống kê theo người phụ trách / khu phố -----
+  function areaStatsHtml() {
+    const nk = db.nhankhau || [];
+    if (!nk.length) return "";
+    const groups = new Map();
+    nk.forEach(r => {
+      const a = areaOf(r) || NO_AREA, kp = kpNorm(r.KP) || BLANK_KP;
+      if (!groups.has(a)) groups.set(a, new Map());
+      const g = groups.get(a); if (!g.has(kp)) g.set(kp, []); g.get(kp).push(r);
+    });
+    const cols = [["", "Tổng"], ["tt", "Thường trú"], ["tam", "Tạm trú"], ...RES_ALL.map(k => ["res:" + k, RES[k].label])];
+    const cnt = (rs, q) => q ? rs.filter(r => quickMatch("nhankhau", q, r)).length : rs.length;
+    const cell = (rs, q, area, kp, strong) => {
+      const n = cnt(rs, q);
+      const args = JSON.stringify({ quick: q, area, kp: kp || undefined }).replace(/"/g, "&quot;");
+      return `<td style="text-align:right">${n ? `<a href="javascript:void(0)" onclick="goSection('nhankhau', ${args})" style="${strong ? "font-weight:700" : ""}">${n.toLocaleString("vi-VN")}</a>` : `<span class="note">0</span>`}</td>`;
+    };
+    const areas = [...groups.keys()].sort((a, b) => a === NO_AREA ? 1 : b === NO_AREA ? -1 : a.localeCompare(b, "vi"));
+    let body = "";
+    areas.forEach(a => {
+      const g = groups.get(a), all = [...g.values()].flat();
+      body += `<tr style="background:var(--bg)"><td><b>${esc(a === NO_AREA ? "Chưa phân công" : a)}</b></td>${cols.map(([q]) => cell(all, q, a, "", true)).join("")}</tr>`;
+      [...g.keys()].sort((x, y) => x.localeCompare(y, "vi", { numeric: true })).forEach(kp => {
+        body += `<tr><td style="padding-left:24px">${esc(kp)}</td>${cols.map(([q]) => cell(g.get(kp), q, a, kp, false)).join("")}</tr>`;
+      });
+    });
+    return `<div class="panel">
+      <div class="stat-section-title"><span>Theo người phụ trách / khu phố</span><span class="note">Bấm vào số để mở danh sách</span></div>
+      <div class="table-container"><table class="stat-matrix-table"><thead><tr><th>Khu vực / Khu phố</th>${cols.map(([, l]) => `<th style="text-align:right;white-space:nowrap">${l}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+    </div>`;
   }
 
   // ----- ĐỒNG BỘ & SAO LƯU -----
@@ -3319,7 +3716,7 @@ function qrMatrix(text) {
 
   function qrListKp() {
     const set = new Set();
-    (db.nhankhau || []).forEach(r => { const k = String(r.KP || "").trim(); if (k) set.add(k); });
+    (db.nhankhau || []).forEach(r => { const k = kpNorm(r.KP); if (k) set.add(k); });
     return Array.from(set).sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
   }
 
@@ -3334,7 +3731,8 @@ function qrMatrix(text) {
     let skipped = 0;
     (db.nhankhau || []).forEach(r => {
       if (qrConfig.residency !== "ALL" && r.LOAI_CU_TRU !== qrConfig.residency) return;
-      if (qrConfig.kp && String(r.KP || "").trim() !== qrConfig.kp) return;
+      if (qrConfig.kp && kpNorm(r.KP) !== qrConfig.kp) return;
+      if (qrConfig.area && (areaOf(r) || NO_AREA) !== qrConfig.area) return;
       const id = String(r.DINH_DANH || "").replace(/\D/g, "");
       const name = String(r.HO_TEN || "").trim().replace(/\s+/g, " ").toLocaleUpperCase("vi-VN");
       if (id.length !== 12 || !name) { skipped++; return; }
@@ -3901,7 +4299,7 @@ ${qrMatrix.toString()}
       return getComputedValue(r, c);
     })));
     if (tableKey === "nhankhau") {
-      const XORDER = ["co_o", "di_tinh", "ngoai_xa", "trong_xa"];   // đúng thứ tự cột trong sổ
+      const XORDER = ["co_o", "di_tinh", "ngoai_xa", "trong_xa", "xuat_canh", "cha_cnbb"];   // đúng thứ tự cột trong sổ
       XORDER.forEach(k => spec.push({ h: RES[k].x, w: 9, t: "c" }));
       rows.forEach((r, i) => { const code = getResidenceCode(r); XORDER.forEach(k => data[i].push(code === k ? "X" : "")); });
     }
@@ -3975,14 +4373,18 @@ ${qrMatrix.toString()}
     { key: "__RES_co_o", label: "CÓ Ở (đánh dấu X)", type: "mark", code: "co_o" },
     { key: "__RES_di_tinh", label: "ĐI TỈNH (đánh dấu X)", type: "mark", code: "di_tinh" },
     { key: "__RES_ngoai_xa", label: "ĐI NGOÀI XÃ TRONG TỈNH (đánh dấu X)", type: "mark", code: "ngoai_xa" },
-    { key: "__RES_trong_xa", label: "ĐI TRONG XÃ (đánh dấu X)", type: "mark", code: "trong_xa" }
+    { key: "__RES_trong_xa", label: "ĐI TRONG XÃ (đánh dấu X)", type: "mark", code: "trong_xa" },
+    { key: "__RES_xuat_canh", label: "XUẤT CẢNH (đánh dấu X)", type: "mark", code: "xuat_canh" },
+    { key: "__RES_cha_cnbb", label: "ĐANG CHA/CNBB (đánh dấu X)", type: "mark", code: "cha_cnbb" }
   ];
+  KEY_SYN.__RES_xuat_canh = ["xuat canh", "xc", "di nuoc ngoai", "o nuoc ngoai", "dinh cu nuoc ngoai"];
+  KEY_SYN.__RES_cha_cnbb = ["dang cha cnbb", "cha cnbb", "cha va cnbb", "cnbb", "dang cnbb", "dang chap hanh an", "chap hanh an", "cai nghien bat buoc", "dang cai nghien bat buoc"];
   KEY_SYN.__RES_co_o = ["co o", "co mat", "thuc te co o", "dang o", "co o dia phuong"];
   KEY_SYN.__RES_di_tinh = ["di tinh", "di ngoai tinh", "di khoi tinh", "di tinh khac"];
   KEY_SYN.__RES_ngoai_xa = ["di ngoai xa trong tinh", "di ngoai xa", "ngoai xa trong tinh", "di ngoai phuong", "di xa khac"];
   KEY_SYN.__RES_trong_xa = ["di trong xa", "trong xa", "di trong phuong"];
   function importableCols(tableKey) {
-    return (schema[tableKey] || []).filter(c => !["auto_age", "auto_residency_status", "multi_tien_an", "subject_docs", "license_doc"].includes(c.type))
+    return (schema[tableKey] || []).filter(c => !["auto_age", "auto_residency_status", "auto_area", "multi_tien_an", "subject_docs", "license_doc"].includes(c.type))
       .concat(tableKey === "nhankhau" ? MARK_COLS : [])
       .concat(impData && impData.tableKey === tableKey && impData.newCols ? Object.values(impData.newCols) : []);
   }
@@ -3992,8 +4394,13 @@ ${qrMatrix.toString()}
     if ((" " + h + " ").includes(" " + syn + " ")) return 62 + Math.min(syn.length, 30);
     return 0;
   }
+  const NOT_MARK_HEAD = /\b(ho ten|ho va ten|ten|can cuoc|cccd|cmnd|dinh danh|ngay|nam sinh|dia chi|noi o|hktt|so dien thoai|sdt|nghe nghiep|quan he|mqh)\b/;
   function colScore(h, col, tableKey) {
     if (!h || SKIP_HEAD.test(h)) return 0;
+    if (col.type === "mark") {
+      if (NOT_MARK_HEAD.test(h)) return 0;
+      if (col.code === "cha_cnbb" && !/\b(cnbb|chap hanh an|cai nghien)\b/.test(h)) return 0;
+    }
     const lab = normHead(col.label);
     const cands = [lab, foldVN(col.key).replace(/_/g, " ")].concat(KEY_SYN[col.key] || []).concat(TYPE_SYN[col.type] || []);
     let best = 0;
@@ -4089,6 +4496,7 @@ ${qrMatrix.toString()}
     if (c.type === "date") return toISO(v) || v;
     if (c.type === "id12") { const d = v.replace(/\D/g, ""); return d.length === 11 ? "0" + d : d.length === 12 ? d : (d || v); }
     if (c.type === "phone") { let d = v.replace(/\D/g, ""); if (d.startsWith("84") && d.length === 11) d = "0" + d.slice(2); if (d.length === 9) d = "0" + d; return d.slice(0, 11); }
+    if (c.key === "KP") return kpNorm(v);
     if (c.key === "GIOI_TINH") { const f = foldVN(v); return /^(nu|f|female)/.test(f) ? "Nữ" : /^(nam|m|male)/.test(f) ? "Nam" : v; }
     if (c.type === "select" && c.options) { const hit = c.options.find(o => foldVN(o) === foldVN(v)); return hit || v; }
     return v;
@@ -4172,10 +4580,12 @@ ${qrMatrix.toString()}
   function newColFromHeader(ci) {
     const a = impData.a;
     const label = String(a.rawHeads[ci] || `CỘT ${colName(ci)}`).split(" / ").pop().trim().toUpperCase();
+    if (SKIP_HEAD.test(normHead(label))) { toast("Cột STT không cần nhập — phần mềm tự đánh số"); return ""; }
     impData.newCols = impData.newCols || {};
     const exist = Object.values(impData.newCols).find(c => c.label === label);
     if (exist) return exist.key;
-    const def = { key: `COL_${Date.now()}_${ci}`, label, type: inferFieldTypeFromLabel(label) };
+    const def = { key: `COL_${Date.now()}_${ci}`, label, type: inferFieldTypeFromLabel(label), optional: true };
+    if (impData.tableKey === "nhankhau") def.hideTam = defaultHideTam(def);
     impData.newCols[def.key] = def;
     return def.key;
   }
@@ -4208,25 +4618,57 @@ ${qrMatrix.toString()}
     return nm + "|" + (formatDateDDMMYYYY(r.NGAY_SINH || "") || foldVN(r.NOI_O_HIEN_TAI || r.HKTT || r.DIA_CHI || ""));
   }
 
+  const nameDobKey = (tableKey, r) => {
+    const t = specFor(tableKey).title;
+    const nm = foldVN(r[t] || "").trim().replace(/\s+/g, " ");
+    const dob = formatDateDDMMYYYY(r.NGAY_SINH || "");
+    return nm && dob ? nm + "|" + dob : "";
+  };
   function recomputeImport() {
     const { tableKey, a } = impData;
+    impData.opt = impData.opt || { mode: "both", fill: "empty", byName: true };
     const recs = rowsToRecords(a, tableKey);
     impData.recs = recs;
     const list = db[tableKey] || [];
-    const byKey = new Map(), byPerson = new Map();
-    list.forEach(r => { const k = impKeyOf(tableKey, r); if (k) byKey.set(k, r); const p = impPersonKey(tableKey, r); if (p && !byPerson.has(p)) byPerson.set(p, r); });
+    const idCol = (schema[tableKey] || []).find(c => c.type === "id12");
+    const byKey = new Map(), byND = new Map();
+    list.forEach(r => { const k = impKeyOf(tableKey, r); if (k) byKey.set(k, r); const p = nameDobKey(tableKey, r); if (p && !byND.has(p)) byND.set(p, r); });
     const seenInFile = new Set();
-    impData.kind = recs.map(r => {
+    impData.match = [];
+    impData.kind = recs.map((r, i) => {
       const k = impKeyOf(tableKey, r);
-      if (k && byKey.has(k)) return "dup";
       if (k && seenInFile.has(k)) return "dupfile";
       if (k) seenInFile.add(k);
-      const p = impPersonKey(tableKey, r);
-      if (!k && p && byPerson.has(p)) return "maybe";
+      if (k && byKey.has(k)) { impData.match[i] = byKey.get(k); return "dup"; }
+      const p = nameDobKey(tableKey, r);
+      if (p && byND.has(p)) {
+        const old = byND.get(p);
+        const oldId = idCol ? String(old[idCol.key] || "") : "";
+        if (!k || !oldId) {
+          if (impData.opt.byName) { impData.match[i] = old; return "dup2"; }
+          return "maybe";
+        }
+      }
       return "new";
     });
+    // số ô sẽ bổ sung theo từng cột
+    const keys = [...new Set(Object.values(a.map))].filter(k => !String(k).startsWith("__RES_"));
+    if (Object.values(a.map).some(k => String(k).startsWith("__RES_"))) keys.push("TT_THUC_TE");
+    if (Object.keys(a.dobSplit || {}).length && !keys.includes("NGAY_SINH")) keys.push("NGAY_SINH", "GIOI_TINH");
+    impData.colStats = keys.map(k => {
+      let fill = 0, diff = 0;
+      recs.forEach((r, i) => {
+        const old = impData.match[i]; if (!old) return;
+        const nv = r[k]; if (nv === undefined || nv === "" || nv === null) return;
+        const ov = old[k];
+        if (ov === undefined || ov === null || String(ov).trim() === "") fill++;
+        else if (String(ov).trim() !== String(nv).trim()) diff++;
+      });
+      return { k, fill, diff };
+    }).filter(x => x.fill || x.diff);
     renderImportSummary();
   }
+  function setImpOpt(k, v) { impData.opt[k] = v; recomputeImport(); }
 
   function renderImportSummary() {
     const { tableKey, a, recs, sheets } = impData;
@@ -4235,7 +4677,9 @@ ${qrMatrix.toString()}
     const titleCol = cols.find(c => c.key === title);
     const hasTitle = Object.values(a.map).includes(title);
     const cnt = t => impData.kind.filter(x => x === t).length;
-    const nNew = cnt("new"), nDup = cnt("dup"), nMaybe = cnt("maybe"), nDupFile = cnt("dupfile");
+    const nNew = cnt("new"), nDup = cnt("dup") + cnt("dup2"), nDup2 = cnt("dup2"), nMaybe = cnt("maybe"), nDupFile = cnt("dupfile");
+    const op = impData.opt;
+    const colLabel = k => k === "TT_THUC_TE" ? "Thực tế cư trú" : shortLabel(((cols.find(c => c.key === k) || (schema[tableKey] || []).find(c => c.key === k)) || {}).label || k);
     const sample = ci => { for (let i = a.headerEnd + 1; i < Math.min(a.sh.rows.length, a.headerEnd + 40); i++) { const v = String(((a.sh.rows[i] || [])[ci]) ?? "").trim(); if (v && !isNumberingRow(a.sh.rows[i])) return v; } return ""; };
     const width = a.rawHeads.length;
     const colRows = Array.from({ length: width }, (_, ci) => ci).filter(ci => a.rawHeads[ci] || sample(ci));
@@ -4259,19 +4703,30 @@ ${qrMatrix.toString()}
         const show = x => esc(x) + " <span class='note'>[" + [...x].slice(0, 14).map(ch => ch.charCodeAt(0) > 126 || ch.charCodeAt(0) < 32 ? "U+" + ch.charCodeAt(0).toString(16).toUpperCase() : ch).join(" ") + "]</span>";
         return `<div class="warnbox">⚠️ <b>${bad.length}</b> hồ sơ có ngày sinh không đúng dạng ngày (vẫn được nhập nguyên văn để sửa sau). Ví dụ: ${bad.slice(0, 3).map(show).join(" · ")}</div>`;
       })()}
-      ${Object.values(a.map).some(k => String(k).startsWith("__RES_")) ? `<div class="note"><span class="tag tg-ok">Cột CÓ Ở / ĐI TỈNH / ĐI NGOÀI XÃ / ĐI TRONG XÃ → Thực tế cư trú</span></div>` : ""}
+      ${Object.values(a.map).some(k => String(k).startsWith("__RES_")) ? `<div class="note"><span class="tag tg-ok">Cột đánh dấu X (CÓ Ở, ĐI TỈNH, XUẤT CẢNH, CHA/CNBB…) → Thực tế cư trú</span></div>` : ""}
       ${hasTitle ? "" : `<div class="warnbox">⚠️ Chưa xác định được cột <b>${esc(shortLabel(titleCol ? titleCol.label : "Họ tên"))}</b>. Hãy chọn cột tương ứng ở bảng bên dưới (hoặc đổi “Dòng tiêu đề”).</div>`}
       <div class="imp-sum">
         <div><b>${recs.length}</b><span>hồ sơ đọc được</span></div>
-        <div><b style="color:var(--pri)">${nNew}</b><span>hồ sơ mới</span></div>
-        <div><b style="color:var(--t-doing)">${nDup}</b><span>trùng định danh đã có</span></div>
-        <div><b style="color:var(--t-doing)">${nMaybe}</b><span>có thể trùng (cùng tên + ngày sinh)</span></div>
-        ${nDupFile ? `<div><b>${nDupFile}</b><span>lặp lại trong file</span></div>` : ""}
+        <div><b style="color:var(--t-doing)">${nDup}</b><span>khớp hồ sơ đã có${nDup2 ? ` (${nDup2} theo họ tên + ngày sinh)` : ""}</span></div>
+        <div><b style="color:var(--pri)">${nNew}</b><span>chưa có trong phần mềm</span></div>
+        ${nMaybe ? `<div><b>${nMaybe}</b><span>cùng họ tên + ngày sinh (chưa gộp)</span></div>` : ""}
+        ${nDupFile ? `<div><b>${nDupFile}</b><span>lặp lại trong file (bỏ qua)</span></div>` : ""}
       </div>
-      ${nDup ? `<div class="row"><span class="note">Hồ sơ trùng định danh:</span>
-        <label class="row" style="gap:6px"><input type="radio" name="dupMode" value="skip" checked> Giữ bản đang có</label>
-        <label class="row" style="gap:6px"><input type="radio" name="dupMode" value="update"> Cập nhật theo file</label></div>` : ""}
-      ${nMaybe ? `<label class="row" style="gap:8px"><input type="checkbox" class="chk" id="impMaybe"> Vẫn nhập ${nMaybe} dòng “có thể trùng” thành hồ sơ mới</label>` : ""}
+      <div class="box" style="margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+        <div class="row"><b style="min-width:150px">Người chưa có:</b>
+          <label class="row" style="gap:6px"><input type="radio" name="impMode" ${op.mode === "both" ? "checked" : ""} onchange="setImpOpt('mode','both')"> Thêm mới ${nNew}</label>
+          <label class="row" style="gap:6px"><input type="radio" name="impMode" ${op.mode === "only" ? "checked" : ""} onchange="setImpOpt('mode','only')"> Chỉ bổ sung, không thêm người mới</label></div>
+        ${nDup ? `<div class="row"><b style="min-width:150px">Hồ sơ đã có:</b>
+          <label class="row" style="gap:6px"><input type="radio" name="impFill" ${op.fill === "empty" ? "checked" : ""} onchange="setImpOpt('fill','empty')"> Chỉ điền vào ô đang trống</label>
+          <label class="row" style="gap:6px"><input type="radio" name="impFill" ${op.fill === "overwrite" ? "checked" : ""} onchange="setImpOpt('fill','overwrite')"> Ghi đè theo file</label>
+          <label class="row" style="gap:6px"><input type="radio" name="impFill" ${op.fill === "skip" ? "checked" : ""} onchange="setImpOpt('fill','skip')"> Giữ nguyên</label></div>` : ""}
+        <label class="row" style="gap:8px"><input type="checkbox" class="chk" ${op.byName ? "checked" : ""} onchange="setImpOpt('byName', this.checked)"> Dòng không có định danh: tìm theo <b>họ tên + ngày sinh</b> để bổ sung</label>
+        ${nMaybe ? `<label class="row" style="gap:8px"><input type="checkbox" class="chk" id="impMaybe"> Vẫn nhập ${nMaybe} dòng cùng họ tên + ngày sinh thành hồ sơ mới</label>` : ""}
+      </div>
+      ${nDup && op.fill !== "skip" && impData.colStats.length ? `<div><div class="note" style="margin-bottom:6px">Sẽ bổ sung vào ${nDup} hồ sơ đã có:</div>
+        <div class="prev" style="max-height:200px"><table><tr><th>Cột</th><th style="text-align:right">Điền ô đang trống</th><th style="text-align:right">Khác dữ liệu cũ${op.fill === "empty" ? " (giữ cũ)" : " (ghi đè)"}</th></tr>
+        ${impData.colStats.map(x => `<tr><td>${esc(colLabel(x.k))}</td><td style="text-align:right"><b>${x.fill}</b></td><td style="text-align:right">${x.diff}</td></tr>`).join("")}</table></div></div>` : ""}
+      ${op.mode === "only" && nNew ? `<div class="warnbox">Không tìm thấy <b>${nNew}</b> người trong phần mềm (sẽ bỏ qua): ${recs.map((r, i) => impData.kind[i] === "new" ? esc(r[title] || "") + (r.DINH_DANH ? ` (${esc(r.DINH_DANH)})` : "") : null).filter(Boolean).slice(0, 15).join(", ")}${nNew > 15 ? `, … và ${nNew - 15} người khác` : ""}</div>` : ""}
       <div>
         ${colRows.some(ci => a.rawHeads[ci] && a.map[ci] === undefined && !(a.dobSplit && a.dobSplit[ci]) && !SKIP_HEAD.test(normHead(a.rawHeads[ci])))
           ? `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="note">Có cột chưa có trong phần mềm (đang bỏ qua).</span><button class="btn sm" onclick="importAllUnmappedAsNew()">＋ Tạo cột mới cho tất cả cột chưa ghép</button></div>` : ""}
@@ -4289,18 +4744,18 @@ ${qrMatrix.toString()}
       </div>
       ${recs.length ? `<div class="note">5 hồ sơ đầu tiên:</div>
       <div class="prev"><table><tr><th></th>${prevKeys.map(k => `<th>${esc(shortLabel((cols.find(c => c.key === k) || {}).label))}</th>`).join("")}${dobN && !prevKeys.includes("NGAY_SINH") ? "<th>Ngày sinh</th>" : ""}</tr>
-        ${recs.slice(0, 5).map((r, i) => `<tr><td><span class="tag ${impData.kind[i] === "new" ? "tg-ok" : "tg-warn"}">${{ new: "Mới", dup: "Trùng", maybe: "Có thể trùng", dupfile: "Lặp" }[impData.kind[i]]}</span></td>${prevKeys.map(k => `<td>${esc(r[k] || "")}</td>`).join("")}${dobN && !prevKeys.includes("NGAY_SINH") ? `<td>${esc(r.NGAY_SINH || "")}</td>` : ""}</tr>`).join("")}
+        ${recs.slice(0, 5).map((r, i) => `<tr><td><span class="tag ${impData.kind[i] === "new" ? "tg-ok" : "tg-warn"}">${{ new: "Mới", dup: "Bổ sung", dup2: "Bổ sung (tên+NS)", maybe: "Cùng tên+NS", dupfile: "Lặp" }[impData.kind[i]]}</span></td>${prevKeys.map(k => `<td>${esc(r[k] || "")}</td>`).join("")}${dobN && !prevKeys.includes("NGAY_SINH") ? `<td>${esc(r.NGAY_SINH || "")}</td>` : ""}</tr>`).join("")}
       </table></div>` : ""}`;
-    document.getElementById("impFoot").innerHTML = `<button class="btn" onclick="closeImpModal()">Hủy</button><button class="btn pri" onclick="doImport()" ${hasTitle && recs.length ? "" : "disabled"}>Nhập hồ sơ</button>`;
+    const willAdd = op.mode === "both" ? nNew : 0, willUpd = op.fill === "skip" ? 0 : nDup;
+    document.getElementById("impFoot").innerHTML = `<button class="btn" onclick="closeImpModal()">Hủy</button><button class="btn pri" onclick="doImport()" ${hasTitle && recs.length && (willAdd || willUpd || nMaybe) ? "" : "disabled"}>${willAdd && willUpd ? `Thêm ${willAdd} · bổ sung ${willUpd}` : willUpd ? `Bổ sung ${willUpd} hồ sơ` : `Nhập ${willAdd} hồ sơ`}</button>`;
   }
 
   function doImport() {
     const { tableKey, recs } = impData;
-    const mode = (document.querySelector("input[name=dupMode]:checked") || {}).value || "skip";
+    const op = impData.opt;
     const takeMaybe = Boolean(document.getElementById("impMaybe")?.checked);
     const list = db[tableKey];
-    const byKey = new Map(); list.forEach(r => { const k = impKeyOf(tableKey, r); if (k) byKey.set(k, r); });
-    let add = 0, upd = 0, skip = 0;
+    let add = 0, upd = 0, skip = 0, cells = 0;
     pushUndoSnapshot(`Nhập Excel ${recs.length} dòng`);
     const used = new Set(Object.values(impData.a.map));
     const added = Object.values(impData.newCols || {}).filter(c => used.has(c.key));
@@ -4309,14 +4764,22 @@ ${qrMatrix.toString()}
     recs.forEach((r, i) => {
       const kind = impData.kind[i];
       if (kind === "dupfile") { skip++; return; }
-      if (kind === "maybe" && !takeMaybe) { skip++; return; }
-      if (kind === "dup") {
-        if (mode !== "update") { skip++; return; }
-        const old = byKey.get(impKeyOf(tableKey, r));
-        Object.entries(r).forEach(([k, v]) => { if (v !== "" && v != null) old[k] = v; });
-        old.updatedAt = now; upd++; return;
+      if (kind === "dup" || kind === "dup2") {
+        if (op.fill === "skip") { skip++; return; }
+        const old = impData.match[i];
+        let ch = 0;
+        Object.entries(r).forEach(([k, v]) => {
+          if (v === "" || v == null) return;
+          const ov = old[k], empty = ov === undefined || ov === null || String(ov).trim() === "";
+          if (op.fill === "empty" ? empty : String(ov ?? "").trim() !== String(v).trim()) { old[k] = v; ch++; }
+        });
+        if (ch) { old.updatedAt = now; upd++; cells += ch; } else skip++;
+        return;
       }
+      if (kind === "maybe" && !takeMaybe) { skip++; return; }
+      if (op.mode === "only") { skip++; return; }
       const item = Object.assign({ id: newId(), updatedAt: now }, r);
+      if (hasCol(tableKey, "QUOC_TICH") && !item.QUOC_TICH) item.QUOC_TICH = "Việt Nam";
       if (tableKey === "doituong") { item.TIEN_AN_TIEN_SU = []; item.TAI_LIEU_LUU_TRU = []; }
       if (tableKey === "cosokd") item.GIAY_PHEP_KD = { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
       list.push(item); add++;
@@ -4325,7 +4788,7 @@ ${qrMatrix.toString()}
     closeImpModal();
     listPage = 1;
     rerenderCurrentView();
-    toast(`Đã nhập ${add} hồ sơ mới` + (upd ? `, cập nhật ${upd}` : "") + (skip ? `, bỏ qua ${skip}` : "") + (added.length ? `, thêm ${added.length} cột mới` : ""));
+    toast(`Đã thêm ${add} hồ sơ mới` + (upd ? `, bổ sung ${cells} ô cho ${upd} hồ sơ` : "") + (skip ? `, bỏ qua ${skip}` : "") + (added.length ? `, thêm ${added.length} cột mới` : ""));
   }
 
 const KP2A_DISK_DB = "KP2A_DiskSync_DB";
