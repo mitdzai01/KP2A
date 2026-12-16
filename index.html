@@ -307,9 +307,10 @@
     .cm-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13px; }
     .cm-opts label { display: inline-flex; gap: 6px; align-items: center; }
     .idok { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 6px; color: var(--text); }
-    .att-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-    .att { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .att-n { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .att-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; min-width: 0; max-width: 100%; }
+    .att { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+    .att-n { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+    .detail .v { min-width: 0; overflow-wrap: anywhere; }
     .att-n small { color: var(--muted); }
     .att-b { display: inline-flex; gap: 4px; }
     .att-b .ib { width: 34px; height: 34px; font-size: 15px; }
@@ -326,6 +327,38 @@
     #hhBody .chips-row { flex-wrap: wrap; overflow: visible; }
     .hh-mn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .hh-m .tag { flex: 0 0 auto; max-width: 42%; white-space: normal; text-align: center; }
+    .rel-p { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--card); }
+    .rel-s { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 6px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+    .rel-s.conflict { color: var(--red); }
+    .rel-b { display: flex; gap: 6px; flex: 0 0 auto; }
+    #relModal .modal { max-width: 680px; width: 100%; }
+    #relBody { overflow-x: hidden; }
+    .dv { position: fixed; inset: 0; z-index: 900; background: #2b2925; display: none; flex-direction: column; }
+    .dv.open { display: flex; }
+    body.dv-lock { overflow: hidden; }
+    .dv-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: #1f1d1a; color: #fff; }
+    .dv-top .ib { color: #fff; background: rgba(255,255,255,.1); border-color: transparent; width: 38px; height: 38px; flex: 0 0 auto; }
+    .dv-t { flex: 1; min-width: 0; }
+    .dv-t div { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dv-t small { color: #bbb; }
+    .dv-z { font-size: 12px; color: #ddd; min-width: 40px; text-align: center; }
+    .dv-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: 8px; }
+    .dv-body img { display: block; margin: 0 auto; background: #fff; }
+    .dv-pages { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .dv-pages canvas { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.4); max-width: none; }
+    .dv-msg { color: #eee; text-align: center; padding: 40px 16px; line-height: 1.6; }
+    @media (max-width: 520px) { .dv-z { display: none; } }
+    .ta-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--card); }
+    .ta-card.open { border-color: var(--pri); }
+    .ta-line { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+    .ta-act { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .ta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; }
+    .ta-grid > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .ta-grid input, .ta-grid select { height: 38px; }
+    .ta-file { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .ta-file select { flex: 1; min-width: 140px; }
+    .ta-prev { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg); font-size: 13.5px; overflow-wrap: anywhere; }
+    .ta-prev div { font-weight: 600; margin-top: 2px; }
     .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
     .hh b { color: var(--text); }
     details.empties { grid-column: 1 / -1; }
@@ -543,6 +576,22 @@
     <div class="modal">
       <div class="modal-header"><span id="hhTitle">Cả hộ</span><button class="ib" onclick="closeHousehold()" aria-label="Đóng">✕</button></div>
       <div class="modal-body" id="hhBody"></div>
+    </div>
+  </div>
+  <div class="dv" id="docViewer">
+    <div class="dv-top">
+      <button class="ib" onclick="closeViewer()" aria-label="Đóng">✕</button>
+      <div class="dv-t"><div id="dvTitle"></div><small id="dvSize"></small></div>
+      <button class="ib" onclick="dvZoom(-0.25)" title="Thu nhỏ">－</button><span id="dvZoom" class="dv-z">100%</span><button class="ib" onclick="dvZoom(0.25)" title="Phóng to">＋</button>
+      <button class="ib" onclick="dvShare()" title="Chia sẻ (Zalo, email…)">📤</button>
+      <button class="ib" onclick="dvDownload()" title="Tải về">⬇</button>
+    </div>
+    <div class="dv-body" id="dvBody"></div>
+  </div>
+  <div class="modal-backdrop" id="relModal" onclick="if (event.target === this) closeRelModal()">
+    <div class="modal">
+      <div class="modal-header"><span id="relTitle">Quan hệ gia đình</span><button class="ib" onclick="closeRelModal()" aria-label="Đóng">✕</button></div>
+      <div class="modal-body" id="relBody"></div>
     </div>
   </div>
   <div class="modal-backdrop" id="templateModal">
@@ -862,6 +911,14 @@
       appCfg.fixCha461 = true;
       if (nFix) setTimeout(() => toast(`Đã gỡ nhãn “Đang CHA/CNBB” bị gắn nhầm cho ${nFix} hồ sơ`), 1500);
     }
+    // v5.0: tiền án tiền sự sang mẫu mới
+    ALL_DATA_KEYS.forEach(t => (schema[t] || []).filter(c => c.type === "multi_tien_an").forEach(c => (db[t] || []).forEach(r => { if (Array.isArray(r[c.key])) r[c.key].forEach(taNorm); })));
+    // v5.0: báo số người đang dùng CMND 9 số (1 lần)
+    if (!appCfg.cmndNotice) {
+      const n9 = (db.nhankhau || []).filter(r => isCmnd9(r.DINH_DANH)).length;
+      appCfg.cmndNotice = true;
+      if (n9) setTimeout(() => toast(`⚠️ Có ${n9} nhân khẩu đang dùng CMND 9 số — xem ô lọc “CMND 9 số”`), 3600);
+    }
     // v4.7: định danh bị Excel làm mất số 0 ở đầu (11 chữ số) → thêm 0 (chạy 1 lần)
     if (!appCfg.fixId0) {
       let nId = 0;
@@ -1020,10 +1077,14 @@
   function idIssues(tableKey, row) {
     return idCols(tableKey).filter(c => {
       const v = String(row[c.key] ?? "").trim();
-      return v && !isValidId12(v) && !idConfirmed(row, c.key);
+      return v && !isValidId12(v) && !isCmnd9(v) && !idConfirmed(row, c.key);
     });
   }
   const idFlag = (tableKey, row) => idIssues(tableKey, row).length > 0;
+  // v5.0: CMND 9 số (chỉ còn giá trị đến hết 31/12/2024)
+  const isCmnd9 = v => /^\d{9}$/.test(String(v ?? "").trim());
+  const CMND_MSG = "Đang dùng CMND 9 số – CMND hết giá trị từ 01/01/2025, cần làm thẻ Căn cước";
+  const cmndFlag = (tableKey, row) => tableKey === "nhankhau" && isCmnd9(row[nkIdKey(tableKey)]);
 
   function cleanDateText(v) {
     return String(v ?? "")
@@ -1486,16 +1547,9 @@
 
   function formatTienAnText(list) {
     if (!Array.isArray(list) || !list.length) return "";
-    return list.map((item, idx) => {
-      const parts = [
-        item.ban_an ? `Bản án: ${item.ban_an}` : "",
-        item.toi_danh ? `Tội danh: ${item.toi_danh}` : "",
-        item.ngay_chap_hanh ? `Chấp hành: ${formatDateVN(item.ngay_chap_hanh)}` : "",
-        item.ngay_chap_hanh_xong ? `Xong: ${formatDateVN(item.ngay_chap_hanh_xong)}` : ""
-      ].filter(Boolean).join(" | ");
-      return `[${idx + 1}] ${parts}`;
-    }).join(" ; ");
+    return list.map((it, idx) => `[${idx + 1}] ${taNorm(Object.assign({}, it)).loai}: ${taSentence(taNorm(Object.assign({}, it)))}`).join(" ; ");
   }
+
 
   function formatSubjectDocsText(docs) {
     if (!Array.isArray(docs) || !docs.length) return "";
@@ -1568,6 +1622,7 @@
         });
         if (t.key === "nhankhau" && String(row.NOI_O_HIEN_TAI || "").trim() && getResidenceCode(row) === "chua_ro") missingCols.push("NƠI Ở HIỆN TẠI (ghi rõ phường/xã, tỉnh/thành phố)");
         if ((t.key === "nhankhau" || t.key === "doituong") && natFlag(row)) missingCols.push("KIỂM TRA LẠI QUỐC TỊCH");
+        if (cmndFlag(t.key, row)) missingCols.push("ĐANG DÙNG CMND 9 SỐ (cần làm thẻ Căn cước)");
         idIssues(t.key, row).forEach(c => missingCols.push(`KIỂM TRA ${shortLabel(c.label)} (không bắt đầu bằng 0 / chưa đủ 12 số)`));
         if (missingCols.length) {
           report.push({
@@ -1687,6 +1742,8 @@
 
   window.addEventListener("popstate", e => {
     if (!DEK) return;
+    if (dvSkipPop) { dvSkipPop = false; return; }
+    if (dvIsOpen()) { closeViewer(true); return; }
     if (isDrawerOpen()) { hideDrawer(); return; }
     if (document.getElementById("sheet").classList.contains("show")) { closeSheet(true); return; }
     const st = e.state;
@@ -1737,7 +1794,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v4.9 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v5.0 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1870,6 +1927,8 @@
       { key: "res:xuat_canh", label: "Xuất cảnh", n: c(r => getResidenceCode(r) === "xuat_canh"), color: "#b5483c", hide0: true },
       { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
       { key: "nohsct", label: "⚠️ Thiếu số HSCT", n: c(missingHsct), color: "#e0b35a", hide0: true },
+      { key: "cmnd9", label: "⚠️ CMND 9 số", n: c(r => cmndFlag("nhankhau", r)), color: "#d27d72", hide0: true },
+      { key: "relflag", label: "🔗 Gợi ý quan hệ gia đình", n: c(r => relSuggest(r).length > 0), color: "#6b8fd6", hide0: true },
       { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
       { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
@@ -1896,6 +1955,8 @@
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
     if (q === "natflag") return natFlag(r);
     if (q === "nohsct") return missingHsct(r);
+    if (q === "cmnd9") return cmndFlag(tableKey, r);
+    if (q === "relflag") return relSuggest(r).length > 0;
     if (q === "idflag") return idFlag(tableKey, r);
     switch (q) {
       case "tt": return r.LOAI_CU_TRU === "Thường trú";
@@ -2020,6 +2081,8 @@
 
   function rowTags(tableKey, r) {
     const t = [];
+    if (cmndFlag(tableKey, r)) t.push(`<span class="tag tg-red" title="${CMND_MSG}">⚠️ CMND 9 số</span>`);
+    if (tableKey === "nhankhau") { const rs = relSuggest(r); if (rs.length) t.push(`<span class="tag ${rs.some(x => x.kind === "conflict") ? "tg-red" : "tg-warn"}" title="${esc(rs.map(x => x.text).join("; "))}">${rs.some(x => x.kind === "conflict") ? "⚠️ Mâu thuẫn quan hệ" : "🔗 Gợi ý quan hệ"}</span>`); }
     if (tableKey === "nhankhau" && missingHsct(r)) t.push(`<span class="tag tg-warn">⚠️ Thiếu số HSCT</span>`);
     const badId = idIssues(tableKey, r);
     if (badId.length) t.push(`<span class="tag tg-red" title="${esc(badId.map(c => shortLabel(c.label)).join(", "))}: không bắt đầu bằng 0 hoặc chưa đủ 12 số">⚠️ Kiểm tra định danh</span>`);
@@ -2091,7 +2154,8 @@
     if (col.key === "QUOC_TICH") return esc(r[col.key] || "Việt Nam") + (natFlag(r) ? ` <span class="tag tg-warn">⚠️ Kiểm tra quốc tịch</span>` : "");
     if (col.type === "multi_tien_an") {
       const list = Array.isArray(raw) ? raw : [];
-      return list.length ? list.map((it, i) => `<div>${i + 1}. ${esc([it.ban_an && "Bản án " + it.ban_an, it.toi_danh, it.ngay_chap_hanh && "từ " + formatDateVN(it.ngay_chap_hanh), it.ngay_chap_hanh_xong && "xong " + formatDateVN(it.ngay_chap_hanh_xong)].filter(Boolean).join(" · "))}</div>`).join("") : "Không có";
+      return list.length ? list.map(x => { const it = taNorm(Object.assign({}, x)); const hasDoc = it.doc && (r.TAI_LIEU_LUU_TRU || []).some(d => d.uid === it.doc);
+        return `<div class="ta-line" style="margin-bottom:6px"><b>⚖️ ${esc(it.loai)}</b> · ${esc(taSentence(it))} ${hasDoc ? `<button class="ib" title="Mở file để đối chiếu" onclick="openDocByUid(${r.id}, '${esc(it.doc)}')">📄</button>` : `<span class="tag tg-warn">Chưa có file</span>`}</div>`; }).join("") : "Không có";
     }
     if (col.type === "subject_docs") {
       const docs = Array.isArray(raw) ? raw : [];
@@ -2132,7 +2196,7 @@
       const cols = (schema[tableKey] || []).filter(c => c.key !== sp.title && !isHiddenForRow(tableKey, c, r));
       const full = cols.filter(c => !isEmpty(c)), empty = cols.filter(isEmpty);
       const hhBar = tableKey === "nhankhau" && isThuongTru(r) ? (hsctOf(r)
-        ? `<div class="hh-bar"><button class="btn sm pri" onclick="openHousehold(${r.id})">🏠 Xem cả hộ (${householdMembers(hsctOf(r)).length} người)</button></div>`
+        ? `<div class="hh-bar"><button class="btn sm pri" onclick="openHousehold(${r.id})">🏠 Xem cả hộ (${householdMembers(hsctOf(r)).length} người)</button>${relSuggest(r).length ? `<button class="btn sm" onclick="openRelModal([${r.id}])">🔗 ${relSuggest(r).length} gợi ý quan hệ</button>` : ""}</div>`
         : `<div class="hh-bar"><button class="btn sm" disabled>🏠 Xem cả hộ</button> <span class="note" style="color:var(--red)">Cần nhập Số HSCT</span></div>`) : "";
       detail = `<div class="detail">${hhBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
     }
@@ -2256,6 +2320,7 @@
     for (const id of [...selectedRowIds]) if (!all.some(r => r.id === id)) selectedRowIds.delete(id);
     const sp = specFor(tableKey);
     document.getElementById("lvCount").textContent = rows.length === all.length ? `${all.length.toLocaleString("vi-VN")} hồ sơ` : `Đang hiện ${rows.length.toLocaleString("vi-VN")} / ${all.length.toLocaleString("vi-VN")}`;
+    if (tableKey === "nhankhau" && filters.quick === "relflag" && rows.length) document.getElementById("lvCount").innerHTML += ` <button class="btn sm pri" onclick="openRelModal()">🔗 Duyệt & xác nhận gợi ý</button>`;
     let lastHh = null;
     const hhCount = filters.sort === "ho" ? rows.reduce((m, r) => { const k = householdKey(r); m[k] = (m[k] || 0) + 1; return m; }, {}) : null;
     document.getElementById("lvList").innerHTML = view.length ? view.map(r => {
@@ -2433,7 +2498,7 @@
   }
   function attButtons(kind, rowId, idx, a, withName) {
     const args = `'${kind}', ${rowId === null ? "null" : rowId}, ${idx}`;
-    return `<span class="att">${withName ? `<span class="att-n" title="${esc(attFileName(a))}">📎 ${esc(a.title || a.file_name || "Tệp")} <small>${fmtMB(attSizeMB(a))}</small></span>` : ""}<span class="att-b"><button type="button" class="ib" title="Xem" onclick="attView(${args})">👁</button><button type="button" class="ib" title="Chia sẻ (Zalo, email…)" onclick="attShare(${args})">📤</button><button type="button" class="ib" title="Tải về" onclick="attDownload(${args})">⬇</button></span></span>`;
+    return `<span class="att">${withName ? `<span class="att-n" title="${esc(attFileName(a))}">📎 ${esc(a.title || a.file_name || "Tệp")} <small>${fmtMB(attSizeMB(a))}</small></span>` : ""}<span class="att-b"><button type="button" class="ib" title="Xem" onclick="openViewer(${args})">👁</button><button type="button" class="ib" title="Chia sẻ (Zalo, email…)" onclick="attShare(${args})">📤</button><button type="button" class="ib" title="Tải về" onclick="attDownload(${args})">⬇</button></span></span>`;
   }
   function attTotalMB() {
     let mb = 0;
@@ -2526,7 +2591,7 @@
     const row = (db[activeModalTableKey] || []).find(r => r.id === id) || {};
     document.getElementById("modalTitle").textContent = "Sửa hồ sơ";
     document.getElementById("saveBtn").textContent = "💾 Lưu thay đổi";
-    draftTienAn = Array.isArray(row.TIEN_AN_TIEN_SU) ? JSON.parse(JSON.stringify(row.TIEN_AN_TIEN_SU)) : [];
+    draftTienAn = Array.isArray(row.TIEN_AN_TIEN_SU) ? JSON.parse(JSON.stringify(row.TIEN_AN_TIEN_SU)).map(taNorm) : [];
     draftSubjectDocs = Array.isArray(row.TAI_LIEU_LUU_TRU) ? JSON.parse(JSON.stringify(row.TAI_LIEU_LUU_TRU)) : [];
     draftLicense = row.GIAY_PHEP_KD && typeof row.GIAY_PHEP_KD === "object"
       ? JSON.parse(JSON.stringify(row.GIAY_PHEP_KD))
@@ -2721,7 +2786,7 @@
   // tìm hồ sơ khác cùng định danh
   function findById(id, exceptTable, exceptId) {
     const hits = [];
-    ALL_DATA_KEYS.forEach(t => (schema[t] || []).filter(c => c.type === "id12").forEach(c => {
+    ALL_DATA_KEYS.forEach(t => (schema[t] || []).filter(c => c.type === "id12" && c.key === nkIdKey(t)).forEach(c => {
       (db[t] || []).forEach(r => { if (String(r[c.key] || "") === id && !(t === exceptTable && r.id === exceptId)) hits.push({ t, r }); });
     }));
     return hits;
@@ -2734,12 +2799,24 @@
     if (!hint) return;
     const v = el.value;
     const ok = document.querySelector(`[data-idok="${el.dataset.key}"]`);
-    const bad = v && (!/^0/.test(v) || v.length === 12) && !isValidId12(v);
+    if (activeModalTableKey === "nhankhau" && el.dataset.key === nkIdKey("nhankhau") && v.length === 9) {
+      if (ok) ok.style.display = "none";
+      hint.innerHTML = `⚠️ <b>9 số – CMND cũ.</b> CMND hết giá trị từ 01/01/2025, cần làm thẻ Căn cước. (Nếu đang gõ số 12 chữ số thì gõ tiếp.)`;
+      hint.style.color = "var(--red)"; return;
+    }
+    const bad = v && (!/^0/.test(v) || v.length === 12) && !isValidId12(v) && !(v.length === 9 && el.dataset.key !== nkIdKey(activeModalTableKey));
     if (ok) ok.style.display = bad ? "" : "none";
     const ticked = document.querySelector(`#modalFormBody [data-okfor="${el.dataset.key}"]`)?.checked;
     if (bad && ticked) { hint.textContent = "Trường hợp đặc biệt — đã xác nhận, không cảnh báo nữa"; hint.style.color = "var(--muted)"; return; }
     if (bad) { hint.textContent = "⚠️ Định danh không bắt đầu bằng số 0 — kiểm tra lại, hoặc tích xác nhận nếu là trường hợp đặc biệt"; hint.style.color = "var(--red)"; return; }
     if (v.length < 12) { hint.innerHTML = v.length ? `${v.length}/12 số` : "12 chữ số, bắt đầu bằng 0"; hint.style.color = ""; return; }
+    if (el.dataset.key !== nkIdKey(activeModalTableKey)) {
+      const who = nkById(v);
+      const meId = (fv(nkIdKey(activeModalTableKey)) || {}).value;
+      if (who && who.DINH_DANH === meId) { hint.innerHTML = "⚠️ Trùng với định danh của chính người này"; hint.style.color = "var(--red)"; return; }
+      hint.innerHTML = who ? `👤 Là định danh của <b>${esc(who.HO_TEN || "")}</b>${who.NGAY_SINH ? ` (${esc(formatDateDDMMYYYY(who.NGAY_SINH))})` : ""} trong Nhân khẩu` : "✓ Đủ 12 số";
+      hint.style.color = who ? "var(--pri)" : "var(--muted)"; return;
+    }
     const hits = findById(v, activeModalTableKey, editingId);
     const same = hits.filter(h => h.t === activeModalTableKey);
     const useNk = activeModalTableKey !== "nhankhau" && el.dataset.key === nkIdKey(activeModalTableKey);
@@ -2760,6 +2837,380 @@
       hint.innerHTML = `✓ Đã có ở mục ${esc(TABLE_NAME[hits[0].t])}: <b>${esc(personName(hits[0].t, hits[0].r))}</b> <button type="button" class="btn sm" onclick="prefillFrom('${hits[0].t}', ${hits[0].r.id})">Điền lại thông tin</button>`;
       hint.style.color = "var(--pri)";
     } else { hint.textContent = "✓ Đủ 12 số"; hint.style.color = "var(--pri)"; }
+  }
+
+  // ----- v5.0: khung xem tài liệu ngay trong ứng dụng -----
+  let pdfJsReady = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    if (pdfJsReady) return pdfJsReady;
+    const srcs = [
+      ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js", "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"],
+      ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"]
+    ];
+    pdfJsReady = new Promise((res, rej) => {
+      const tryLoad = i => {
+        if (i >= srcs.length) { pdfJsReady = null; return rej(new Error("NOLIB")); }
+        const s = document.createElement("script"); s.src = srcs[i][0];
+        s.onload = () => { if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = srcs[i][1]; res(); } else tryLoad(i + 1); };
+        s.onerror = () => { s.remove(); tryLoad(i + 1); };
+        document.head.appendChild(s);
+      };
+      tryLoad(0);
+    });
+    return pdfJsReady;
+  }
+  let dv = null;   // { kind, rowId, idx, zoom, url, pdf, token }
+  let dvSkipPop = false;
+  const dvIsOpen = () => document.getElementById("docViewer").classList.contains("open");
+  function openViewer(kind, rowId, idx) {
+    const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return toast("Không tìm thấy dữ liệu tệp");
+    const b = attBlob(a); if (!b) return toast("Tệp bị lỗi, không mở được");
+    if (dv && dv.url) URL.revokeObjectURL(dv.url);
+    dv = { kind, rowId, idx, zoom: 1, url: URL.createObjectURL(b), blob: b, type: b.type || "", pdf: null, token: Date.now() };
+    document.getElementById("dvTitle").textContent = a.title || attFileName(a);
+    document.getElementById("dvSize").textContent = fmtMB(attSizeMB(a));
+    const el = document.getElementById("docViewer");
+    el.classList.add("open"); document.body.classList.add("dv-lock");
+    history.pushState({ kp2a: "viewer" }, "");
+    renderViewer();
+  }
+  function closeViewer(fromPop) {
+    if (!dvIsOpen()) return;
+    document.getElementById("docViewer").classList.remove("open"); document.body.classList.remove("dv-lock");
+    document.getElementById("dvBody").innerHTML = "";
+    if (dv) { if (dv.pdf) try { dv.pdf.destroy(); } catch (e) {} const u = dv.url; if (u) setTimeout(() => URL.revokeObjectURL(u), 1000); }
+    dv = null;
+    if (!fromPop && history.state && history.state.kp2a === "viewer") { dvSkipPop = true; history.back(); }
+  }
+  function dvZoom(d) {
+    if (!dv) return;
+    dv.zoom = Math.min(4, Math.max(0.5, Math.round((dv.zoom + d) * 100) / 100));
+    document.getElementById("dvZoom").textContent = Math.round(dv.zoom * 100) + "%";
+    if (dv.type.startsWith("image/")) { const img = document.querySelector("#dvBody img"); if (img) img.style.width = (dv.zoom * 100) + "%"; }
+    else if (dv.pdf) renderPdfPages();
+  }
+  function dvFallback(msg) {
+    return `<div class="dv-msg"><div>${msg}</div><div class="row" style="justify-content:center;margin-top:12px">
+      <button class="btn" onclick="dvShare()">📤 Chia sẻ / mở bằng ứng dụng khác</button><button class="btn" onclick="dvDownload()">⬇ Tải về</button></div></div>`;
+  }
+  async function renderViewer() {
+    const body = document.getElementById("dvBody");
+    document.getElementById("dvZoom").textContent = "100%";
+    const t = dv.type;
+    if (t.startsWith("image/")) { body.innerHTML = `<img src="${dv.url}" alt="" style="width:100%" />`; return; }
+    if (t !== "application/pdf" && !/\.pdf$/i.test(document.getElementById("dvTitle").textContent)) {
+      body.innerHTML = dvFallback("Loại tệp này không xem trực tiếp được trong ứng dụng.<br>Bấm Chia sẻ để mở bằng ứng dụng khác (Word, Excel…) hoặc Tải về.");
+      return;
+    }
+    body.innerHTML = `<div class="dv-msg">⏳ Đang mở PDF…</div>`;
+    const token = dv.token;
+    try {
+      await loadPdfJs();
+      const data = new Uint8Array(await dv.blob.arrayBuffer());
+      const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+      if (!dv || dv.token !== token) { pdf.destroy(); return; }
+      dv.pdf = pdf;
+      await renderPdfPages();
+    } catch (e) {
+      if (!dv || dv.token !== token) return;
+      body.innerHTML = dvFallback(e && e.message === "NOLIB"
+        ? "Chưa tải được bộ đọc PDF (cần có mạng ở lần xem đầu tiên).<br>Vẫn có thể Chia sẻ hoặc Tải về để mở bằng ứng dụng khác."
+        : "Không đọc được tệp PDF này.");
+    }
+  }
+  async function renderPdfPages() {
+    const body = document.getElementById("dvBody");
+    const pdf = dv.pdf, token = dv.token, zoom = dv.zoom;
+    dv.renderId = (dv.renderId || 0) + 1; const rid = dv.renderId;
+    body.innerHTML = `<div class="dv-pages" id="dvPages"></div><div class="note" style="text-align:center;padding:8px">${pdf.numPages} trang</div>`;
+    const wrap = document.getElementById("dvPages");
+    const avail = Math.max(240, body.clientWidth - 16);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    for (let n = 1; n <= pdf.numPages; n++) {
+      if (!dv || dv.token !== token || dv.renderId !== rid) return;
+      const page = await pdf.getPage(n);
+      const v1 = page.getViewport({ scale: 1 });
+      const scale = (avail * zoom) / v1.width;
+      const vp = page.getViewport({ scale: scale * dpr });
+      const c = document.createElement("canvas");
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      c.style.width = Math.floor(vp.width / dpr) + "px"; c.style.height = Math.floor(vp.height / dpr) + "px";
+      wrap.appendChild(c);
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    }
+  }
+  function dvShare() { if (dv) attShare(dv.kind, dv.rowId, dv.idx); }
+  function dvDownload() { if (dv) attDownload(dv.kind, dv.rowId, dv.idx); }
+  function openDocByUid(rowId, uid) {
+    const r = (db.doituong || []).find(x => x.id === rowId);
+    const i = r && Array.isArray(r.TAI_LIEU_LUU_TRU) ? r.TAI_LIEU_LUU_TRU.findIndex(d => d.uid === uid) : -1;
+    if (i < 0) return toast("Không tìm thấy file trong Tài liệu lưu trữ");
+    openViewer("doc", rowId, i);
+  }
+
+  // ----- v5.0: tiền án, tiền sự theo mẫu câu -----
+  const TA_VB = ["Bản án", "Quyết định", "Giấy chứng nhận", "Quyết định xử phạt vi phạm hành chính", "Quyết định áp dụng biện pháp xử lý hành chính", "Khác"];
+  const isoToVN = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v).split("-").reverse().join("/") : String(v || "");
+  function taNorm(it) {
+    if (!it || typeof it !== "object") return it;
+    if ("ban_an" in it || "ngay_chap_hanh" in it || "ngay_chap_hanh_xong" in it) {
+      if (!it.so && it.ban_an) it.so = it.ban_an;
+      if (!it.vb && it.ban_an) it.vb = "Bản án";
+      if (!it.tu && it.ngay_chap_hanh) it.tu = isoToVN(it.ngay_chap_hanh);
+      if (!it.chx && it.ngay_chap_hanh_xong) it.chx = isoToVN(it.ngay_chap_hanh_xong);
+      delete it.ban_an; delete it.ngay_chap_hanh; delete it.ngay_chap_hanh_xong;
+    }
+    if (!it.loai) it.loai = "Tiền án";
+    return it;
+  }
+  function taSentence(it) {
+    const head = `${it.vb || "Văn bản"}${it.so ? " số " + it.so : ""}${it.co_quan ? " do " + it.co_quan : ""}${it.ngay ? " ngày " + it.ngay : ""}`;
+    const tail = [it.toi_danh, it.hinh_phat, it.tu ? "chấp hành từ " + it.tu : "", it.chx ? "chấp hành xong " + it.chx : ""].filter(Boolean);
+    return head + (tail.length ? " · " + tail.join(" · ") : "");
+  }
+  const taEmpty = it => !["so", "co_quan", "ngay", "toi_danh", "hinh_phat", "tu", "chx", "doc"].some(k => String(it[k] || "").trim());
+  const taDateKey = it => { const m = String(it.ngay || it.tu || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + m[2].padStart(2, "0") + m[1].padStart(2, "0") : "99999999"; };
+  function taCoQuanList() {
+    const set = new Set();
+    (db.doituong || []).forEach(r => (r.TIEN_AN_TIEN_SU || []).forEach(it => { if (it && it.co_quan) set.add(String(it.co_quan).trim()); }));
+    draftTienAn.forEach(it => { if (it.co_quan) set.add(String(it.co_quan).trim()); });
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, "vi"));
+  }
+  function taDocTitle(it) { return `${it.loai || "Tiền án"}: ${taSentence(it)}`.slice(0, 180); }
+  function ensureDocUids() { draftSubjectDocs.forEach(d => { if (!d.uid) d.uid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }); }
+  function taSet(idx, k, v) {
+    draftTienAn[idx][k] = v; formDirty = true;
+    const p = document.getElementById("taPrev" + idx); if (p) p.textContent = taSentence(draftTienAn[idx]);
+  }
+  function taDateInput(el, idx, k) {
+    const d = el.value.replace(/\D/g, "").slice(0, 8);
+    el.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+    taSet(idx, k, el.value);
+  }
+  function taToggle(idx, open) {
+    if (!open && taEmpty(draftTienAn[idx])) { draftTienAn.splice(idx, 1); }
+    else draftTienAn[idx]._open = open;
+    renderTienAnRows();
+  }
+  function taAttachNew(event, idx) {
+    const file = event.target.files[0]; event.target.value = "";
+    if (!file || !attSizeOk(file)) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      ensureDocUids();
+      const uid = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      draftSubjectDocs.push({ uid, title: taDocTitle(draftTienAn[idx]), file_name: file.name, file_type: file.type, file_data: e.target.result, uploaded_at: getTodayStr(), _autoTitle: 1 });
+      draftTienAn[idx].doc = uid; formDirty = true;
+      renderSubjectDocsList(); renderTienAnRows();
+      toast("Đã đính kèm — file cũng nằm trong Tài liệu lưu trữ");
+    };
+    reader.readAsDataURL(file);
+  }
+  function taDocIdx(uid) { return uid ? draftSubjectDocs.findIndex(d => d.uid === uid) : -1; }
+  function renderTienAnRows() {
+    const wrap = document.getElementById("tienAnListContainer");
+    if (!wrap) return;
+    ensureDocUids();
+    if (!draftTienAn.length) {
+      wrap.innerHTML = `<div class="note" style="padding:4px 0">Chưa có tiền án/tiền sự. Bấm "＋ Thêm" để nhập.</div>`;
+      return;
+    }
+    const cq = taCoQuanList();
+    wrap.innerHTML = `<datalist id="dlTaVb">${TA_VB.map(v => `<option value="${esc(v)}">`).join("")}</datalist><datalist id="dlTaCq">${cq.map(v => `<option value="${esc(v)}">`).join("")}</datalist>` +
+      draftTienAn.map((it, idx) => {
+        taNorm(it);
+        const di = taDocIdx(it.doc);
+        const docBtn = di >= 0 ? `<button type="button" class="ib" title="Mở file để đối chiếu" onclick="openViewer('ddoc', null, ${di})">📄</button>` : `<span class="tag tg-warn">⚠️ Chưa có file</span>`;
+        if (!it._open) {
+          return `<div class="ta-card">
+            <div class="ta-line"><b>⚖️ ${esc(it.loai)}</b> · ${esc(taSentence(it))}</div>
+            <div class="ta-act">${docBtn}<button type="button" class="btn sm" onclick="taToggle(${idx}, true)">✎ Sửa</button><button type="button" class="btn btn-danger btn-sm" onclick="removeTienAnRow(${idx})">Xóa</button></div>
+          </div>`;
+        }
+        const inp = (k, ph, extra = "") => `<input type="text" placeholder="${ph}" value="${esc(it[k] || "")}" oninput="taSet(${idx}, '${k}', this.value)" ${extra} />`;
+        const dt = (k, ph) => `<input type="text" inputmode="numeric" placeholder="${ph}" value="${esc(it[k] || "")}" oninput="taDateInput(this, ${idx}, '${k}')" maxlength="10" />`;
+        return `<div class="ta-card open">
+          <div class="ta-grid">
+            <label>Loại<select onchange="taSet(${idx}, 'loai', this.value)"><option ${it.loai === "Tiền án" ? "selected" : ""}>Tiền án</option><option ${it.loai === "Tiền sự" ? "selected" : ""}>Tiền sự</option></select></label>
+            <label>Văn bản${inp("vb", "Bản án / Quyết định / Giấy chứng nhận…", 'list="dlTaVb"')}</label>
+            <label>Số${inp("so", "vd 125/2020/HS-ST")}</label>
+            <label>Do (cơ quan)${inp("co_quan", "vd TAND Quận Gò Vấp", 'list="dlTaCq"')}</label>
+            <label>Ngày${dt("ngay", "dd/mm/yyyy")}</label>
+            <label>Tội danh / hành vi${inp("toi_danh", "vd Trộm cắp tài sản")}</label>
+            <label>Hình phạt${inp("hinh_phat", "vd 2 năm tù (không bắt buộc)")}</label>
+            ${it.tu ? `<label>Chấp hành từ${dt("tu", "dd/mm/yyyy")}</label>` : ""}
+            <label>Chấp hành xong ngày${dt("chx", "dd/mm/yyyy (không bắt buộc)")}</label>
+            <label>File đính kèm<span class="ta-file">
+              <select onchange="draftTienAn[${idx}].doc = this.value; formDirty = true; renderTienAnRows(); draftTienAn[${idx}]._open = true">
+                <option value="">— Chưa gắn file —</option>
+                ${draftSubjectDocs.map(d => `<option value="${esc(d.uid)}" ${d.uid === it.doc ? "selected" : ""}>${esc((d.title || d.file_name || "").slice(0, 60))}</option>`).join("")}
+              </select>
+              <label class="btn sm" style="cursor:pointer">📎 Tải file mới<input type="file" accept="image/*,application/pdf" style="display:none" onchange="taAttachNew(event, ${idx})" /></label>
+              ${di >= 0 ? `<button type="button" class="ib" title="Mở file" onclick="openViewer('ddoc', null, ${di})">📄</button>` : ""}
+            </span></label>
+          </div>
+          <div class="ta-prev"><span class="note">Xem trước để đối chiếu:</span><div id="taPrev${idx}">${esc(taSentence(it))}</div></div>
+          <div class="ta-act"><button type="button" class="btn btn-danger btn-sm" onclick="removeTienAnRow(${idx})">Xóa</button><button type="button" class="btn sm pri" onclick="taToggle(${idx}, false)">✓ Xong</button></div>
+        </div>`;
+      }).join("");
+  }
+  function addTienAnRow() {
+    draftTienAn.forEach(it => { if (!taEmpty(it)) it._open = false; });
+    draftTienAn = draftTienAn.filter(it => !taEmpty(it));
+    draftTienAn.push({ loai: "Tiền án", vb: "Bản án", so: "", co_quan: "", ngay: "", toi_danh: "", hinh_phat: "", chx: "", doc: "", _open: true });
+    renderTienAnRows();
+  }
+  function removeTienAnRow(idx) {
+    if (!taEmpty(draftTienAn[idx]) && !confirm("Xóa dòng tiền án/tiền sự này?\n(File đính kèm vẫn còn trong Tài liệu lưu trữ)")) return;
+    draftTienAn.splice(idx, 1); formDirty = true;
+    renderTienAnRows();
+  }
+  function taFinalize() {
+    ensureDocUids();
+    const list = draftTienAn.map(it => taNorm(Object.assign({}, it))).filter(it => !taEmpty(it));
+    list.forEach(it => {
+      delete it._open;
+      if (it.doc && taDocIdx(it.doc) < 0) it.doc = "";
+      const d = it.doc ? draftSubjectDocs[taDocIdx(it.doc)] : null;
+      if (d && d._autoTitle) d.title = taDocTitle(it);
+    });
+    draftSubjectDocs.forEach(d => { delete d._autoTitle; });
+    list.sort((a, b) => taDateKey(a).localeCompare(taDateKey(b)));
+    return list;
+  }
+
+  // ----- v5.0: phát hiện quan hệ gia đình (cha / mẹ / vợ chồng) -----
+  const REL_ROLES = [
+    { role: "cha", label: "cha", g: "Nam", parent: true },
+    { role: "me", label: "mẹ", g: "Nữ", parent: true },
+    { role: "vc", label: "vợ/chồng", g: "", parent: false }
+  ];
+  function relCols() {
+    const cols = schema.nhankhau || [];
+    const out = {};
+    const find = (re) => (cols.find(c => re.test(lblFold(c.label))) || {}).key || "";
+    out.cha = { name: find(/^(ho ten|ho va ten|ten) cha$/), id: find(/\b(can cuoc|cccd|cmnd|dinh danh)\b.*\bcha$/) };
+    out.me = { name: find(/^(ho ten|ho va ten|ten) me$/), id: find(/\b(can cuoc|cccd|cmnd|dinh danh)\b.*\bme$/) };
+    out.vc = { name: find(/^(ho ten|ho va ten|ten) vo chong$/), id: find(/\b(can cuoc|cccd|cmnd|dinh danh)\b.*\bvo chong$/) };
+    return out;
+  }
+  const nameFold = v => foldVN(String(v || "")).replace(/\s+/g, " ").trim();
+  const genderOf = r => { const g = foldVN(r.GIOI_TINH || ""); return g.startsWith("nam") ? "Nam" : g.startsWith("nu") ? "Nữ" : ""; };
+  const birthYear = r => { const m = String(formatDateDDMMYYYY(r.NGAY_SINH || "") || r.NGAY_SINH || "").match(/(\d{4})$/); return m ? +m[1] : 0; };
+  let _relIdx = null;
+  function relIndex() {
+    if (_relIdx && _relIdx.v === _searchCacheVersion) return _relIdx;
+    const byId = new Map(), byHs = new Map();
+    (db.nhankhau || []).forEach(r => {
+      const id = String(r.DINH_DANH || "").trim(); if (id) byId.set(id, r);
+      const hs = hsctOf(r); if (hs && isThuongTru(r)) { if (!byHs.has(hs)) byHs.set(hs, []); byHs.get(hs).push(r); }
+    });
+    _relIdx = { v: _searchCacheVersion, byId, byHs, cols: relCols(), mk: mqhKey("nhankhau"), cache: new Map() };
+    return _relIdx;
+  }
+  // tìm người B là cha / mẹ / vợ chồng của A → { b, how: "id"|"ten"|"mqh" }
+  function relFind(a, R, idx) {
+    const c = idx.cols[R.role];
+    const idVal = c.id ? String(a[c.id] || "").trim() : "";
+    if (idVal) { const b = idx.byId.get(idVal); if (b && b !== a) return { b, how: "id" }; return null; }
+    const mem = (idx.byHs.get(hsctOf(a)) || []).filter(x => x !== a);
+    if (!mem.length) return null;
+    const ya = birthYear(a);
+    const ageOk = b => !R.parent || !ya || !birthYear(b) || ya - birthYear(b) >= 15;
+    const gOk = b => R.g ? genderOf(b) === R.g : (!genderOf(a) || !genderOf(b) || genderOf(a) !== genderOf(b));
+    const nm = c.name ? nameFold(a[c.name]) : "";
+    if (nm) {
+      const hit = mem.filter(b => nameFold(b.HO_TEN) === nm && gOk(b) && ageOk(b));
+      return hit.length === 1 ? { b: hit[0], how: "ten" } : null;
+    }
+    if (!idx.mk) return null;
+    const mq = foldVN(a[idx.mk] || "").trim();
+    const head = mem.find(b => isHouseHead(b, idx.mk));
+    const isSpouseOfHead = b => /^(vo|chong)\b/.test(foldVN(b[idx.mk] || "").trim());
+    let cands = [];
+    if (R.parent && /^con\b/.test(mq) && !/^con (dau|re)\b/.test(mq)) cands = [head, ...mem.filter(isSpouseOfHead)].filter(Boolean);
+    else if (!R.parent && /^(vo|chong)\b/.test(mq)) cands = [head].filter(Boolean);
+    else if (!R.parent && isHouseHead(a, idx.mk)) cands = mem.filter(isSpouseOfHead);
+    cands = cands.filter(b => gOk(b) && ageOk(b));
+    return cands.length === 1 ? { b: cands[0], how: "mqh" } : null;
+  }
+  // danh sách gợi ý / cảnh báo cho 1 nhân khẩu
+  function relSuggest(a) {
+    if (!a || a.LOAI_CU_TRU === "Tạm trú") return [];
+    const idx = relIndex();
+    const ck = a.id + ":" + (a.updatedAt || 0);
+    if (idx.cache.has(ck)) return idx.cache.get(ck);
+    const out = [];
+    const skip = a.REL_SKIP || {};
+    REL_ROLES.forEach(R => {
+      const c = idx.cols[R.role];
+      if (!c.name && !c.id) return;
+      const f = relFind(a, R, idx); if (!f) return;
+      const b = f.b, why = f.how === "id" ? `theo CCCD ${R.label}` : f.how === "ten" ? "cùng hộ, trùng tên" : "theo quan hệ với chủ hộ";
+      const push = o => { o.key = R.role + ":" + o.field + ":" + o.value; if (!skip[o.key]) out.push(Object.assign(o, { role: R.role, bId: b.id, why })); };
+      if (c.name && !String(a[c.name] || "").trim() && b.HO_TEN) push({ kind: "fill", field: c.name, value: b.HO_TEN, text: `Thiếu họ tên ${R.label} → điền “${b.HO_TEN}”` });
+      if (c.id && !String(a[c.id] || "").trim() && String(b.DINH_DANH || "").trim()) push({ kind: "fill", field: c.id, value: String(b.DINH_DANH).trim(), text: `Thiếu CCCD ${R.label} → điền ${b.DINH_DANH} (${b.HO_TEN || ""})` });
+      if (f.how === "id") {
+        if (c.name && String(a[c.name] || "").trim() && nameFold(a[c.name]) !== nameFold(b.HO_TEN)) push({ kind: "conflict", field: c.name, value: "ten", text: `Tên ${R.label} ghi “${a[c.name]}” nhưng CCCD ${R.label} là của “${b.HO_TEN}”` });
+        if (R.g && genderOf(b) && genderOf(b) !== R.g) push({ kind: "conflict", field: c.id, value: "gt", text: `CCCD ${R.label} là của ${b.HO_TEN} – giới tính ${genderOf(b)}` });
+        if (R.parent && birthYear(a) && birthYear(b) && birthYear(b) >= birthYear(a) - 12) push({ kind: "conflict", field: c.id, value: "tuoi", text: `${R.label[0].toUpperCase() + R.label.slice(1)} (${b.HO_TEN}, sinh ${birthYear(b)}) không lớn hơn con đủ tuổi (con sinh ${birthYear(a)})` });
+      }
+    });
+    idx.cache.set(ck, out);
+    return out;
+  }
+  function relApply(aId, key) {
+    const a = db.nhankhau.find(r => r.id === aId); if (!a) return;
+    const s = relSuggest(a).find(x => x.key === key); if (!s || s.kind !== "fill") return;
+    pushUndoSnapshot(`Điền ${s.role === "cha" ? "cha" : s.role === "me" ? "mẹ" : "vợ/chồng"} cho ${a.HO_TEN}`);
+    a[s.field] = s.value; a.updatedAt = Date.now();
+    persist(); renderRelModal(); updateList();
+  }
+  function relSkip(aId, key) {
+    const a = db.nhankhau.find(r => r.id === aId); if (!a) return;
+    a.REL_SKIP = Object.assign({}, a.REL_SKIP || {}, { [key]: 1 }); a.updatedAt = Date.now();
+    persist(); renderRelModal(); updateList();
+  }
+  function relApplyAll() {
+    const rows = relRows();
+    const fills = []; rows.forEach(a => relSuggest(a).filter(s => s.kind === "fill").forEach(s => fills.push([a, s])));
+    if (!fills.length) return toast("Không có gợi ý điền nào");
+    if (!confirm(`Điền ${fills.length} ô theo gợi ý cho ${new Set(fills.map(x => x[0].id)).size} người?\n(Có thể bấm ↩ Hoàn tác)`)) return;
+    pushUndoSnapshot(`Điền ${fills.length} ô quan hệ gia đình`);
+    const now = Date.now();
+    fills.forEach(([a, s]) => { if (!String(a[s.field] || "").trim()) { a[s.field] = s.value; a.updatedAt = now; } });
+    persist(); renderRelModal(); updateList();
+    toast(`Đã điền ${fills.length} ô`);
+  }
+  let relScope = null;   // null = danh sách đang lọc; [ids] = nhóm cụ thể
+  function relRows() {
+    const base = relScope ? (db.nhankhau || []).filter(r => relScope.includes(r.id)) : getFilteredRows("nhankhau");
+    return base.filter(r => relSuggest(r).length);
+  }
+  function openRelModal(ids) {
+    relScope = ids || null;
+    renderRelModal();
+    document.getElementById("relModal").classList.add("open");
+  }
+  function closeRelModal() { document.getElementById("relModal").classList.remove("open"); }
+  function renderRelModal() {
+    const body = document.getElementById("relBody"); if (!body) return;
+    const rows = relRows();
+    const nFill = rows.reduce((t, a) => t + relSuggest(a).filter(s => s.kind === "fill").length, 0);
+    const cols = relIndex().cols;
+    const missingCols = REL_ROLES.filter(R => !cols[R.role].name && !cols[R.role].id).map(R => R.label);
+    body.innerHTML = `
+      ${missingCols.length ? `<div class="note" style="margin-bottom:8px">Chưa có cột cho: ${missingCols.join(", ")} (thêm trong Tiện ích → Quản lý cột nếu cần).</div>` : ""}
+      ${nFill ? `<div class="row" style="margin-bottom:10px"><button class="btn pri sm" onclick="relApplyAll()">✓ Xác nhận tất cả ${nFill} gợi ý điền</button><span class="note">Các mâu thuẫn ⚠️ cần anh xem và sửa tay</span></div>` : ""}
+      ${rows.length ? rows.slice(0, 200).map(a => `<div class="rel-p">
+        <div class="rel-h"><a href="javascript:void(0)" onclick="closeRelModal(); hhOpenPerson(${a.id})"><b>${esc(a.HO_TEN || "")}</b></a> <span class="note">${esc(formatDateDDMMYYYY(a.NGAY_SINH || "") || "")}${hsctOf(a) ? " · HSCT " + esc(hsctOf(a)) : ""}</span></div>
+        ${relSuggest(a).map(s => `<div class="rel-s ${s.kind}">
+          <div>${s.kind === "conflict" ? "⚠️" : "🔗"} ${esc(s.text)} <span class="note">· ${esc(s.why)}</span></div>
+          <div class="rel-b">${s.kind === "fill" ? `<button class="btn sm pri" onclick="relApply(${a.id}, '${esc(s.key)}')">✓ Xác nhận</button>` : `<button class="btn sm" onclick="closeRelModal(); openEditModal(${a.id}, 'nhankhau')">✎ Sửa</button>`}<button class="btn sm" onclick="relSkip(${a.id}, '${esc(s.key)}')">✕ Bỏ qua</button></div>
+        </div>`).join("")}
+      </div>`).join("") + (rows.length > 200 ? `<div class="note">… còn ${rows.length - 200} người, xác nhận bớt rồi mở lại.</div>` : "") : `<div class="note">✓ Không còn gợi ý nào.</div>`}`;
+    document.getElementById("relTitle").textContent = `🔗 Quan hệ gia đình · ${rows.length} người`;
   }
 
   // ----- v4.9: hộ theo Số HSCT -----
@@ -2804,6 +3255,7 @@
       <div class="hh-stat"><span class="hh-big">Có ở <b>${cnt.co_o || 0}/${mem.length}</b></span>
         <div class="chips-row" style="margin-top:8px">${chip("", "Tất cả", mem.length)}${RES_ALL.filter(k => cnt[k]).map(k => chip(k, RES[k].label, cnt[k])).join("")}</div></div>
       <div class="hh-list">${shown.map(row).join("") || `<div class="note">Không có ai.</div>`}</div>
+      ${(() => { const n = mem.filter(r => relSuggest(r).length).length; return n ? `<div class="row" style="margin-top:10px"><button class="btn sm" onclick="closeHousehold(); openRelModal([${mem.map(r => r.id).join(",")}])">🔗 ${n} người có gợi ý quan hệ gia đình – xem & xác nhận</button></div>` : ""; })()}
       ${tam.length ? `<h4 style="margin:16px 0 6px">Tạm trú tại hộ (${tam.length})</h4><div class="hh-list">${tam.map(row).join("")}</div>` : ""}`;
   }
   function hhOpenPerson(id) {
@@ -3014,34 +3466,6 @@
     if (hint) { hint.textContent = code === "chua_ro" ? "⚠️ " + CHUA_RO_NOTE : (tt ? "Đang chọn tay" : "Tự xác định: so sánh Nơi ở hiện tại với HKTT"); hint.style.color = code === "chua_ro" ? "var(--t-doing)" : ""; }
   }
 
-  function renderTienAnRows() {
-    const wrap = document.getElementById("tienAnListContainer");
-    if (!wrap) return;
-    if (!draftTienAn.length) {
-      wrap.innerHTML = `<div style="font-size:12px; color:#8a8378; padding:4px 0;">Chưa có tiền án/tiền sự. Bấm "+ Thêm tiền án" để nhập.</div>`;
-      return;
-    }
-    wrap.innerHTML = draftTienAn.map((item, idx) => `
-      <div class="tien-an-item">
-        <input type="text" placeholder="Bản án" value="${item.ban_an || ""}" oninput="draftTienAn[${idx}].ban_an = this.value" />
-        <input type="text" placeholder="Tội danh" value="${item.toi_danh || ""}" oninput="draftTienAn[${idx}].toi_danh = this.value" />
-        <input type="date" title="Ngày chấp hành" value="${item.ngay_chap_hanh || ""}" oninput="draftTienAn[${idx}].ngay_chap_hanh = this.value" />
-        <input type="date" title="Ngày chấp hành xong" value="${item.ngay_chap_hanh_xong || ""}" oninput="draftTienAn[${idx}].ngay_chap_hanh_xong = this.value" />
-        <button type="button" class="btn btn-danger btn-sm" onclick="removeTienAnRow(${idx})">Xóa</button>
-      </div>
-    `).join("");
-  }
-
-  function addTienAnRow() {
-    draftTienAn.push({ ban_an: "", toi_danh: "", ngay_chap_hanh: "", ngay_chap_hanh_xong: "" });
-    renderTienAnRows();
-  }
-
-  function removeTienAnRow(idx) {
-    draftTienAn.splice(idx, 1);
-    renderTienAnRows();
-  }
-
   function handleLicenseFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -3087,7 +3511,7 @@
         const cleanedId = normalizeId12Input(record[c.key]);
         record[c.key] = cleanedId;
         record.DD_OK = Object.assign({}, record.DD_OK || {});
-        if (isValidId12(cleanedId)) delete record.DD_OK[c.key];
+        if (isValidId12(cleanedId) || isCmnd9(cleanedId)) delete record.DD_OK[c.key];
         else {
           const tick = document.querySelector(`#modalFormBody [data-okfor="${c.key}"]`);
           if (tick && tick.checked) record.DD_OK[c.key] = cleanedId;
@@ -3097,7 +3521,7 @@
           }
         }
         if (!Object.keys(record.DD_OK).length) delete record.DD_OK;
-        const dup = findById(cleanedId, tKey, editingId).find(h => h.t === tKey);
+        const dup = c.key === nkIdKey(tKey) ? findById(cleanedId, tKey, editingId).find(h => h.t === tKey) : null;
         if (dup && !confirm(`Định danh ${cleanedId} đã có trong mục này (${personName(dup.t, dup.r)}).\nVẫn lưu?`)) return;
       }
       if (c.type === "phone" && record[c.key]) {
@@ -3112,7 +3536,7 @@
     }
 
     if (tKey === "doituong") {
-      record.TIEN_AN_TIEN_SU = draftTienAn.filter(t => t.ban_an || t.toi_danh || t.ngay_chap_hanh || t.ngay_chap_hanh_xong);
+      record.TIEN_AN_TIEN_SU = taFinalize();
       record.TAI_LIEU_LUU_TRU = draftSubjectDocs;
     }
     if (tKey === "cosokd") {
@@ -5051,10 +5475,11 @@ ${qrMatrix.toString()}
       ${(() => {
         const idMapped = Object.entries(a.map).filter(([ci, k]) => (cols.find(c => c.key === k) || {}).type === "id12");
         if (!idMapped.length) return "";
-        let fixed = 0, bad = 0;
+        let fixed = 0, bad = 0, cm = 0;
         for (let i = a.headerEnd + 1; i < a.sh.rows.length; i++) idMapped.forEach(([ci]) => { const d = String(((a.sh.rows[i] || [])[ci]) ?? "").replace(/\D/g, ""); if (d.length === 11) fixed++; });
-        recs.forEach(r => idMapped.forEach(([, k]) => { const v = String(r[k] || "").trim(); if (v && !isValidId12(v)) bad++; }));
+        recs.forEach(r => idMapped.forEach(([, k]) => { const v = String(r[k] || "").trim(); if (!v) return; if (tableKey === "nhankhau" && k === nkIdKey(tableKey) && isCmnd9(v)) cm++; else if (!isValidId12(v) && !isCmnd9(v)) bad++; }));
         return (fixed ? `<div class="note" style="color:var(--pri)">✓ Đã thêm số 0 ở đầu cho <b>${fixed}</b> số định danh bị Excel làm mất số 0</div>` : "") +
+               (cm ? `<div class="warnbox">⚠️ <b>${cm}</b> người đang dùng <b>CMND 9 số</b> — CMND hết giá trị từ 01/01/2025. Vẫn nhập và gắn nhãn “CMND 9 số” để rà soát.</div>` : "") +
                (bad ? `<div class="warnbox">⚠️ <b>${bad}</b> số định danh không bắt đầu bằng 0 hoặc chưa đủ 12 số — vẫn được nhập và đánh dấu “Kiểm tra định danh” để rà lại.</div>` : "");
       })()}
       ${hasTitle ? "" : `<div class="warnbox">⚠️ Chưa xác định được cột <b>${esc(shortLabel(titleCol ? titleCol.label : "Họ tên"))}</b>. Hãy chọn cột tương ứng ở bảng bên dưới (hoặc đổi “Dòng tiêu đề”).</div>`}
