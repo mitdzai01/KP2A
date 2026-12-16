@@ -307,6 +307,25 @@
     .cm-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13px; }
     .cm-opts label { display: inline-flex; gap: 6px; align-items: center; }
     .idok { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 6px; color: var(--text); }
+    .att-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+    .att { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .att-n { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .att-n small { color: var(--muted); }
+    .att-b { display: inline-flex; gap: 4px; }
+    .att-b .ib { width: 34px; height: 34px; font-size: 15px; }
+    .hh-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hh-stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+    .hh-big { font-size: 17px; }
+    .hh-big b { font-size: 22px; color: var(--pri); }
+    .hh-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .hh-m { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .hh-mn { min-width: 0; }
+    #hhModal .modal { max-width: 640px; width: 100%; }
+    #hhBody { overflow-x: hidden; }
+    #hhBody > .note { overflow-wrap: anywhere; }
+    #hhBody .chips-row { flex-wrap: wrap; overflow: visible; }
+    .hh-mn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .hh-m .tag { flex: 0 0 auto; max-width: 42%; white-space: normal; text-align: center; }
     .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
     .hh b { color: var(--text); }
     details.empties { grid-column: 1 / -1; }
@@ -520,6 +539,12 @@
   </div>
 
   <!-- ===================== HỘP THOẠI: BIỂU MẪU ===================== -->
+  <div class="modal-backdrop" id="hhModal" onclick="if (event.target === this) closeHousehold()">
+    <div class="modal">
+      <div class="modal-header"><span id="hhTitle">Cả hộ</span><button class="ib" onclick="closeHousehold()" aria-label="Đóng">✕</button></div>
+      <div class="modal-body" id="hhBody"></div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="templateModal">
     <div class="modal">
       <div class="modal-header">
@@ -1712,7 +1737,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v4.8.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v4.9 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1844,6 +1869,7 @@
       { key: "res:di_tinh", label: "Đi tỉnh", n: c(r => getResidenceCode(r) === "di_tinh"), color: "#d27d72" },
       { key: "res:xuat_canh", label: "Xuất cảnh", n: c(r => getResidenceCode(r) === "xuat_canh"), color: "#b5483c", hide0: true },
       { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
+      { key: "nohsct", label: "⚠️ Thiếu số HSCT", n: c(missingHsct), color: "#e0b35a", hide0: true },
       { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
       { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
@@ -1869,6 +1895,7 @@
     if (!q) return true;
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
     if (q === "natflag") return natFlag(r);
+    if (q === "nohsct") return missingHsct(r);
     if (q === "idflag") return idFlag(tableKey, r);
     switch (q) {
       case "tt": return r.LOAI_CU_TRU === "Thường trú";
@@ -1993,6 +2020,7 @@
 
   function rowTags(tableKey, r) {
     const t = [];
+    if (tableKey === "nhankhau" && missingHsct(r)) t.push(`<span class="tag tg-warn">⚠️ Thiếu số HSCT</span>`);
     const badId = idIssues(tableKey, r);
     if (badId.length) t.push(`<span class="tag tg-red" title="${esc(badId.map(c => shortLabel(c.label)).join(", "))}: không bắt đầu bằng 0 hoặc chưa đủ 12 số">⚠️ Kiểm tra định danh</span>`);
     if (tableKey === "nhankhau") {
@@ -2067,12 +2095,12 @@
     }
     if (col.type === "subject_docs") {
       const docs = Array.isArray(raw) ? raw : [];
-      return docs.length ? docs.map((d, i) => `<button class="btn sm" onclick="viewSubjectDoc(${r.id}, ${i})">📎 ${esc(d.title || d.file_name)}</button>`).join(" ") : "Chưa có tài liệu";
+      return docs.length ? `<div class="att-list">${docs.map((d, i) => attButtons("doc", r.id, i, d, true)).join("")}</div>` : "Chưa có tài liệu";
     }
     if (col.type === "license_doc") {
       const lic = raw || {};
       const txt = formatLicenseText(lic) || "Chưa cập nhật";
-      return esc(txt) + (lic.file_data ? ` <button class="btn sm" onclick="viewAttachedLicense(${r.id})">Xem file</button>` : "");
+      return esc(txt) + (lic.file_data ? `<div class="att-list">${attButtons("lic", r.id, 0, Object.assign({ title: "Giấy phép" }, lic), true)}</div>` : "");
     }
     const v = getComputedValue(r, col);
     return v === "" || v == null ? "—" : esc(v);
@@ -2103,7 +2131,10 @@
       const cell = c => `<div class="f"><div class="k">${esc(shortLabel(c.label))}</div><div class="v">${fieldHtml(tableKey, r, c)}</div></div>`;
       const cols = (schema[tableKey] || []).filter(c => c.key !== sp.title && !isHiddenForRow(tableKey, c, r));
       const full = cols.filter(c => !isEmpty(c)), empty = cols.filter(isEmpty);
-      detail = `<div class="detail">${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
+      const hhBar = tableKey === "nhankhau" && isThuongTru(r) ? (hsctOf(r)
+        ? `<div class="hh-bar"><button class="btn sm pri" onclick="openHousehold(${r.id})">🏠 Xem cả hộ (${householdMembers(hsctOf(r)).length} người)</button></div>`
+        : `<div class="hh-bar"><button class="btn sm" disabled>🏠 Xem cả hộ</button> <span class="note" style="color:var(--red)">Cần nhập Số HSCT</span></div>`) : "";
+      detail = `<div class="detail">${hhBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
     }
     return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
       <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
@@ -2340,6 +2371,82 @@
       win.document.write(`<div style="font-family:Segoe UI,Arial,sans-serif;padding:24px;"><h3>Tài liệu: ${esc(fileName || "Tệp tin")}</h3><p>Loại tệp này không xem trực tiếp được. Hãy tải xuống.</p><a href="${dataUrl}" download="${esc(fileName || "tai_lieu")}">⬇ Tải xuống</a></div>`);
     }
   }
+  // ----- v4.9: xem / chia sẻ / tải file đính kèm -----
+  const ATT_WARN_MB = 3;
+  function getAtt(kind, rowId, idx) {
+    if (kind === "doc") { const r = db.doituong.find(x => x.id === rowId); return r && Array.isArray(r.TAI_LIEU_LUU_TRU) ? r.TAI_LIEU_LUU_TRU[idx] : null; }
+    if (kind === "ddoc") return draftSubjectDocs[idx];
+    if (kind === "lic") { const r = db.cosokd.find(x => x.id === rowId); return r ? r.GIAY_PHEP_KD : null; }
+    if (kind === "dlic") return draftLicense;
+    return null;
+  }
+  function attFileName(a) {
+    let n = String(a.file_name || a.title || "tai-lieu").trim();
+    if (!/\.[a-z0-9]{2,5}$/i.test(n)) n += (a.file_type === "application/pdf" ? ".pdf" : a.file_type && a.file_type.startsWith("image/") ? "." + a.file_type.split("/")[1] : "");
+    return n;
+  }
+  function attBlob(a) {
+    const m = String(a.file_data || "").match(/^data:([^;,]*)(;base64)?,(.*)$/s);
+    if (!m) return null;
+    const type = a.file_type || m[1] || "application/octet-stream";
+    if (!m[2]) return new Blob([decodeURIComponent(m[3])], { type });
+    const bin = atob(m[3]); const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type });
+  }
+  const attSizeMB = a => (String(a && a.file_data || "").length * 0.75) / 1048576;
+  const fmtMB = mb => mb >= 1 ? mb.toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(mb * 1024)) + " KB";
+  function attView(kind, rowId, idx) {
+    const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return toast("Không tìm thấy dữ liệu tệp");
+    const b = attBlob(a); if (!b) return toast("Tệp bị lỗi, không mở được");
+    const url = URL.createObjectURL(b);
+    const w = window.open(url, "_blank");
+    if (!w) { const l = document.createElement("a"); l.href = url; l.target = "_blank"; l.rel = "noopener"; document.body.appendChild(l); l.click(); l.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  }
+  let attOutOk = false;
+  function attConfirmOut() {
+    if (attOutOk) return true;
+    if (!confirm("Tệp chia sẻ hoặc tải về sẽ là bản thường, KHÔNG còn được mã hóa.\nNgười nhận và ứng dụng nhận (Zalo, email…) đều giữ được bản này.\n\nTiếp tục?")) return false;
+    attOutOk = true; return true;
+  }
+  function attDownload(kind, rowId, idx) {
+    const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return;
+    if (!attConfirmOut()) return;
+    const b = attBlob(a); if (!b) return toast("Tệp bị lỗi");
+    const url = URL.createObjectURL(b);
+    const l = document.createElement("a"); l.href = url; l.download = attFileName(a); document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  async function attShare(kind, rowId, idx) {
+    const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return;
+    const b = attBlob(a); if (!b) return toast("Tệp bị lỗi");
+    let f = null;
+    try { f = new File([b], attFileName(a), { type: b.type }); } catch (e) {}
+    if (!f || !navigator.canShare || !navigator.canShare({ files: [f] })) {
+      toast("Thiết bị này không hỗ trợ chia sẻ trực tiếp — chuyển sang tải về");
+      return attDownload(kind, rowId, idx);
+    }
+    if (!attConfirmOut()) return;
+    try { await navigator.share({ files: [f], title: a.title || attFileName(a) }); }
+    catch (e) { if (e && e.name !== "AbortError") toast("Không chia sẻ được: " + (e.message || e)); }
+  }
+  function attButtons(kind, rowId, idx, a, withName) {
+    const args = `'${kind}', ${rowId === null ? "null" : rowId}, ${idx}`;
+    return `<span class="att">${withName ? `<span class="att-n" title="${esc(attFileName(a))}">📎 ${esc(a.title || a.file_name || "Tệp")} <small>${fmtMB(attSizeMB(a))}</small></span>` : ""}<span class="att-b"><button type="button" class="ib" title="Xem" onclick="attView(${args})">👁</button><button type="button" class="ib" title="Chia sẻ (Zalo, email…)" onclick="attShare(${args})">📤</button><button type="button" class="ib" title="Tải về" onclick="attDownload(${args})">⬇</button></span></span>`;
+  }
+  function attTotalMB() {
+    let mb = 0;
+    (db.doituong || []).forEach(r => (r.TAI_LIEU_LUU_TRU || []).forEach(d => { mb += attSizeMB(d); }));
+    (db.cosokd || []).forEach(r => { mb += attSizeMB(r.GIAY_PHEP_KD); });
+    return mb;
+  }
+  function attSizeOk(file) {
+    const mb = file.size / 1048576;
+    if (mb <= ATT_WARN_MB) return true;
+    return confirm(`Tệp “${file.name}” nặng ${fmtMB(mb)} (trên ${ATT_WARN_MB} MB).\nTệp lớn làm việc lưu và đồng bộ chậm hơn, điện thoại có thể giật.\nMẹo: khi scan chọn đen trắng / chất lượng vừa.\n\nVẫn đính kèm?`);
+  }
+
   function viewSubjectDoc(rowId, docIdx) {
     const row = db.doituong.find(r => r.id === rowId);
     const doc = row && Array.isArray(row.TAI_LIEU_LUU_TRU) ? row.TAI_LIEU_LUU_TRU[docIdx] : null;
@@ -2508,7 +2615,7 @@
       if (c.type === "select") {
         const opts = c.options || [];
         const cur = row[c.key] !== undefined && row[c.key] !== "" ? row[c.key] : opts[0];
-        const extra = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview(); applyTamHide()"` : "";
+        const extra = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview(); applyTamHide(); updateHsctHint()"` : "";
         return `<div class="form-field"><label>${lab}</label><select data-key="${c.key}" ${extra}>${opts.map(o => `<option value="${esc(o)}" ${cur === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
       }
       if (c.type === "dob_ddmmyyyy") {
@@ -2555,9 +2662,20 @@
     updateResidencyPreview();
     applyTamHide();
     updateNatHint();
+    updateHsctHint();
     document.querySelectorAll('#modalFormBody input[data-key][oninput*="normalizeId12Input"]').forEach(el => { if (el.value) { el._nkDone = el.value; onIdInput(el, true); } });
   }
 
+  function updateHsctHint() {
+    const el = fv("SO_HSCT"); if (!el || activeModalTableKey !== "nhankhau") return;
+    let h = el.parentElement.querySelector(".hsct-hint");
+    if (!h) { h = document.createElement("span"); h.className = "form-hint hsct-hint"; el.parentElement.appendChild(h); el.addEventListener("input", updateHsctHint); }
+    const tt = (fv("LOAI_CU_TRU") || {}).value === "Thường trú";
+    const v = String(el.value || "").trim().toUpperCase();
+    if (tt && !v) { h.textContent = "⚠️ Người thường trú cần có Số HSCT để xem được cả hộ"; h.style.color = "var(--red)"; return; }
+    if (tt && v) { const n = householdMembers(v).filter(r => r.id !== editingId).length; h.textContent = n ? `🏠 Cùng hộ với ${n} người khác` : "Hộ mới (chưa có ai cùng Số HSCT)"; h.style.color = "var(--muted)"; return; }
+    h.textContent = "";
+  }
   function applyTamHide() {
     const isTam = (fv("LOAI_CU_TRU") || {}).value === "Tạm trú";
     document.querySelectorAll('#modalFormBody [data-hidetam="1"]').forEach(el => { el.style.display = isTam ? "none" : ""; });
@@ -2642,6 +2760,59 @@
       hint.innerHTML = `✓ Đã có ở mục ${esc(TABLE_NAME[hits[0].t])}: <b>${esc(personName(hits[0].t, hits[0].r))}</b> <button type="button" class="btn sm" onclick="prefillFrom('${hits[0].t}', ${hits[0].r.id})">Điền lại thông tin</button>`;
       hint.style.color = "var(--pri)";
     } else { hint.textContent = "✓ Đủ 12 số"; hint.style.color = "var(--pri)"; }
+  }
+
+  // ----- v4.9: hộ theo Số HSCT -----
+  const hsctOf = r => String(r.SO_HSCT || "").trim().toUpperCase();
+  const isThuongTru = r => r.LOAI_CU_TRU === "Thường trú";
+  const missingHsct = r => isThuongTru(r) && hasCol("nhankhau", "SO_HSCT") && !hsctOf(r);
+  let hhState = { hsct: "", res: "" };
+  function householdMembers(hsct) { return (db.nhankhau || []).filter(r => isThuongTru(r) && hsctOf(r) === hsct); }
+  function openHousehold(id, resFilter) {
+    const me = (db.nhankhau || []).find(r => r.id === id); if (!me) return;
+    const hs = hsctOf(me);
+    if (!hs) return toast("Người này chưa có Số HSCT — cần nhập Số HSCT để xem cả hộ");
+    hhState = { hsct: hs, res: resFilter || "", from: id };
+    renderHousehold();
+    document.getElementById("hhModal").classList.add("open");
+  }
+  function closeHousehold() { document.getElementById("hhModal").classList.remove("open"); }
+  function renderHousehold() {
+    const hs = hhState.hsct;
+    const mk = mqhKey("nhankhau");
+    const ageOf = r => { const a = calculateAge(r.NGAY_SINH); return a === "" ? -1 : a; };
+    const mem = householdMembers(hs).sort((a, b) => (isHouseHead(b, mk) - isHouseHead(a, mk)) || (ageOf(b) - ageOf(a)));
+    const head = mem.find(r => isHouseHead(r, mk)) || mem[0] || {};
+    const cnt = {}; mem.forEach(r => { const c = getResidenceCode(r); cnt[c] = (cnt[c] || 0) + 1; });
+    const coreKeys = new Set(mem.map(r => splitAddress(r.HKTT).coreKey).filter(Boolean));
+    const tam = (db.nhankhau || []).filter(r => r.LOAI_CU_TRU === "Tạm trú" && coreKeys.has(splitAddress(r.NOI_O_HIEN_TAI).coreKey));
+    const chip = (code, label, n, cls) => `<button class="chipf ${hhState.res === code ? "on" : ""}" onclick="hhState.res = hhState.res === '${code}' ? '' : '${code}'; renderHousehold()">${label} <b>${n}</b></button>`;
+    const shown = hhState.res ? mem.filter(r => getResidenceCode(r) === hhState.res) : mem;
+    const row = r => {
+      const rc = getResidenceCode(r);
+      const mq = mk ? String(r[mk] || "").trim() : "";
+      const a = calculateAge(r.NGAY_SINH);
+      return `<div class="hh-m">
+        <div class="hh-mn"><a href="javascript:void(0)" onclick="hhOpenPerson(${r.id})"><b>${esc(r.HO_TEN || "")}</b></a>${mq ? ` <span class="note">· ${esc(mq)}</span>` : ""}
+          <div class="note">${esc(formatDateDDMMYYYY(r.NGAY_SINH || "") || "")}${a !== "" ? ` (${a}t)` : ""}${r.DINH_DANH ? ` · ĐD ${esc(r.DINH_DANH)}` : ""}</div>
+          ${rc !== "co_o" ? `<div class="note">Nơi ở: ${esc(r.NOI_O_HIEN_TAI || "—")}</div>` : ""}</div>
+        <span class="tag ${RES[rc].cls}">${RES[rc].label}</span></div>`;
+    };
+    document.getElementById("hhTitle").innerHTML = `🏠 Hộ ${esc(head.CHU_HO || head.HO_TEN || "")}`;
+    document.getElementById("hhBody").innerHTML = `
+      <div class="note" style="margin-bottom:8px">Số HSCT <b>${esc(hs)}</b>${head.HKTT ? ` · ${esc(head.HKTT)}` : ""}${head.KP ? ` · ${esc(kpNorm(head.KP))}` : ""}</div>
+      <div class="hh-stat"><span class="hh-big">Có ở <b>${cnt.co_o || 0}/${mem.length}</b></span>
+        <div class="chips-row" style="margin-top:8px">${chip("", "Tất cả", mem.length)}${RES_ALL.filter(k => cnt[k]).map(k => chip(k, RES[k].label, cnt[k])).join("")}</div></div>
+      <div class="hh-list">${shown.map(row).join("") || `<div class="note">Không có ai.</div>`}</div>
+      ${tam.length ? `<h4 style="margin:16px 0 6px">Tạm trú tại hộ (${tam.length})</h4><div class="hh-list">${tam.map(row).join("")}</div>` : ""}`;
+  }
+  function hhOpenPerson(id) {
+    closeHousehold();
+    if (currentTab !== "nhankhau") goSection("nhankhau");
+    const r = db.nhankhau.find(x => x.id === id); if (!r) return;
+    filters.search = String(r.DINH_DANH || r.HO_TEN || ""); filters.quick = ""; filters.kp.clear(); filters.area = "";
+    const si = document.getElementById("lvQ"); if (si) si.value = filters.search;
+    expandedIds.add(id); listPage = 1; updateList();
   }
 
   // ----- v4.8: lấy dữ liệu từ Nhân khẩu theo số định danh -----
@@ -2781,7 +2952,7 @@
   function handleSubjectDocsUpload(event) {
     const files = Array.from(event.target.files || []);
     if (!files.length) return;
-    files.forEach(file => {
+    files.filter(attSizeOk).forEach(file => {
       const reader = new FileReader();
       reader.onload = function(e) {
         draftSubjectDocs.push({
@@ -2810,7 +2981,7 @@
         <input type="text" placeholder="Tên / trích yếu tài liệu" value="${doc.title || ""}" oninput="draftSubjectDocs[${idx}].title = this.value" />
         <span style="color:#8a8378; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${doc.file_name}">📎 ${doc.file_name}</span>
         <div class="action-group">
-          <button type="button" class="btn btn-outline btn-sm" onclick="viewDraftSubjectDoc(${idx})">Xem</button>
+          ${attButtons("ddoc", null, idx, doc, false)}
           <button type="button" class="btn btn-danger btn-sm" onclick="removeSubjectDoc(${idx})">Gỡ</button>
         </div>
       </div>
@@ -2874,6 +3045,7 @@
   function handleLicenseFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
+    if (!attSizeOk(file)) { event.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = function(e) {
       draftLicense.file_name = file.name;
@@ -2888,7 +3060,7 @@
     const el = document.getElementById("licenseFileStatus");
     if (!el) return;
     if (draftLicense.file_name) {
-      el.innerHTML = `File đã đính kèm: <strong>${draftLicense.file_name}</strong> <button type="button" class="btn btn-outline btn-sm" onclick="clearLicenseFile()">Gỡ file</button>`;
+      el.innerHTML = `File đã đính kèm: <strong>${esc(draftLicense.file_name)}</strong> <small>${fmtMB(attSizeMB(draftLicense))}</small> ${attButtons("dlic", null, 0, draftLicense, false)} <button type="button" class="btn btn-outline btn-sm" onclick="clearLicenseFile()">Gỡ file</button>`;
     } else {
       el.textContent = "Chưa có hình ảnh hoặc file PDF giấy phép kinh doanh đính kèm.";
     }
@@ -3693,6 +3865,8 @@
           <label class="btn gold">📥 Nhận dữ liệu về<input type="file" accept=".json,application/json" style="display:none" onchange="importSyncFile(event)" /></label>
         </div>
         <p class="note" style="margin:10px 0 0">${esc(last ? "Lần đồng bộ gần nhất: " + last : "Chưa đồng bộ lần nào trên thiết bị này.")}</p>
+        ${(() => { const mb = attTotalMB(); const n = (db.doituong || []).reduce((t, r) => t + (r.TAI_LIEU_LUU_TRU || []).length, 0) + (db.cosokd || []).filter(r => r.GIAY_PHEP_KD && r.GIAY_PHEP_KD.file_data).length;
+          return `<p class="note" style="margin:6px 0 0">📎 File đính kèm: <b>${n}</b> tệp · tổng <b>${n ? fmtMB(mb) : "0 KB"}</b>${mb > 50 ? ` — <span style="color:var(--red)">khá nặng, file đồng bộ sẽ lớn và gửi chậm</span>` : ""}</p>`; })()}
       </div>
       ${fs ? `<div class="box">
         <h3>📁 Đồng bộ với thư mục trên máy tính</h3>
@@ -4699,7 +4873,7 @@ ${qrMatrix.toString()}
       const t = specFor(tableKey).title;
       if (t && !item[t]) continue;           // dòng không có tên → bỏ (dòng tổng, chữ ký…)
       if (t && /^(tong|cong|nguoi lap|lap bieu|xac nhan|ky ten|truong|ghi chu|ngay \d|danh sach)/.test(foldVN(item[t]))) continue;
-      if (tableKey === "nhankhau" && !item.LOAI_CU_TRU) item.LOAI_CU_TRU = filters.quick === "tam" ? "Tạm trú" : "Thường trú";
+      if (tableKey === "nhankhau" && !item.LOAI_CU_TRU) { item.LOAI_CU_TRU = (impData.opt && impData.opt.cuTru) || "Thường trú"; Object.defineProperty(item, "_cuTruAuto", { value: true }); }
       if (dobCol && item[dobCol.key] && !parseDateParts(item[dobCol.key])) a.dobBad.push(String(item[dobCol.key]));
       out.push(item);
     }
@@ -4796,7 +4970,7 @@ ${qrMatrix.toString()}
   };
   function recomputeImport() {
     const { tableKey, a } = impData;
-    impData.opt = impData.opt || { mode: "both", fill: "empty", byName: true };
+    impData.opt = impData.opt || { mode: "both", fill: "empty", byName: true, cuTru: filters.quick === "tam" || filters.quick === "overdue" ? "Tạm trú" : "Thường trú" };
     const recs = rowsToRecords(a, tableKey);
     impData.recs = recs;
     const list = db[tableKey] || [];
@@ -4899,6 +5073,12 @@ ${qrMatrix.toString()}
           <label class="row" style="gap:6px"><input type="radio" name="impFill" ${op.fill === "empty" ? "checked" : ""} onchange="setImpOpt('fill','empty')"> Chỉ điền vào ô đang trống</label>
           <label class="row" style="gap:6px"><input type="radio" name="impFill" ${op.fill === "overwrite" ? "checked" : ""} onchange="setImpOpt('fill','overwrite')"> Ghi đè theo file</label>
           <label class="row" style="gap:6px"><input type="radio" name="impFill" ${op.fill === "skip" ? "checked" : ""} onchange="setImpOpt('fill','skip')"> Giữ nguyên</label></div>` : ""}
+        ${tableKey === "nhankhau" ? (() => {
+          const noType = recs.filter((r, i) => impData.kind[i] === "new" && r._cuTruAuto).length;
+          return `<div class="row"><b style="min-width:150px">Loại cư trú:</b>
+            <select onchange="setImpOpt('cuTru', this.value)" style="height:36px"><option ${op.cuTru === "Thường trú" ? "selected" : ""}>Thường trú</option><option ${op.cuTru === "Tạm trú" ? "selected" : ""}>Tạm trú</option></select>
+            <span class="note">cho ${noType ? `<b>${noType}</b> dòng` : "các dòng"} không ghi loại cư trú${noType ? "" : " (file đã ghi đủ)"}</span></div>`;
+        })() : ""}
         <label class="row" style="gap:8px"><input type="checkbox" class="chk" ${op.byName ? "checked" : ""} onchange="setImpOpt('byName', this.checked)"> Dòng không có định danh: tìm theo <b>họ tên + ngày sinh</b> để bổ sung</label>
         ${nMaybe ? `<label class="row" style="gap:8px"><input type="checkbox" class="chk" id="impMaybe"> Vẫn nhập ${nMaybe} dòng cùng họ tên + ngày sinh thành hồ sơ mới</label>` : ""}
       </div>
