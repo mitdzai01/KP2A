@@ -372,6 +372,26 @@
     .pc-row { overflow-wrap: anywhere; }
     .pc-row select { height: 36px; margin-top: 4px; max-width: 100%; }
     .pc-d { font-size: 13px; margin-top: 3px; overflow-wrap: anywhere; }
+    #docAddModal .modal, #dossierModal .modal { max-width: 620px; width: 100%; }
+    #docAddModal { z-index: 950; }
+    .da-list { display: flex; flex-direction: column; gap: 8px; }
+    .da-row { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .da-th { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; background: var(--bg); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; font-size: 26px; }
+    .da-th img { width: 100%; height: 100%; object-fit: cover; }
+    .da-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .da-main input { height: 36px; width: 100%; }
+    .da-main .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .da-b { display: flex; gap: 2px; flex: 0 0 auto; }
+    .da-b .ib { width: 32px; height: 32px; }
+    .doc-row2 { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; background: var(--card); }
+    .dr-t { overflow-wrap: anywhere; margin-bottom: 6px; }
+    .dr-pages { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .dr-pg { position: relative; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: var(--bg); display: flex; align-items: center; justify-content: center; }
+    .dr-pg img { width: 100%; height: 100%; object-fit: cover; }
+    .dr-pg small { position: absolute; left: 3px; bottom: 2px; background: rgba(0,0,0,.6); color: #fff; border-radius: 4px; padding: 0 4px; font-size: 10px; }
+    .dr-pg button { position: absolute; top: 1px; right: 1px; width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 10px; cursor: pointer; padding: 0; line-height: 18px; }
+    .doc-row2 .action-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .dv-imgs img { display: block; margin: 0 auto 4px; background: #fff; }
     .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
     .hh b { color: var(--text); }
     details.empties { grid-column: 1 / -1; }
@@ -604,6 +624,20 @@
       <button class="ib" onclick="dvDownload()" title="Tải về">⬇</button>
     </div>
     <div class="dv-body" id="dvBody"></div>
+  </div>
+  <div class="modal-backdrop" id="docAddModal">
+    <div class="modal">
+      <div class="modal-header"><span>📎 Thêm tài liệu</span><button class="ib" onclick="closeDocAdd()" aria-label="Đóng">✕</button></div>
+      <div class="modal-body" id="docAddBody"></div>
+      <div class="modal-footer"><button class="btn" onclick="closeDocAdd()">Hủy</button><button class="btn pri" id="docAddOk" onclick="docAddConfirm()">Thêm</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="dossierModal">
+    <div class="modal">
+      <div class="modal-header"><span>📁 Lưu hồ sơ đối tượng</span><button class="ib" onclick="closeDossier()" aria-label="Đóng">✕</button></div>
+      <div class="modal-body" id="dsBody"></div>
+      <div class="modal-footer"><button class="btn" onclick="closeDossier()">Hủy</button><button class="btn pri" onclick="runDossierSave()">📁 Lưu</button></div>
+    </div>
   </div>
   <div class="modal-backdrop" id="relModal" onclick="if (event.target === this) closeRelModal()">
     <div class="modal">
@@ -1835,7 +1869,7 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v5.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v5.2 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -2269,7 +2303,8 @@
       const hhBar = tableKey === "nhankhau" && isThuongTru(r) ? (hsctOf(r)
         ? `<div class="hh-bar"><button class="btn sm pri" onclick="openHousehold(${r.id})">🏠 Xem cả hộ (${householdMembers(hsctOf(r)).length} người)</button>${relSuggest(r).length ? `<button class="btn sm" onclick="openRelModal([${r.id}])">🔗 ${relSuggest(r).length} gợi ý quan hệ</button>` : ""}</div>`
         : `<div class="hh-bar"><button class="btn sm" disabled>🏠 Xem cả hộ</button> <span class="note" style="color:var(--red)">Cần nhập Số HSCT</span></div>`) : "";
-      detail = `<div class="detail">${hhBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
+      const dsBar = tableKey === "doituong" && isDesktop() ? `<div class="hh-bar"><button class="btn sm pri" onclick="openDossierSave([${r.id}])">📁 Lưu hồ sơ ra thư mục</button><span class="note">${(r.TAI_LIEU_LUU_TRU || []).length} tài liệu${r.AVATAR ? " · có ảnh" : ""}</span></div>` : "";
+      detail = `<div class="detail">${hhBar}${dsBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
     }
     return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
       <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
@@ -2430,6 +2465,7 @@
     }
     bar.innerHTML = `<b>Đã chọn ${n} hồ sơ</b>${extra}
       ${tableKey !== "nhankhau" && nkIdKey(tableKey) ? `<button class="btn" data-bulkact="nk">👥 Bổ sung từ Nhân khẩu</button>` : ""}
+      ${tableKey === "doituong" && isDesktop() ? `<button class="btn" data-bulkact="hoso">📁 Lưu hồ sơ</button>` : ""}
       <button class="btn gold" data-bulkact="xls">📥 Xuất Excel</button>
       <button class="btn" data-bulkact="del">🗑 Xóa</button>
       <button class="btn" data-bulkact="clear">Bỏ chọn</button>`;
@@ -2458,6 +2494,7 @@
       if (a === "del") return deleteSelectedRows(tableKey);
       if (a === "xls") return exportCurrentFilteredExcel();
       if (a === "nk") return openNkSupplement(tableKey);
+      if (a === "hoso") return openDossierSave([...selectedRowIds]);
       return;
     }
     const id = Number(t.dataset.id);
@@ -2553,19 +2590,23 @@
     if (!confirm("Tệp chia sẻ hoặc tải về sẽ là bản thường, KHÔNG còn được mã hóa.\nNgười nhận và ứng dụng nhận (Zalo, email…) đều giữ được bản này.\n\nTiếp tục?")) return false;
     attOutOk = true; return true;
   }
-  function attDownload(kind, rowId, idx) {
+  async function attOut(a) {   // → { blob, name }
+    if (Array.isArray(a.pages) && a.pages.length > 1) return { blob: await docToPdfBlob(a), name: safeName(a.title || "Tai lieu") + ".pdf" };
+    return { blob: attBlob(a), name: attFileName(a) };
+  }
+  async function attDownload(kind, rowId, idx) {
     const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return;
     if (!attConfirmOut()) return;
-    const b = attBlob(a); if (!b) return toast("Tệp bị lỗi");
+    const o = await attOut(a); const b = o.blob; if (!b) return toast("Tệp bị lỗi");
     const url = URL.createObjectURL(b);
-    const l = document.createElement("a"); l.href = url; l.download = attFileName(a); document.body.appendChild(l); l.click(); l.remove();
+    const l = document.createElement("a"); l.href = url; l.download = o.name; document.body.appendChild(l); l.click(); l.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   async function attShare(kind, rowId, idx) {
     const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return;
-    const b = attBlob(a); if (!b) return toast("Tệp bị lỗi");
+    const o = await attOut(a); const b = o.blob; if (!b) return toast("Tệp bị lỗi");
     let f = null;
-    try { f = new File([b], attFileName(a), { type: b.type }); } catch (e) {}
+    try { f = new File([b], o.name, { type: b.type }); } catch (e) {}
     if (!f || !navigator.canShare || !navigator.canShare({ files: [f] })) {
       toast("Thiết bị này không hỗ trợ chia sẻ trực tiếp — chuyển sang tải về");
       return attDownload(kind, rowId, idx);
@@ -2576,11 +2617,11 @@
   }
   function attButtons(kind, rowId, idx, a, withName) {
     const args = `'${kind}', ${rowId === null ? "null" : rowId}, ${idx}`;
-    return `<span class="att">${withName ? `<span class="att-n" title="${esc(attFileName(a))}">📎 ${esc(a.title || a.file_name || "Tệp")} <small>${fmtMB(attSizeMB(a))}</small></span>` : ""}<span class="att-b"><button type="button" class="ib" title="Xem" onclick="openViewer(${args})">👁</button><button type="button" class="ib" title="Chia sẻ (Zalo, email…)" onclick="attShare(${args})">📤</button><button type="button" class="ib" title="Tải về" onclick="attDownload(${args})">⬇</button></span></span>`;
+    return `<span class="att">${withName ? `<span class="att-n" title="${esc(attFileName(a))}">📎 ${esc(a.title || a.file_name || "Tệp")} <small>${Array.isArray(a.pages) && a.pages.length > 1 ? a.pages.length + " trang · " : ""}${fmtMB(docSizeMB(a))}</small></span>` : ""}<span class="att-b"><button type="button" class="ib" title="Xem" onclick="openViewer(${args})">👁</button><button type="button" class="ib" title="Chia sẻ (Zalo, email…)" onclick="attShare(${args})">📤</button><button type="button" class="ib" title="Tải về" onclick="attDownload(${args})">⬇</button></span></span>`;
   }
   function attTotalMB() {
     let mb = 0;
-    (db.doituong || []).forEach(r => (r.TAI_LIEU_LUU_TRU || []).forEach(d => { mb += attSizeMB(d); }));
+    (db.doituong || []).forEach(r => { (r.TAI_LIEU_LUU_TRU || []).forEach(d => { mb += docSizeMB(d); }); if (r.AVATAR) mb += attSizeMB({ file_data: r.AVATAR }); });
     (db.cosokd || []).forEach(r => { mb += attSizeMB(r.GIAY_PHEP_KD); });
     return mb;
   }
@@ -2954,9 +2995,9 @@
     const a = getAtt(kind, rowId, idx); if (!a || !a.file_data) return toast("Không tìm thấy dữ liệu tệp");
     const b = attBlob(a); if (!b) return toast("Tệp bị lỗi, không mở được");
     if (dv && dv.url) URL.revokeObjectURL(dv.url);
-    dv = { kind, rowId, idx, zoom: 1, url: URL.createObjectURL(b), blob: b, type: b.type || "", pdf: null, token: Date.now() };
+    dv = { kind, rowId, idx, zoom: 1, url: URL.createObjectURL(b), blob: b, type: b.type || "", pdf: null, token: Date.now(), pages: Array.isArray(a.pages) && a.pages.length > 1 ? a.pages : null };
     document.getElementById("dvTitle").textContent = a.title || attFileName(a);
-    document.getElementById("dvSize").textContent = fmtMB(attSizeMB(a));
+    document.getElementById("dvSize").textContent = (dv.pages ? dv.pages.length + " trang · " : "") + fmtMB(docSizeMB(a));
     const el = document.getElementById("docViewer");
     el.classList.add("open"); document.body.classList.add("dv-lock");
     history.pushState({ kp2a: "viewer" }, "");
@@ -2974,7 +3015,7 @@
     if (!dv) return;
     dv.zoom = Math.min(4, Math.max(0.5, Math.round((dv.zoom + d) * 100) / 100));
     document.getElementById("dvZoom").textContent = Math.round(dv.zoom * 100) + "%";
-    if (dv.type.startsWith("image/")) { const img = document.querySelector("#dvBody img"); if (img) img.style.width = (dv.zoom * 100) + "%"; }
+    if (dv.pages || dv.type.startsWith("image/")) { document.querySelectorAll("#dvBody img").forEach(img => { img.style.width = (dv.zoom * 100) + "%"; }); }
     else if (dv.pdf) renderPdfPages();
   }
   function dvFallback(msg) {
@@ -2985,6 +3026,7 @@
     const body = document.getElementById("dvBody");
     document.getElementById("dvZoom").textContent = "100%";
     const t = dv.type;
+    if (dv.pages) { body.innerHTML = `<div class="dv-imgs">${dv.pages.map((p, i) => `<img src="${p.file_data}" alt="" style="width:100%" /><div class="note" style="text-align:center;color:#bbb">Trang ${i + 1}/${dv.pages.length}</div>`).join("")}</div>`; return; }
     if (t.startsWith("image/")) { body.innerHTML = `<img src="${dv.url}" alt="" style="width:100%" />`; return; }
     if (t !== "application/pdf" && !/\.pdf$/i.test(document.getElementById("dvTitle").textContent)) {
       body.innerHTML = dvFallback("Loại tệp này không xem trực tiếp được trong ứng dụng.<br>Bấm Chia sẻ để mở bằng ứng dụng khác (Word, Excel…) hoặc Tải về.");
@@ -3485,6 +3527,335 @@
     return `<div class="av">${esc(initialOf(name))}</div>`;
   }
 
+  // ===== v5.2 – Ý 12: thêm tài liệu (đổi tên, nhiều trang) · tạo PDF · lưu hồ sơ ra thư mục =====
+  const isDesktop = () => !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const isImgType = t => /^image\//.test(String(t || ""));
+  const docPages = d => Array.isArray(d.pages) && d.pages.length ? d.pages : (d.file_data ? [{ file_data: d.file_data, file_type: d.file_type, file_name: d.file_name }] : []);
+  const docIsImages = d => docPages(d).length > 0 && docPages(d).every(p => isImgType(p.file_type));
+  const docSizeMB = d => docPages(d).reduce((t, p) => t + attSizeMB(p), 0);
+  const safeName = s => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 120) || "Tai lieu";
+  const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(f); });
+
+  // ----- bảng thêm tài liệu -----
+  let docAdd = null;   // { items: [{name, type, size, data, title}], merge, mergeTitle }
+  async function handleSubjectDocsUpload(event) {
+    const files = Array.from(event.target.files || []); event.target.value = "";
+    if (!files.length) return;
+    const ok = files.filter(f => isImgType(f.type) || attSizeOk(f));
+    const items = [];
+    for (const f of ok) {
+      let data = await readAsDataURL(f), type = f.type;
+      if (isImgType(type) && !/gif|svg/.test(type)) { try { data = await avaCompress(data, 1800, 0.82); type = "image/jpeg"; } catch (e) {} }
+      items.push({ name: f.name, type, data, title: f.name.replace(/\.[^/.]+$/, "") });
+    }
+    if (!items.length) return;
+    docAdd = { items, merge: false, mergeTitle: "", target: null };
+    openDocAdd();
+  }
+  async function addPagesToDoc(event, idx) {
+    const files = Array.from(event.target.files || []).filter(f => isImgType(f.type)); event.target.value = "";
+    if (!files.length) return toast("Chỉ thêm trang bằng ảnh");
+    const items = [];
+    for (const f of files) { let d = await readAsDataURL(f); try { d = await avaCompress(d, 1800, 0.82); } catch (e) {} items.push({ name: f.name, type: "image/jpeg", data: d, title: "" }); }
+    docAdd = { items, merge: true, mergeTitle: draftSubjectDocs[idx].title || "", target: idx };
+    openDocAdd();
+  }
+  function openDocAdd() { renderDocAdd(); document.getElementById("docAddModal").classList.add("open"); }
+  function closeDocAdd() { document.getElementById("docAddModal").classList.remove("open"); docAdd = null; }
+  function renderDocAdd() {
+    const a = docAdd; if (!a) return;
+    const imgs = a.items.filter(x => isImgType(x.type));
+    const canMerge = a.target === null && imgs.length >= 2;
+    const head = a.target !== null
+      ? `<div class="note" style="margin-bottom:8px">Thêm ${a.items.length} trang vào tài liệu <b>${esc(draftSubjectDocs[a.target].title || "")}</b> (hiện có ${docPages(draftSubjectDocs[a.target]).length} trang). Sắp xếp thứ tự trang mới:</div>`
+      : canMerge ? `<label class="row" style="gap:8px;margin-bottom:8px"><input type="checkbox" class="chk" ${a.merge ? "checked" : ""} onchange="docAdd.merge = this.checked; renderDocAdd()"> <b>Gộp ${imgs.length} ảnh thành 1 tài liệu nhiều trang</b></label>` : "";
+    const merged = a.target !== null || (a.merge && canMerge);
+    const rows = a.items.map((x, i) => {
+      const inMerge = merged && isImgType(x.type);
+      return `<div class="da-row">
+        <div class="da-th">${isImgType(x.type) ? `<img src="${x.data}" alt="" />` : `<span>📄</span>`}</div>
+        <div class="da-main">
+          ${inMerge ? `<b>Trang ${a.items.slice(0, i + 1).filter(y => isImgType(y.type)).length + (a.target !== null ? docPages(draftSubjectDocs[a.target]).length : 0)}</b>` : `<input type="text" value="${esc(x.title)}" placeholder="Tên tài liệu" oninput="docAdd.items[${i}].title = this.value" />`}
+          <div class="note">${esc(x.name)} · ${fmtMB(attSizeMB({ file_data: x.data }))}</div>
+        </div>
+        <div class="da-b"><button type="button" class="ib" onclick="docAddMove(${i},-1)" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="ib" onclick="docAddMove(${i},1)" ${i === a.items.length - 1 ? "disabled" : ""}>↓</button><button type="button" class="ib del" onclick="docAdd.items.splice(${i},1); docAdd.items.length ? renderDocAdd() : closeDocAdd()">✕</button></div>
+      </div>`;
+    }).join("");
+    document.getElementById("docAddBody").innerHTML = head +
+      (merged && a.target === null ? `<div class="form-field" style="margin-bottom:8px"><label>Tên tài liệu</label><input type="text" id="daMergeTitle" value="${esc(a.mergeTitle)}" placeholder="vd Bản án 1" oninput="docAdd.mergeTitle = this.value" /></div>` : "") +
+      `<div class="da-list">${rows}</div>`;
+    const others = a.items.length - imgs.length;
+    document.getElementById("docAddOk").textContent = a.target !== null ? `Thêm ${a.items.length} trang` : merged ? (others ? `Thêm ${1 + others} tài liệu (1 bản ${imgs.length} trang)` : `Thêm 1 tài liệu (${imgs.length} trang)`) : `Thêm ${a.items.length} tài liệu`;
+  }
+  function docAddMove(i, d) { const it = docAdd.items, j = i + d; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; renderDocAdd(); }
+  function docAddConfirm() {
+    const a = docAdd; if (!a) return;
+    ensureDocUids();
+    const mkUid = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const pg = x => ({ file_data: x.data, file_type: x.type, file_name: x.name });
+    if (a.target !== null) {
+      const d = draftSubjectDocs[a.target];
+      d.pages = docPages(d).concat(a.items.map(pg));
+      d.file_data = d.pages[0].file_data; d.file_type = d.pages[0].file_type;
+    } else if (a.merge && a.items.filter(x => isImgType(x.type)).length >= 2) {
+      const title = String(a.mergeTitle || "").trim();
+      if (!title) { toast("Nhập tên tài liệu"); document.getElementById("daMergeTitle").focus(); return; }
+      const imgs = a.items.filter(x => isImgType(x.type)), others = a.items.filter(x => !isImgType(x.type));
+      draftSubjectDocs.push({ uid: mkUid(), title, file_name: title + ".jpg", file_type: "image/jpeg", file_data: imgs[0].data, pages: imgs.map(pg), uploaded_at: getTodayStr() });
+      others.forEach(x => draftSubjectDocs.push({ uid: mkUid(), title: x.title || x.name, file_name: x.name, file_type: x.type, file_data: x.data, uploaded_at: getTodayStr() }));
+    } else {
+      a.items.forEach(x => draftSubjectDocs.push({ uid: mkUid(), title: String(x.title || "").trim() || x.name, file_name: x.name, file_type: x.type, file_data: x.data, uploaded_at: getTodayStr() }));
+    }
+    formDirty = true;
+    closeDocAdd(); renderSubjectDocsList(); renderTienAnRows();
+  }
+  function renameDoc(idx) {
+    const d = draftSubjectDocs[idx]; if (!d) return;
+    const v = prompt("Tên tài liệu:", d.title || ""); if (v === null) return;
+    d.title = v.trim() || d.title; formDirty = true; renderSubjectDocsList(); renderTienAnRows();
+  }
+  function removeDocPage(idx, p) {
+    const d = draftSubjectDocs[idx]; const ps = docPages(d); if (ps.length < 2) return;
+    if (!confirm(`Xóa trang ${p + 1} của “${d.title}”?`)) return;
+    ps.splice(p, 1); d.pages = ps; d.file_data = ps[0].file_data; d.file_type = ps[0].file_type; formDirty = true; renderSubjectDocsList();
+  }
+  function renderSubjectDocsList() {
+    const wrap = document.getElementById("subjectDocsListContainer");
+    if (!wrap) return;
+    if (!draftSubjectDocs.length) {
+      wrap.innerHTML = `<div style="font-size:12px; color:#8a8378; padding:4px 0;">Chưa có tài liệu lưu trữ nào. Bấm "+ Tải tài liệu lên" để đính kèm hồ sơ.</div>`;
+      return;
+    }
+    wrap.innerHTML = draftSubjectDocs.map((doc, idx) => {
+      const ps = docPages(doc), multi = ps.length > 1;
+      return `<div class="doc-row2">
+        <div class="dr-t"><b>📎 ${esc(doc.title || doc.file_name || "Tài liệu")}</b> <span class="note">${multi ? `${ps.length} trang · ` : ""}${fmtMB(docSizeMB(doc))}</span></div>
+        ${multi ? `<div class="dr-pages">${ps.map((p, i) => `<span class="dr-pg">${isImgType(p.file_type) ? `<img src="${p.file_data}" alt="" />` : "📄"}<small>${i + 1}</small><button type="button" title="Xóa trang" onclick="removeDocPage(${idx}, ${i})">✕</button></span>`).join("")}</div>` : ""}
+        <div class="action-group">
+          ${attButtons("ddoc", null, idx, doc, false)}
+          <button type="button" class="btn btn-sm" onclick="renameDoc(${idx})">✎ Đổi tên</button>
+          ${docIsImages(doc) ? `<label class="btn btn-sm" style="cursor:pointer">＋ Thêm trang<input type="file" accept="image/*" multiple style="display:none" onchange="addPagesToDoc(event, ${idx})" /></label>` : ""}
+          ${isImgType(doc.file_type) && activeModalTableKey === "doituong" ? `<button type="button" class="btn btn-sm" title="Đặt làm ảnh đại diện" onclick="docAsAvatar(${idx})">🙂 Ảnh đại diện</button>` : ""}
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeSubjectDoc(${idx})">Gỡ</button>
+        </div></div>`;
+    }).join("");
+  }
+
+  // ----- tạo PDF từ ảnh JPEG (không cần thư viện) -----
+  function dataUrlBytes(u) { const b = atob(String(u).split(",")[1] || ""); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Không đọc được ảnh")); i.src = src; }); }
+  async function toJpegPage(src) {
+    const img = await loadImg(src);
+    let data = src;
+    if (!/^data:image\/jpe?g/i.test(src)) {
+      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0);
+      data = c.toDataURL("image/jpeg", 0.85);
+    }
+    return { bytes: dataUrlBytes(data), w: img.naturalWidth, h: img.naturalHeight };
+  }
+  function buildPdf(pages, full) {   // pages: [{bytes,w,h}] JPEG · full: ảnh phủ kín trang (dùng cho trang tóm tắt)
+    const enc = new TextEncoder(), chunks = [], offs = []; let len = 0;
+    const push = x => { const u = typeof x === "string" ? enc.encode(x) : x; chunks.push(u); len += u.length; };
+    const obj = (n, body) => { offs[n] = len; push(`${n} 0 obj\n`); body.forEach(push); push("\nendobj\n"); };
+    push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    const W = 595.28, H = 841.89, M = full ? 0 : 24;
+    const n = pages.length, kids = [];
+    for (let i = 0; i < n; i++) kids.push(`${3 + i * 3} 0 R`);
+    obj(1, [`<< /Type /Catalog /Pages 2 0 R >>`]);
+    obj(2, [`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${n} >>`]);
+    pages.forEach((p, i) => {
+      const po = 3 + i * 3, io = po + 1, co = po + 2;
+      const fullP = full || p.full;
+      const m = fullP ? 0 : M;
+      const s = Math.min((W - 2 * m) / p.w, (H - 2 * m) / p.h);
+      const dw = p.w * s, dh = p.h * s, x = (W - dw) / 2, y = (H - dh) / 2;
+      const cs = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+      obj(po, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${io} 0 R >> >> /Contents ${co} 0 R >>`]);
+      obj(io, [`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`, p.bytes, `\nendstream`]);
+      obj(co, [`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`]);
+    });
+    const total = 3 + n * 3, xref = len;
+    push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let i = 1; i < total; i++) push(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+    push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(chunks, { type: "application/pdf" });
+  }
+  async function docToPdfBlob(d) { const ps = []; for (const p of docPages(d)) ps.push(await toJpegPage(p.file_data)); return buildPdf(ps); }
+
+  // ----- trang tóm tắt (vẽ chữ tiếng Việt lên khổ A4 rồi đưa vào PDF) -----
+  function summaryLines(r) {
+    const L = [];
+    const prof = getProfile();
+    L.push({ t: "HỒ SƠ ĐỐI TƯỢNG", s: "h1" });
+    L.push({ t: String(r.HO_TEN || "").toUpperCase(), s: "h2" });
+    L.push({ t: `Lập ngày ${formatDateDDMMYYYY(getTodayStr()) || new Date().toLocaleDateString("vi-VN")} · ${prof.name} – ${prof.title}`, s: "note" });
+    L.push({ t: "", s: "gap" });
+    L.push({ t: "I. THÔNG TIN CƠ BẢN", s: "h3" });
+    (schema.doituong || []).forEach(c => {
+      if (["multi_tien_an", "subject_docs", "license_doc", "pccc"].includes(c.type)) return;
+      let v = getComputedValue(r, c);
+      if (c.key === "HO_TEN" || v === undefined || v === null || String(v).trim() === "") return;
+      L.push({ k: shortLabel(c.label), t: String(v) });
+    });
+    const ta = Array.isArray(r.TIEN_AN_TIEN_SU) ? r.TIEN_AN_TIEN_SU.map(x => taNorm(Object.assign({}, x))) : [];
+    L.push({ t: "", s: "gap" });
+    L.push({ t: "II. TIỀN ÁN, TIỀN SỰ", s: "h3" });
+    if (ta.length) ta.forEach((it, i) => L.push({ t: `${i + 1}. ${it.loai}: ${taSentence(it)}` }));
+    else L.push({ t: "Không có" });
+    const docs = Array.isArray(r.TAI_LIEU_LUU_TRU) ? r.TAI_LIEU_LUU_TRU : [];
+    L.push({ t: "", s: "gap" });
+    L.push({ t: "III. TÀI LIỆU KÈM THEO", s: "h3" });
+    if (docs.length) docs.forEach((d, i) => { const n = docPages(d).length; L.push({ t: `${i + 1}. ${d.title || d.file_name || "Tài liệu"}${n > 1 ? ` (${n} trang)` : ""}` }); });
+    else L.push({ t: "Không có" });
+    if (r.AVATAR) L.push({ t: `${docs.length + 1}. Ảnh đại diện` });
+    return L;
+  }
+  async function summaryPdfPages(r) {
+    const SC = 2, W = Math.round(595.28 * SC), H = Math.round(841.89 * SC), M = 56 * SC;
+    const font = `"Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+    const st = { h1: [700, 20], h2: [700, 17], h3: [700, 13.5], note: [400, 10.5], body: [400, 12], key: [600, 12] };
+    const pages = []; let c, g, y;
+    const newPage = () => { c = document.createElement("canvas"); c.width = W; c.height = H; g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#1d1b18"; g.textBaseline = "top"; y = M; pages.push(c); };
+    const setF = k => { g.font = `${st[k][0]} ${st[k][1] * SC}px ${font}`; return st[k][1] * SC * 1.45; };
+    const wrap = (text, maxW) => {
+      const words = String(text).split(/\s+/), out = []; let line = "";
+      words.forEach(w => { const t = line ? line + " " + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
+      if (line) out.push(line); return out.length ? out : [""];
+    };
+    newPage();
+    const keyW = 170 * SC;
+    for (const l of summaryLines(r)) {
+      if (l.s === "gap") { y += 8 * SC; continue; }
+      if (l.k) {
+        let lh = setF("body"); const lines = wrap(l.t, W - 2 * M - keyW);
+        if (y + lh * lines.length > H - M) newPage();
+        setF("key"); g.fillStyle = "#6b655c"; g.fillText(l.k, M, y);
+        setF("body"); g.fillStyle = "#1d1b18"; lines.forEach((ln, i) => g.fillText(ln, M + keyW, y + i * lh));
+        y += lh * lines.length + 2 * SC; continue;
+      }
+      const k = l.s || "body"; const lh = setF(k); const lines = wrap(l.t, W - 2 * M);
+      if (y + lh * lines.length > H - M) newPage();
+      setF(k); g.fillStyle = k === "note" ? "#6b655c" : "#1d1b18";
+      lines.forEach((ln, i) => { if (k === "h1" || k === "h2") { const w = g.measureText(ln).width; g.fillText(ln, (W - w) / 2, y + i * lh); } else g.fillText(ln, M, y + i * lh); });
+      y += lh * lines.length + (k === "h3" ? 4 * SC : 2 * SC);
+    }
+    return pages.map(cv => { const d = cv.toDataURL("image/jpeg", 0.9); return { bytes: dataUrlBytes(d), w: cv.width, h: cv.height, full: true }; });
+  }
+  // trang PDF gốc → ảnh (để gộp vào file tổng hợp)
+  async function pdfToJpegPages(d) {
+    await loadPdfJs();
+    const data = dataUrlBytes(d.file_data);
+    const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+    const out = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n); const vp = page.getViewport({ scale: 1.6 });
+      const cv = document.createElement("canvas"); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      out.push({ bytes: dataUrlBytes(cv.toDataURL("image/jpeg", 0.85)), w: cv.width, h: cv.height });
+    }
+    try { pdf.destroy(); } catch (e) {}
+    return out;
+  }
+  async function notePage(text) {
+    const cv = document.createElement("canvas"); cv.width = 1190; cv.height = 1684;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = "#444"; g.font = `500 30px "Be Vietnam Pro", Arial, sans-serif`; g.textBaseline = "top";
+    String(text).split("\n").forEach((t, i) => g.fillText(t, 100, 200 + i * 48));
+    return { bytes: dataUrlBytes(cv.toDataURL("image/jpeg", 0.9)), w: cv.width, h: cv.height, full: true };
+  }
+
+  // ----- gom file hồ sơ của 1 đối tượng -----
+  async function buildDossierFiles(r, opt) {
+    const files = [], warn = [];
+    const used = new Set();
+    const uniq = (base, ext) => { let n = safeName(base) + ext, i = 2; while (used.has(n.toLowerCase())) n = `${safeName(base)} - ${i++}${ext}`; used.add(n.toLowerCase()); return n; };
+    const docs = Array.isArray(r.TAI_LIEU_LUU_TRU) ? r.TAI_LIEU_LUU_TRU : [];
+    if (opt.each) {
+      for (const d of docs) {
+        const title = d.title || (d.file_name || "Tài liệu").replace(/\.[^/.]+$/, "");
+        try {
+          if (docIsImages(d)) files.push({ name: uniq(title, ".pdf"), blob: await docToPdfBlob(d) });
+          else { const ext = ((d.file_name || "").match(/\.[a-z0-9]{1,6}$/i) || [d.file_type === "application/pdf" ? ".pdf" : ""])[0]; files.push({ name: uniq(title, ext), blob: attBlob(d) }); }
+        } catch (e) { warn.push(`${title}: ${e.message || e}`); }
+      }
+      if (r.AVATAR) files.push({ name: uniq("Ảnh đại diện", ".jpg"), blob: attBlob({ file_data: r.AVATAR, file_type: "image/jpeg" }) });
+      files.push({ name: uniq("TÓM TẮT - " + (r.HO_TEN || "doi tuong"), ".pdf"), blob: buildPdf(await summaryPdfPages(r)) });
+    }
+    if (opt.all) {
+      const pages = await summaryPdfPages(r);
+      if (r.AVATAR) { const a = await toJpegPage(r.AVATAR); pages.push(a); }
+      for (const d of docs) {
+        const title = d.title || d.file_name || "Tài liệu";
+        try {
+          if (docIsImages(d)) { for (const p of docPages(d)) pages.push(await toJpegPage(p.file_data)); }
+          else if (d.file_type === "application/pdf" || /\.pdf$/i.test(d.file_name || "")) pages.push(...await pdfToJpegPages(d));
+          else pages.push(await notePage(`Tài liệu “${title}”\nkhông phải ảnh/PDF – xem file riêng trong thư mục.`));
+        } catch (e) {
+          pages.push(await notePage(`Không gộp được tài liệu “${title}”.\n(${e && e.message === "NOLIB" ? "Cần có mạng để tải bộ đọc PDF" : (e.message || e)})\nXem file riêng trong thư mục.`));
+          warn.push(`${title}: không gộp được vào file tổng hợp`);
+        }
+      }
+      files.push({ name: uniq("HỒ SƠ ĐẦY ĐỦ - " + (r.HO_TEN || "doi tuong"), ".pdf"), blob: buildPdf(pages) });
+    }
+    return { files, warn };
+  }
+
+  // ----- bảng tùy chọn & lưu -----
+  let dossierIds = [];
+  function openDossierSave(ids) {
+    if (!isDesktop()) return toast("Lưu hồ sơ chỉ dùng trên máy tính");
+    dossierIds = (ids && ids.length ? ids : [...selectedRowIds]).filter(id => (db.doituong || []).some(r => r.id === id));
+    if (!dossierIds.length) return toast("Chọn đối tượng cần lưu hồ sơ");
+    const rows = db.doituong.filter(r => dossierIds.includes(r.id));
+    const nDocs = rows.reduce((t, r) => t + (r.TAI_LIEU_LUU_TRU || []).length, 0);
+    document.getElementById("dsBody").innerHTML = `
+      <p style="margin:0 0 10px">${rows.length === 1 ? `Đối tượng <b>${esc(rows[0].HO_TEN || "")}</b>` : `<b>${rows.length}</b> đối tượng (mỗi người 1 thư mục)`} · ${nDocs} tài liệu</p>
+      <label class="row" style="gap:8px;margin-bottom:6px"><input type="checkbox" class="chk" id="dsEach" checked> <span><b>Từng tài liệu</b> – mỗi tài liệu 1 file PDF + file tóm tắt</span></label>
+      <label class="row" style="gap:8px;margin-bottom:10px"><input type="checkbox" class="chk" id="dsAll"> <span><b>Kèm 1 file tổng hợp</b> – “HỒ SƠ ĐẦY ĐỦ” gồm tóm tắt + toàn bộ tài liệu</span></label>
+      <div class="note">${window.showDirectoryPicker ? "Bấm Lưu → chọn nơi lưu. Phần mềm tạo thư mục mang tên đối tượng." : "Trình duyệt này không cho chọn thư mục → phần mềm tải về file .zip, giải nén ra là có thư mục mang tên đối tượng. (Dùng Chrome / Edge để chọn thư mục trực tiếp.)"}</div>
+      <div class="note" style="margin-top:6px;color:var(--red)">File lưu ra ngoài KHÔNG còn được mã hóa – cất giữ cẩn thận.</div>`;
+    document.getElementById("dossierModal").classList.add("open");
+  }
+  function closeDossier() { document.getElementById("dossierModal").classList.remove("open"); }
+  async function dirUnique(parent, name) {
+    let n = name, i = 2;
+    while (true) { try { await parent.getDirectoryHandle(n, { create: false }); n = `${name} (${i++})`; } catch (e) { return parent.getDirectoryHandle(n, { create: true }); } }
+  }
+  async function runDossierSave() {
+    const opt = { each: document.getElementById("dsEach").checked, all: document.getElementById("dsAll").checked };
+    if (!opt.each && !opt.all) return toast("Chọn ít nhất 1 kiểu lưu");
+    const rows = db.doituong.filter(r => dossierIds.includes(r.id));
+    let root = null;
+    if (window.showDirectoryPicker) {
+      try { root = await window.showDirectoryPicker({ id: "kp2a-hoso", mode: "readwrite" }); }
+      catch (e) { if (e && e.name === "AbortError") return; root = null; }
+    }
+    closeDossier();
+    const btn = toast(`⏳ Đang tạo hồ sơ cho ${rows.length} đối tượng…`);
+    const zipFiles = [], warns = []; let nFiles = 0;
+    for (const r of rows) {
+      const { files, warn } = await buildDossierFiles(r, opt);
+      warns.push(...warn.map(w => `${r.HO_TEN}: ${w}`));
+      const folder = safeName(r.HO_TEN || "Doi tuong");
+      if (root) {
+        const dir = await dirUnique(root, folder);
+        for (const f of files) { const fh = await dir.getFileHandle(f.name, { create: true }); const w = await fh.createWritable(); await w.write(f.blob); await w.close(); nFiles++; }
+      } else {
+        let fname = folder, i = 2; while (zipFiles.some(z => z.name.startsWith(fname + "/"))) fname = `${folder} (${i++})`;
+        for (const f of files) { zipFiles.push({ name: `${fname}/${f.name}`, data: new Uint8Array(await f.blob.arrayBuffer()) }); nFiles++; }
+      }
+    }
+    if (!root) {
+      const zip = zipStore(zipFiles);
+      const nm = rows.length === 1 ? safeName(rows[0].HO_TEN || "Ho so") : `Ho so ${rows.length} doi tuong`;
+      const url = URL.createObjectURL(zip); const l = document.createElement("a"); l.href = url; l.download = nm + ".zip"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    toast(`✓ Đã lưu ${nFiles} file cho ${rows.length} đối tượng${warns.length ? ` · ${warns.length} cảnh báo` : ""}`);
+    if (warns.length) setTimeout(() => alert("Một số tài liệu chưa xử lý được:\n\n" + warns.join("\n")), 300);
+  }
+
   // ----- v5.0: phát hiện quan hệ gia đình (cha / mẹ / vợ chồng) -----
   const REL_ROLES = [
     { role: "cha", label: "cha", g: "Nam", parent: true },
@@ -3813,46 +4184,6 @@
     hint.innerHTML = (same ? `⚠️ Mục này đã có người cùng tên (${info(same)}). Kiểm tra trùng.<br>` : "") +
       (!editingId && (other || same) ? `<button type="button" class="btn sm" onclick="prefillFrom('${(other || same).t}', ${(other || same).r.id})">Điền lại thông tin từ ${esc(TABLE_NAME[(other || same).t])}</button>` : "");
     hint.style.color = same ? "var(--t-doing)" : "var(--pri)";
-  }
-
-  function handleSubjectDocsUpload(event) {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
-    files.filter(attSizeOk).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        draftSubjectDocs.push({
-          title: file.name.replace(/\.[^/.]+$/, ""),
-          file_name: file.name,
-          file_type: file.type,
-          file_data: e.target.result,
-          uploaded_at: getTodayStr()
-        });
-        renderSubjectDocsList();
-      };
-      reader.readAsDataURL(file);
-    });
-    event.target.value = "";
-  }
-
-  function renderSubjectDocsList() {
-    const wrap = document.getElementById("subjectDocsListContainer");
-    if (!wrap) return;
-    if (!draftSubjectDocs.length) {
-      wrap.innerHTML = `<div style="font-size:12px; color:#8a8378; padding:4px 0;">Chưa có tài liệu lưu trữ nào. Bấm "+ Tải tài liệu lên" để đính kèm hồ sơ.</div>`;
-      return;
-    }
-    wrap.innerHTML = draftSubjectDocs.map((doc, idx) => `
-      <div class="doc-item-row">
-        <input type="text" placeholder="Tên / trích yếu tài liệu" value="${doc.title || ""}" oninput="draftSubjectDocs[${idx}].title = this.value" />
-        <span style="color:#8a8378; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${doc.file_name}">📎 ${doc.file_name}</span>
-        <div class="action-group">
-          ${attButtons("ddoc", null, idx, doc, false)}
-          ${String(doc.file_type || "").startsWith("image/") && activeModalTableKey === "doituong" ? `<button type="button" class="btn btn-sm" title="Đặt làm ảnh đại diện" onclick="docAsAvatar(${idx})">🙂 Ảnh đại diện</button>` : ""}
-          <button type="button" class="btn btn-danger btn-sm" onclick="removeSubjectDoc(${idx})">Gỡ</button>
-        </div>
-      </div>
-    `).join("");
   }
 
   function removeSubjectDoc(idx) {
