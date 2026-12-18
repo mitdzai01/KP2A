@@ -359,6 +359,19 @@
     .ta-file select { flex: 1; min-width: 140px; }
     .ta-prev { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg); font-size: 13.5px; overflow-wrap: anywhere; }
     .ta-prev div { font-weight: 600; margin-top: 2px; }
+    .tg-orange { background: #fbe3cc; color: #a2531a; }
+    .tag.clickable { cursor: pointer; }
+    .hh-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: 0 0 auto; max-width: 48%; }
+    .av.av-img { padding: 0; overflow: hidden; cursor: zoom-in; }
+    .av.av-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ava-box { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+    .ava-big { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 36px; flex: 0 0 auto; cursor: zoom-in; border: 2px solid var(--line); }
+    .ava-big img { width: 100%; height: 100%; object-fit: cover; }
+    .ava-act { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .pc-sg { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+    .pc-row { overflow-wrap: anywhere; }
+    .pc-row select { height: 36px; margin-top: 4px; max-width: 100%; }
+    .pc-d { font-size: 13px; margin-top: 3px; overflow-wrap: anywhere; }
     .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
     .hh b { color: var(--text); }
     details.empties { grid-column: 1 / -1; }
@@ -464,6 +477,10 @@
       .item .c1, .item .c2 { display: flex; gap: 8px; align-items: baseline; }
       .item .c1 .k, .item .c2 .k { min-width: 92px; flex: none; }
       .item .who .cprow { display: none; }
+      .item:has(.av-img) { grid-template-columns: 24px 48px 1fr; }
+      .item .av.av-img { display: block; grid-column: 2; grid-row: 1 / span 2; width: 48px; height: 48px; }
+      .item:has(.av-img) .who, .item:has(.av-img) .c1, .item:has(.av-img) .c2, .item:has(.av-img) .acts { grid-column: 3; }
+      .item:has(.av-img) .detail { grid-column: 1 / -1; }
       .acts { justify-content: flex-start; align-items: center; margin-top: 2px; }
       .dt-btn { display: inline-flex; margin-right: auto; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--pri); font-weight: 600; font-size: 13.5px; cursor: pointer; align-items: center; gap: 4px; }
       .acts .ib.dt-ic { display: none; }
@@ -750,6 +767,7 @@
       { key: "NOI_O_HIEN_TAI_CHU_CS", label: "NƠI Ở HIỆN TẠI CHỦ CƠ SỞ", type: "text" },
       { key: "SO_DIEN_THOAI", label: "SỐ ĐIỆN THOẠI", type: "phone" },
       { key: "NGANH_NGHE", label: "NGÀNH NGHỀ KINH DOANH", type: "text" },
+      { key: "PCCC", label: "PHÂN LOẠI PCCC", type: "pccc", optional: true },
       { key: "DIA_CHI", label: "ĐỊA CHỈ CƠ SỞ", type: "text" },
       { key: "GIAY_PHEP_KD", label: "THÔNG TIN GIẤY PHÉP KINH DOANH", type: "license_doc" },
       { key: "NGAY_KIEM_TRA", label: "NGÀY KIỂM TRA", type: "date" },
@@ -910,6 +928,24 @@
       });
       appCfg.fixCha461 = true;
       if (nFix) setTimeout(() => toast(`Đã gỡ nhãn “Đang CHA/CNBB” bị gắn nhầm cho ${nFix} hồ sơ`), 1500);
+    }
+    // v5.1: cột phân loại PCCC cho cơ sở kinh doanh
+    if (Array.isArray(schema.cosokd) && !schema.cosokd.some(c => c.type === "pccc")) {
+      const i = schema.cosokd.findIndex(c => c.key === "NGANH_NGHE");
+      schema.cosokd.splice(i >= 0 ? i + 1 : schema.cosokd.length, 0, { key: "PCCC", label: "PHÂN LOẠI PCCC", type: "pccc", optional: true });
+    }
+    // v5.1: giới tính theo CCCD (chạy 1 lần, có Hoàn tác)
+    if (!appCfg.fixGender) {
+      let nFill = 0, nFix = 0;
+      const plan = [];
+      ALL_DATA_KEYS.forEach(t => { if (!genderColOf(t)) return; (db[t] || []).forEach(r => { const probe = Object.assign({}, r); const k = applyCccdGender(t, probe); if (k) plan.push([t, r, k]); }); });
+      if (plan.length) {
+        try { pushUndoSnapshot("Sửa giới tính theo CCCD"); } catch (e) {}
+        const now = Date.now();
+        plan.forEach(([t, r, k]) => { applyCccdGender(t, r); r.updatedAt = now; if (k === "fill") nFill++; else nFix++; });
+      }
+      appCfg.fixGender = true;
+      if (plan.length) setTimeout(() => toast(`Theo CCCD: đã điền giới tính cho ${nFill} người, đã sửa ${nFix} người (bấm ↩ Hoàn tác nếu cần)`), 4800);
     }
     // v5.0: tiền án tiền sự sang mẫu mới
     ALL_DATA_KEYS.forEach(t => (schema[t] || []).filter(c => c.type === "multi_tien_an").forEach(c => (db[t] || []).forEach(r => { if (Array.isArray(r[c.key])) r[c.key].forEach(taNorm); })));
@@ -1577,6 +1613,7 @@
     if (col.type === "multi_tien_an") return formatTienAnText(row[col.key]);
     if (col.type === "subject_docs") return formatSubjectDocsText(row[col.key]);
     if (col.type === "license_doc") return formatLicenseText(row[col.key]);
+    if (col.type === "pccc") return pcText(row[col.key]);
     if (col.type === "dob_ddmmyyyy" || col.type === "date") return formatDateDDMMYYYY(row[col.key]);
     if (col.type === "id12") return String(row[col.key] ?? "").trim();
     return row[col.key] ?? "";
@@ -1603,7 +1640,7 @@
 
     tables.forEach(t => {
       const cols = (schema[t.key] || []).filter(c =>
-        !["auto_age", "auto_residency_status", "auto_area", "multi_tien_an"].includes(c.type) && !c.optional
+        !["auto_age", "auto_residency_status", "auto_area", "multi_tien_an", "pccc"].includes(c.type) && !c.optional
       );
       (db[t.key] || []).forEach((row, idx) => {
         if (t.key === "doituong" && row.TINH_TRANG_QUAN_LY === "Đã kết thúc") return;
@@ -1622,6 +1659,8 @@
         });
         if (t.key === "nhankhau" && String(row.NOI_O_HIEN_TAI || "").trim() && getResidenceCode(row) === "chua_ro") missingCols.push("NƠI Ở HIỆN TẠI (ghi rõ phường/xã, tỉnh/thành phố)");
         if ((t.key === "nhankhau" || t.key === "doituong") && natFlag(row)) missingCols.push("KIỂM TRA LẠI QUỐC TỊCH");
+        if ((t.key === "nhankhau" || t.key === "doituong") && yobFlag(t.key, row)) missingCols.push(`NĂM SINH KHÔNG KHỚP CCCD (CCCD ghi ${cccdInfo(row[nkIdKey(t.key)]).year})`);
+        if (t.key === "cosokd") { const st = pcState(row); if (st.has && st.sg.missing && st.sg.missing.length && ["do", "cam"].includes(st.muc)) missingCols.push("PCCC: thiếu " + st.sg.missing.join(", ")); }
         if (cmndFlag(t.key, row)) missingCols.push("ĐANG DÙNG CMND 9 SỐ (cần làm thẻ Căn cước)");
         idIssues(t.key, row).forEach(c => missingCols.push(`KIỂM TRA ${shortLabel(c.label)} (không bắt đầu bằng 0 / chưa đủ 12 số)`));
         if (missingCols.length) {
@@ -1787,14 +1826,16 @@
     document.getElementById("homeTiles").innerHTML =
       tile("nhankhau", n(nk.length), `Thường trú ${n(tt)} · Tạm trú ${n(tam)}${overdue ? ` · <span style="color:var(--red)">${overdue} trễ hạn</span>` : ""}`, overdue || "") +
       tile("doituong", n(dt.length), `Đang quản lý ${n(dtDang)}`, "") +
-      tile("cosokd", n(cs.length), csThieu ? `<span style="color:var(--t-doing)">${csThieu} hồ sơ chưa đủ</span>` : "Hồ sơ đầy đủ", csThieu || "") +
+      (() => { const r = cs.filter(x => pcState(x).muc === "do").length, o = cs.filter(x => pcState(x).muc === "cam").length;
+        const pc = r || o ? `<br><span style="color:var(--red)">${r ? `🔴 ${r} nguy cơ rất cao` : ""}${r && o ? " · " : ""}${o ? `🟠 ${o} nguy cơ cao` : ""}</span>` : "";
+        return tile("cosokd", n(cs.length), (csThieu ? `<span style="color:var(--t-doing)">${csThieu} hồ sơ chưa đủ</span>` : "Hồ sơ đầy đủ") + pc, r || csThieu || ""); })() +
       tile("thongke", "", "Biểu đồ & số liệu tổng hợp", "") +
       tile("vanban", n(vbTotal), "Ma túy · Án treo · THNCĐ · Sau cai", "") +
       tile("tienich", "", missing ? `<span style="color:var(--t-doing)">${missing} hồ sơ thiếu thông tin</span>` : "Biểu mẫu · Khu vực · Mã QR", missing || "") +
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v5.0 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v5.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -1928,10 +1969,13 @@
       { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
       { key: "nohsct", label: "⚠️ Thiếu số HSCT", n: c(missingHsct), color: "#e0b35a", hide0: true },
       { key: "cmnd9", label: "⚠️ CMND 9 số", n: c(r => cmndFlag("nhankhau", r)), color: "#d27d72", hide0: true },
+      { key: "hhdt", label: "Hộ đối tượng", n: c(r => hhDtCount(r) > 0), color: "#e09a4a", hide0: true },
+      { key: "isdt", label: "Là đối tượng", n: c(r => Boolean(dtOf(r))), color: "#d27d72", hide0: true },
       { key: "relflag", label: "🔗 Gợi ý quan hệ gia đình", n: c(r => relSuggest(r).length > 0), color: "#6b8fd6", hide0: true },
       { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
-      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
+      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
+      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ];
     if (tableKey === "doituong") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
@@ -1940,13 +1984,20 @@
       { key: "khac", label: "Diện khác", n: c(r => !r.LOAI_DOI_TUONG || r.LOAI_DOI_TUONG === "Quản lý khác"), color: "#6b8fd6" },
       { key: "ketthuc", label: "Đã kết thúc", n: c(r => r.TINH_TRANG_QUAN_LY === "Đã kết thúc"), color: "#b9b0a2" },
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
-      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
+      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
+      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ];
     if (tableKey === "cosokd") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
       { key: "du", label: "Hồ sơ đầy đủ", n: c(isCosoProfileComplete), color: "#79a98a" },
       { key: "thieu", label: "Thiếu giấy phép / chủ", n: c(r => !isCosoProfileComplete(r)), color: "#d27d72" },
-      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true }
+      { key: "pc:do", label: "🔴 Nguy cơ cháy nổ rất cao", n: c(r => pcState(r).muc === "do"), color: "#c0392b", hide0: true },
+      { key: "pc:cam", label: "🟠 Nguy cơ cháy nổ cao", n: c(r => pcState(r).muc === "cam"), color: "#e09a4a", hide0: true },
+      { key: "pc:vang", label: "🟡 Thuộc diện quản lý PCCC", n: c(r => pcState(r).muc === "vang"), color: "#e0b35a", hide0: true },
+      { key: "pc:none", label: "Chưa phân loại PCCC", n: c(r => !pcState(r).has), color: "#b9b0a2", hide0: true },
+      { key: "pc:unconf", label: "PCCC chưa xác nhận", n: c(r => { const st = pcState(r); return st.has && (!st.ok || st.stale); }), color: "#b9b0a2", hide0: true },
+      { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
+      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ];
     return [];
   }
@@ -1956,6 +2007,13 @@
     if (q === "natflag") return natFlag(r);
     if (q === "nohsct") return missingHsct(r);
     if (q === "cmnd9") return cmndFlag(tableKey, r);
+    if (q === "yobflag") return yobFlag(tableKey, r);
+    if (q === "hhdt") return hhDtCount(r) > 0;
+    if (q === "isdt") return Boolean(dtOf(r));
+    if (q === "pc:none") return !pcState(r).has;
+    if (q === "pc:unconf") { const st = pcState(r); return st.has && (!st.ok || st.stale); }
+    if (q === "pc:khong") return pcState(r).muc === "khong";
+    if (q.startsWith("pc:")) return pcState(r).muc === q.slice(3);
     if (q === "relflag") return relSuggest(r).length > 0;
     if (q === "idflag") return idFlag(tableKey, r);
     switch (q) {
@@ -1982,7 +2040,10 @@
     const titleKey = specFor(tableKey).title;
     const mode = filters.sort;
     const byId = (a, b) => (Number(a.id) || 0) - (Number(b.id) || 0);
-    if (mode === "random") { const sd = filters.seed; return rows.map(r => [seededRank(r.id, sd), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
+    if (mode === "random" || mode === "pccc") {
+      const sd = filters.seed, rk = r => tableKey === "cosokd" ? -((PC_MUC[pcState(r).muc] || {}).rank || 0) : 0;
+      return rows.map(r => [rk(r), seededRank(r.id, sd), r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+    }
     if (mode === "ho") {
       const mk = mqhKey(tableKey);
       const groups = new Map();
@@ -2081,6 +2142,9 @@
 
   function rowTags(tableKey, r) {
     const t = [];
+    if ((tableKey === "nhankhau" || tableKey === "doituong") && yobFlag(tableKey, r)) t.push(`<span class="tag tg-red" title="CCCD ghi sinh năm ${cccdInfo(r[nkIdKey(tableKey)]).year}">⚠️ Năm sinh không khớp CCCD</span>`);
+    if (tableKey === "nhankhau") { const d = dtOf(r); if (d) t.push(`<span class="tag tg-red clickable" onclick="event.stopPropagation(); openDtOf(${r.id})" title="Có trong danh sách Đối tượng – bấm để mở">⚖️ Đối tượng</span>`); t.push(hhDtTag(hhDtCount(r))); }
+    if (tableKey === "cosokd") { const st = pcState(r); if (st.has && st.muc && st.muc !== "khong") t.push(`<span class="tag ${PC_MUC[st.muc].cls}">${PC_MUC[st.muc].label}</span>`); if (st.has && (!st.ok || st.stale)) t.push(`<span class="tag tg-grey">PCCC chưa xác nhận</span>`); }
     if (cmndFlag(tableKey, r)) t.push(`<span class="tag tg-red" title="${CMND_MSG}">⚠️ CMND 9 số</span>`);
     if (tableKey === "nhankhau") { const rs = relSuggest(r); if (rs.length) t.push(`<span class="tag ${rs.some(x => x.kind === "conflict") ? "tg-red" : "tg-warn"}" title="${esc(rs.map(x => x.text).join("; "))}">${rs.some(x => x.kind === "conflict") ? "⚠️ Mâu thuẫn quan hệ" : "🔗 Gợi ý quan hệ"}</span>`); }
     if (tableKey === "nhankhau" && missingHsct(r)) t.push(`<span class="tag tg-warn">⚠️ Thiếu số HSCT</span>`);
@@ -2161,6 +2225,13 @@
       const docs = Array.isArray(raw) ? raw : [];
       return docs.length ? `<div class="att-list">${docs.map((d, i) => attButtons("doc", r.id, i, d, true)).join("")}</div>` : "Chưa có tài liệu";
     }
+    if (col.type === "pccc") {
+      const st = pcState(r); if (!st.has) return `<span class="note">Chưa phân loại</span>`;
+      const p = st.p;
+      return `${st.muc && PC_MUC[st.muc] ? `<span class="tag ${PC_MUC[st.muc].cls}">${PC_MUC[st.muc].label}</span> ` : ""}${st.ok ? (st.stale ? `<span class="tag tg-warn">Số liệu đổi – cần xác nhận lại</span>` : `<span class="tag tg-ok">✓ Đã xác nhận</span>`) : `<span class="tag tg-warn">Chưa xác nhận</span>`}
+        <div class="pc-d"><b>${esc(st.sg.loai)}</b>${[p.dt && `${p.dt} m²`, p.tang && `${p.tang} tầng`, p.kt && `${p.kt} m³`, p.cho && `sức chứa ${p.cho}`, p.khi && `${p.khi} kg khí`].filter(Boolean).map(x => " · " + esc(x)).join("")}</div>
+        <div class="pc-d">NĐ 105/2025: ${esc(st.ok ? p.n105 : st.sg.n105)}</div><div class="pc-d">NĐ 50/2024: ${esc(st.ok ? p.n50 : st.sg.n50)}</div>`;
+    }
     if (col.type === "license_doc") {
       const lic = raw || {};
       const txt = formatLicenseText(lic) || "Chưa cập nhật";
@@ -2202,7 +2273,7 @@
     }
     return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
       <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
-      <div class="av">${esc(initialOf(name))}</div>
+      ${avatarHtml(tableKey, r, name)}
       <div class="who"><div class="nm"><b>${esc(name)}</b>${rowTags(tableKey, r)}</div>${subs ? `<div class="cprow">${subs}</div>` : ""}</div>
       ${colsHtml("c1", sp.c1, sp.c1l)}
       ${colsHtml("c2", sp.c2, sp.c2l)}
@@ -2222,7 +2293,7 @@
     const tableKey = getActiveDataKey();
     const isNk = tableKey === "nhankhau";
     const ageOK = tableKey === "nhankhau" || tableKey === "doituong";
-    const sortOpts = [["random", "🔀 Ngẫu nhiên"], ["new", "Mới nhất"], ["old", "Cũ nhất"], ["ten", "Tên A→Z"]]
+    const sortOpts = [["random", tableKey === "cosokd" ? "🔥 Nguy cơ cao trước" : "🔀 Ngẫu nhiên"], ["new", "Mới nhất"], ["old", "Cũ nhất"], ["ten", "Tên A→Z"]]
       .concat(isNk ? [["ho", "Theo chủ hộ"], ["kp", "Theo KP"], ["han", "Hạn tạm trú"]] : []);
     const ph = tableKey === "cosokd" ? "Tìm tên cơ sở, chủ, địa chỉ, SĐT…" : "Tìm họ tên, định danh, địa chỉ, SĐT…";
     container.innerHTML = `
@@ -2320,6 +2391,7 @@
     for (const id of [...selectedRowIds]) if (!all.some(r => r.id === id)) selectedRowIds.delete(id);
     const sp = specFor(tableKey);
     document.getElementById("lvCount").textContent = rows.length === all.length ? `${all.length.toLocaleString("vi-VN")} hồ sơ` : `Đang hiện ${rows.length.toLocaleString("vi-VN")} / ${all.length.toLocaleString("vi-VN")}`;
+    if (tableKey === "cosokd" && filters.quick === "pc:unconf" && rows.length) document.getElementById("lvCount").innerHTML += ` <button class="btn sm pri" onclick="pcBulkConfirm([${rows.map(r => r.id).join(",")}])">✓ Xác nhận tất cả theo gợi ý</button>`;
     if (tableKey === "nhankhau" && filters.quick === "relflag" && rows.length) document.getElementById("lvCount").innerHTML += ` <button class="btn sm pri" onclick="openRelModal()">🔗 Duyệt & xác nhận gợi ý</button>`;
     let lastHh = null;
     const hhCount = filters.sort === "ho" ? rows.reduce((m, r) => { const k = householdKey(r); m[k] = (m[k] || 0) + 1; return m; }, {}) : null;
@@ -2443,6 +2515,12 @@
     if (kind === "ddoc") return draftSubjectDocs[idx];
     if (kind === "lic") { const r = db.cosokd.find(x => x.id === rowId); return r ? r.GIAY_PHEP_KD : null; }
     if (kind === "dlic") return draftLicense;
+    if (kind === "ava" || kind === "dava") {
+      const r = kind === "ava" ? db.doituong.find(x => x.id === rowId) : null;
+      const data = kind === "ava" ? r && r.AVATAR : draftAvatar; if (!data) return null;
+      const nm = (r ? r.HO_TEN : (fv("HO_TEN") || {}).value) || "doi-tuong";
+      return { title: "Ảnh · " + nm, file_name: nm + ".jpg", file_type: "image/jpeg", file_data: data };
+    }
     return null;
   }
   function attFileName(a) {
@@ -2571,6 +2649,7 @@
     draftTienAn = [];
     draftSubjectDocs = [];
     draftLicense = { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
+    draftPccc = {}; draftAvatar = "";
     const defaultRow = {};
     if (isNk) {
       defaultRow.LOAI_CU_TRU = defaultCuTru;
@@ -2593,6 +2672,8 @@
     document.getElementById("saveBtn").textContent = "💾 Lưu thay đổi";
     draftTienAn = Array.isArray(row.TIEN_AN_TIEN_SU) ? JSON.parse(JSON.stringify(row.TIEN_AN_TIEN_SU)).map(taNorm) : [];
     draftSubjectDocs = Array.isArray(row.TAI_LIEU_LUU_TRU) ? JSON.parse(JSON.stringify(row.TAI_LIEU_LUU_TRU)) : [];
+    draftPccc = row.PCCC && typeof row.PCCC === "object" ? JSON.parse(JSON.stringify(row.PCCC)) : {};
+    draftAvatar = row.AVATAR || "";
     draftLicense = row.GIAY_PHEP_KD && typeof row.GIAY_PHEP_KD === "object"
       ? JSON.parse(JSON.stringify(row.GIAY_PHEP_KD))
       : { so_gp: "", ngay_cap: "", file_name: "", file_type: "", file_data: "" };
@@ -2668,6 +2749,7 @@
           <label class="btn sm pri" style="cursor:pointer;">＋ Tải lên<input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none" onchange="handleSubjectDocsUpload(event)" /></label></div>
           <div id="subjectDocsListContainer"></div></div>`;
       }
+      if (c.type === "pccc") return pcccFormHtml();
       if (c.type === "license_doc") {
         return `<div class="sub-box"><div class="sub-box-header"><strong>📄 Giấy phép kinh doanh</strong></div>
           <div class="fgrid">
@@ -2709,6 +2791,7 @@
 
   function finishModalFields(html, tableKey) {
     const body = document.getElementById("modalFormBody");
+    if (tableKey === "doituong") html = avatarBoxHtml() + html;
     body.innerHTML = html;
     body.oninput = () => { formDirty = true; };
 
@@ -2729,6 +2812,9 @@
     updateNatHint();
     updateHsctHint();
     document.querySelectorAll('#modalFormBody input[data-key][oninput*="normalizeId12Input"]').forEach(el => { if (el.value) { el._nkDone = el.value; onIdInput(el, true); } });
+    if (document.getElementById("pcccSuggest")) renderPcccSuggest();
+    formDirty = false;
+    cccdFormSync((fv(nkIdKey(tableKey)) || {}).value);
   }
 
   function updateHsctHint() {
@@ -2795,6 +2881,7 @@
   const personName = (t, r) => r.HO_TEN || r.CHU_CO_SO || r.TEN_CO_SO || "(không tên)";
 
   function onIdInput(el, noAuto) {
+    if (el && el.dataset.key === nkIdKey(activeModalTableKey)) cccdFormSync(el.value);
     const hint = document.querySelector(`[data-idhint="${el.dataset.key}"]`);
     if (!hint) return;
     const v = el.value;
@@ -3080,6 +3167,324 @@
     return list;
   }
 
+  // ===== v5.1 – Mục 8: giới tính & năm sinh theo CCCD =====
+  // số thứ 4: 0/1 → Nam/Nữ 1900–1999 · 2/3 → 2000–2099 · 4/5 → 2100–2199 …; số 5–6: 2 số cuối năm sinh
+  function cccdInfo(v) {
+    v = String(v ?? "").trim();
+    if (!/^0\d{11}$/.test(v)) return null;
+    const d = +v[3];
+    return { gender: d % 2 === 0 ? "Nam" : "Nữ", year: 1900 + Math.floor(d / 2) * 100 + (+v.slice(4, 6)) };
+  }
+  const genderColOf = t => ((schema[t] || []).find(c => c.key === "GIOI_TINH" || lblFold(c.label) === "gioi tinh") || {}).key || "";
+  const dobYear = v => { const m = String(formatDateDDMMYYYY(v || "") || v || "").match(/(\d{4})\s*$/); return m ? +m[1] : 0; };
+  function yobFlag(t, r) {
+    const info = cccdInfo(r[nkIdKey(t)]); if (!info) return false;
+    const y = dobYear(r.NGAY_SINH); return Boolean(y) && y !== info.year;
+  }
+  // tự điền / sửa giới tính theo CCCD cho 1 hồ sơ, trả về "fill" | "fix" | ""
+  function applyCccdGender(t, r) {
+    const gk = genderColOf(t); if (!gk) return "";
+    const info = cccdInfo(r[nkIdKey(t)]); if (!info) return "";
+    const cur = String(r[gk] || "").trim();
+    if (cur === info.gender) return "";
+    r[gk] = info.gender;
+    return cur ? "fix" : "fill";
+  }
+  function onGenderHint() {
+    const t = activeModalTableKey, gk = genderColOf(t); if (!gk) return;
+    const g = fv(gk), idEl = fv(nkIdKey(t)); if (!g) return;
+    let h = g.parentElement.querySelector(".gt-hint");
+    if (!h) { h = document.createElement("span"); h.className = "form-hint gt-hint"; g.parentElement.appendChild(h); g.addEventListener("change", onGenderHint); }
+    const info = cccdInfo(idEl && idEl.value);
+    if (!info) { h.textContent = ""; return; }
+    h.textContent = g.value === info.gender ? `✓ Theo CCCD: ${info.gender}` : `⚠️ CCCD là ${info.gender} – khi lưu sẽ hỏi lại`;
+    h.style.color = g.value === info.gender ? "var(--muted)" : "var(--red)";
+  }
+  // khi gõ đủ CCCD trong form: tự chọn giới tính + nhắc năm sinh
+  function cccdFormSync(idValue) {
+    const t = activeModalTableKey;
+    const info = cccdInfo(idValue);
+    const gk = genderColOf(t), g = gk ? fv(gk) : null;
+    if (info && g && g.value !== info.gender && [...g.options].some(o => o.value === info.gender)) { g.value = info.gender; formDirty = true; }
+    onGenderHint();
+    const dob = fv("NGAY_SINH");
+    if (dob) {
+      let h = dob.parentElement.querySelector(".yob-hint");
+      if (!h) { h = document.createElement("span"); h.className = "form-hint yob-hint"; dob.parentElement.appendChild(h); dob.addEventListener("input", () => cccdFormSync((fv(nkIdKey(activeModalTableKey)) || {}).value)); }
+      const y = dobYear(dob.value);
+      h.textContent = info && y && y !== info.year ? `⚠️ Năm sinh không khớp CCCD (CCCD ghi sinh năm ${info.year})` : "";
+      h.style.color = "var(--red)";
+    }
+  }
+
+  // ===== v5.1 – Ý 9: Hộ đối tượng =====
+  let _dtIdx = null;
+  function dtIndex() {
+    if (_dtIdx && _dtIdx.v === _searchCacheVersion) return _dtIdx;
+    const ids = new Map(), nd = new Map();
+    (db.doituong || []).forEach(d => {
+      const id = String(d.DINH_DANH || "").trim(); if (id) ids.set(id, d);
+      const k = nameDobKey("doituong", d); if (k) nd.set(k, d);
+    });
+    const hh = new Map();
+    _dtIdx = { v: _searchCacheVersion, ids, nd, hh };
+    (db.nhankhau || []).forEach(r => { if (isThuongTru(r) && hsctOf(r) && dtOf(r)) hh.set(hsctOf(r), (hh.get(hsctOf(r)) || 0) + 1); });
+    return _dtIdx;
+  }
+  function dtOf(r) {
+    const x = _dtIdx && _dtIdx.v === _searchCacheVersion ? _dtIdx : dtIndex();
+    const id = String(r.DINH_DANH || "").trim();
+    if (id) return x.ids.get(id) || null;
+    const k = nameDobKey("nhankhau", r); return k ? x.nd.get(k) || null : null;
+  }
+  const hhDtCount = r => isThuongTru(r) && hsctOf(r) ? (dtIndex().hh.get(hsctOf(r)) || 0) : 0;
+  const hhDtTag = n => n ? `<span class="tag ${n >= 3 ? "tg-red" : n === 2 ? "tg-orange" : "tg-warn"}" title="Hộ có ${n} người thuộc danh sách Đối tượng">${n >= 3 ? "🔴" : n === 2 ? "🟠" : "🟡"} Hộ đối tượng (${n})</span>` : "";
+  function openDtOf(nkId) {
+    const r = db.nhankhau.find(x => x.id === nkId); const d = r && dtOf(r); if (!d) return;
+    closeHousehold && document.getElementById("hhModal").classList.contains("open") && closeHousehold();
+    goSection("doituong");
+    filters.search = String(d.DINH_DANH || d.HO_TEN || ""); const si = document.getElementById("lvQ"); if (si) si.value = filters.search;
+    expandedIds.add(d.id); listPage = 1; updateList();
+  }
+
+  // ===== v5.1 – Ý 10: phân loại PCCC (NĐ 50/2024 cũ · NĐ 105/2025 mới) =====
+  // dt = diện tích sàn/kinh doanh (m²), tang = số tầng, kt = khối tích (m³), cho = chỗ ngồi/giường/cháu/xe, khi = khí đốt tồn chứa (kg)
+  const PC_MUC = { do: { label: "🔴 Nguy cơ rất cao", cls: "tg-red", rank: 3 }, cam: { label: "🟠 Nguy cơ cao", cls: "tg-orange", rank: 2 }, vang: { label: "🟡 Thuộc diện quản lý PCCC", cls: "tg-warn", rank: 1 }, khong: { label: "Không thuộc diện quản lý", cls: "tg-grey", rank: 0 } };
+  const ge = (v, n) => v !== null && v >= n;
+  const PC_TYPES = [
+    { k: "an_uong", label: "Kinh doanh ăn uống (quán ăn, cà phê, nhà hàng…)", need: ["dt"],
+      pl1: s => ge(s.dt, 100) ? "mục 11 (ăn uống, dịch vụ ≥100 m²)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 3000 ? 1 : s.dt >= 300 ? 2 : 0, pl2m: "mục 14",
+      o1: s => (ge(s.dt, 100) || ge(s.kt, 500)) ? "mục 6" : s.dt === null && s.kt === null ? null : false,
+      o2: s => (ge(s.dt, 500) || ge(s.kt, 5000)), o3: s => (ge(s.dt, 300) || ge(s.kt, 1000)) },
+    { k: "dich_vu", label: "Dịch vụ khác (massage, spa, cắt tóc, internet, cầm đồ…)", need: ["dt"], same: "an_uong" },
+    { k: "hang_de_chay", label: "Kinh doanh hàng hóa dễ cháy (vải, giấy, nhựa, gỗ, sơn, hóa chất…)", need: ["dt"], hot: true,
+      pl1: s => ge(s.dt, 30) ? "mục 12 (hàng dễ cháy ≥30 m²)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 3000 ? 1 : s.dt >= 200 ? 2 : 0, pl2m: "mục 15",
+      o1: s => (ge(s.dt, 50) || ge(s.kt, 200)) ? "mục 6" : s.dt === null && s.kt === null ? null : false,
+      o2: s => (ge(s.dt, 500) || ge(s.kt, 5000)), o3: s => (ge(s.dt, 300) || ge(s.kt, 1000)) },
+    { k: "hang_kho_chay", label: "Kinh doanh hàng khó cháy / không cháy trong bao bì dễ cháy", need: ["dt"],
+      pl1: s => ge(s.dt, 300) ? "mục 13 (≥300 m²)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 5000 ? 1 : s.dt >= 1000 ? 2 : 0, pl2m: "mục 16" },
+    { k: "cho_st", label: "Chợ, trung tâm thương mại, siêu thị, điện máy", need: ["dt"],
+      pl1: () => "mục 10",
+      pl2: s => s.dt === null ? null : s.dt >= 2000 ? 1 : s.dt >= 300 ? 2 : 0, pl2m: "mục 13",
+      o1: () => "mục 6", o2: s => (ge(s.dt, 500) || ge(s.kt, 5000)), o3: s => (ge(s.dt, 300) || ge(s.kt, 1000)) },
+    { k: "karaoke", label: "Karaoke, vũ trường, quán bar, vui chơi giải trí", need: ["dt", "tang"], hot: true,
+      pl1: s => ge(s.dt, 50) ? "mục 8 (≥50 m² sàn)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null && s.tang === null ? null : (ge(s.tang, 4) || ge(s.dt, 1000)) ? 1 : (ge(s.tang, 2) || ge(s.dt, 300)) ? 2 : 0, pl2m: "mục 10",
+      o1: () => "mục 5", o2: s => (ge(s.tang, 5) || ge(s.kt, 5000)), o3: s => (ge(s.tang, 3) || ge(s.kt, 1000)) },
+    { k: "luu_tru", label: "Khách sạn, nhà nghỉ, nhà trọ, homestay (lưu trú)", need: ["dt", "tang"], warm: true,
+      pl1: s => (ge(s.tang, 2) || ge(s.dt, 50)) ? "mục 15 (≥2 tầng hoặc ≥50 m²)" : s.dt === null && s.tang === null ? null : false,
+      pl2: s => s.dt === null && s.tang === null ? null : (ge(s.tang, 7) || ge(s.dt, 3000)) ? 1 : (ge(s.tang, 3) || ge(s.dt, 500)) ? 2 : 0, pl2m: "mục 19",
+      o1: () => "mục 7", o2: s => (ge(s.tang, 7) || ge(s.kt, 10000)) },
+    { k: "xang_dau", label: "Cửa hàng xăng dầu", need: [], hot: true,
+      pl1: () => "mục 14", pl2: () => 1, pl2m: "mục 18", o1: () => "mục 16", o2: () => true, o3: () => true },
+    { k: "khi_dot", label: "Kinh doanh khí đốt (gas)", need: ["khi"], hot: true,
+      pl1: () => "mục 14", pl2: s => s.khi === null ? null : s.khi > 500 ? 1 : 0, pl2m: "mục 17",
+      o1: () => "mục 16", o2: s => s.khi === null ? null : s.khi >= 200, o3: s => s.khi === null ? null : s.khi >= 200 },
+    { k: "sua_xe", label: "Sửa chữa, bảo dưỡng ô tô, xe máy", need: ["dt"],
+      pl1: s => ge(s.dt, 100) ? "mục 30 (≥100 m² sàn)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 3000 ? 1 : s.dt >= 500 ? 2 : 0, pl2m: "mục 42",
+      o1: () => "mục 12", o2: s => (ge(s.dt, 500) || ge(s.kt, 5000)), o3: s => (ge(s.dt, 300) || ge(s.kt, 1500)) },
+    { k: "gara", label: "Nhà để xe, trưng bày ô tô, xe máy", need: ["dt"],
+      pl1: s => ge(s.dt, 100) ? "mục 24 (≥100 m²)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 2000 ? 1 : s.dt >= 500 ? 2 : 0, pl2m: "mục 33",
+      o1: () => "mục 13", o2: s => ge(s.cho, 50), o3: s => s.cho === null ? null : s.cho >= 10 },
+    { k: "nha_o_kd", label: "Nhà ở kết hợp sản xuất, kinh doanh", need: ["dt"], warm: true,
+      pl1: s => ge(s.dt, 50) ? "mục 33 (diện tích SX-KD ≥50 m²)" : s.dt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 200 ? 2 : 0, pl2m: "mục 46",
+      o1: s => ge(s.dt, 50) ? "mục 21 (nếu SX-KD hàng dễ cháy nổ)" : s.dt === null ? null : false, o2: () => false },
+    { k: "van_phong", label: "Văn phòng, trụ sở doanh nghiệp, tổ chức", need: ["dt", "tang"],
+      pl1: s => (ge(s.tang, 2) || ge(s.dt, 100)) ? "mục 17 (≥2 tầng hoặc ≥100 m²)" : s.dt === null && s.tang === null ? null : false,
+      pl2: s => s.dt === null && s.tang === null ? null : (ge(s.tang, 7) || ge(s.dt, 3000)) ? 1 : (ge(s.tang, 3) || ge(s.dt, 500)) ? 2 : 0, pl2m: "mục 21",
+      o1: () => "mục 8", o2: s => (ge(s.tang, 7) || ge(s.kt, 10000)), o3: s => (ge(s.tang, 5) || ge(s.kt, 1500)) },
+    { k: "y_te", label: "Phòng khám, cơ sở y tế, dưỡng lão", need: ["dt", "tang"],
+      pl1: s => (ge(s.tang, 2) || ge(s.dt, 50)) ? "mục 4 (≥2 tầng hoặc ≥50 m²)" : s.dt === null && s.tang === null ? null : false,
+      pl2: s => s.dt === null && s.tang === null ? null : (ge(s.tang, 5) || ge(s.dt, 2000)) ? 1 : (ge(s.tang, 3) || ge(s.dt, 300)) ? 2 : 0, pl2m: "mục 5",
+      o1: () => "mục 4", o2: s => (ge(s.tang, 5) || ge(s.kt, 5000)) },
+    { k: "mam_non", label: "Nhà trẻ, mẫu giáo, mầm non", need: ["dt", "cho"],
+      pl1: () => "mục 2", pl2: s => s.dt === null && s.cho === null ? null : (ge(s.cho, 150) || ge(s.dt, 2000)) ? 1 : (ge(s.cho, 50) || ge(s.dt, 500)) ? 2 : 0, pl2m: "mục 2",
+      o1: () => "mục 3", o2: s => (ge(s.cho, 350) || ge(s.kt, 5000)) },
+    { k: "giao_duc", label: "Trường học, trung tâm đào tạo, dạy học", need: ["dt", "tang"],
+      pl1: () => "mục 2", pl2: s => s.dt === null && s.tang === null ? null : (ge(s.tang, 5) || ge(s.dt, 3000)) ? 1 : (ge(s.tang, 3) || ge(s.dt, 1500)) ? 2 : 0, pl2m: "mục 3",
+      o1: () => "mục 3", o2: s => ge(s.kt, 5000) },
+    { k: "the_thao", label: "Phòng tập, hồ bơi, cơ sở thể thao", need: ["dt", "tang"],
+      pl1: s => (ge(s.tang, 2) || ge(s.dt, 50)) ? "mục 5 (≥2 tầng hoặc ≥50 m²)" : s.dt === null && s.tang === null ? null : false,
+      pl2: s => s.dt === null && s.cho === null ? null : (ge(s.cho, 5000) || ge(s.dt, 5000)) ? 1 : (ge(s.cho, 1000) || ge(s.dt, 1000)) ? 2 : 0, pl2m: "mục 7",
+      o1: () => "mục 11", o2: s => ge(s.kt, 5000) },
+    { k: "kho", label: "Kho hàng hóa, vật tư cháy được", need: ["dt"], warm: true,
+      pl1: s => (ge(s.kt, 2500) || ge(s.dt, 500)) ? "mục 23 (≥2.500 m³ hoặc ≥500 m²)" : s.dt === null && s.kt === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 2000 ? 1 : s.dt >= 200 ? 2 : 0, pl2m: "mục 30",
+      o1: () => "mục 19", o2: s => ge(s.kt, 5000) },
+    { k: "bai_chua", label: "Bãi chứa hàng hóa, phế liệu cháy được", need: ["dt"], warm: true,
+      pl1: s => ge(s.dt, 500) ? "mục 34 (≥500 m²)" : s.dt === null ? null : false, pl2: () => 0,
+      o1: s => ge(s.dt, 500) ? "mục 19" : s.dt === null ? null : false, o2: () => false },
+    { k: "san_xuat", label: "Cơ sở sản xuất, xưởng", need: ["dt"],
+      pl1: s => (ge(s.kt, 2500) || ge(s.dt, 500)) ? "mục 22 (≥2.500 m³ hoặc ≥500 m²)" : s.dt === null && s.kt === null ? null : false,
+      pl2: () => null, pl2m: "mục 27–29 (theo hạng nguy hiểm cháy nổ A–E)",
+      o1: () => "mục 17", o2: () => null },
+    { k: "ton_giao", label: "Cơ sở tôn giáo, tín ngưỡng", need: ["dt", "tang"],
+      pl1: s => (ge(s.tang, 2) || ge(s.dt, 100)) ? "mục 9 (≥2 tầng hoặc ≥100 m²)" : s.dt === null && s.tang === null ? null : false,
+      pl2: s => s.dt === null ? null : s.dt >= 3000 ? 1 : s.dt >= 500 ? 2 : 0, pl2m: "mục 11",
+      o1: () => "mục 9", o2: () => false },
+    { k: "khac", label: "Khác / không thuộc các loại trên", need: [] }
+  ];
+  const PC_BY = Object.fromEntries(PC_TYPES.map(t => [t.k, t]));
+  const pcNum = v => { const n = parseFloat(String(v ?? "").replace(/\./g, "").replace(",", ".")); return isFinite(n) ? n : null; };
+  // tính gợi ý
+  function pcccSuggest(p) {
+    p = p || {};
+    let T = PC_BY[p.loai]; if (!T) return null;
+    if (T.same) T = Object.assign({}, PC_BY[T.same], { k: T.k, label: T.label, need: T.need });
+    if (T.k === "khac") return { loai: T.label, muc: "", n105: "Chưa xác định – chọn tay nếu cần", n50: "Chưa xác định", missing: [] };
+    const s = { dt: pcNum(p.dt), tang: pcNum(p.tang), kt: pcNum(p.kt), cho: pcNum(p.cho), khi: pcNum(p.khi) };
+    const NEED = { dt: "diện tích sàn", tang: "số tầng", cho: "sức chứa", khi: "lượng khí đốt (kg)" };
+    const missing = (T.need || []).filter(k => s[k] === null).map(k => NEED[k]);
+    const a1 = T.pl1 ? T.pl1(s) : false, a2 = T.pl2 ? T.pl2(s) : 0;
+    let n105 = a1 === null ? "Thiếu số liệu để xác định" : a1 ? `Thuộc diện quản lý PCCC (PL I ${a1})` : "Không thuộc diện quản lý PCCC";
+    if (a1) n105 += a2 === null ? ` · Nhóm nguy hiểm cháy nổ: cần xác định${T.pl2m ? " (PL II " + T.pl2m + ")" : ""}` : a2 === 1 ? ` · Nguy hiểm cháy nổ NHÓM 1 (PL II ${T.pl2m})` : a2 === 2 ? ` · Nguy hiểm cháy nổ NHÓM 2 (PL II ${T.pl2m})` : " · Không thuộc nhóm nguy hiểm cháy nổ";
+    const b1 = T.o1 ? T.o1(s) : false, b2 = T.o2 ? T.o2(s) : false, b3 = T.o3 ? T.o3(s) : undefined;
+    let n50 = b1 === null ? "Thiếu số liệu để xác định" : b1 ? `Thuộc diện quản lý PCCC (PL I ${b1})` : "Không thuộc diện quản lý PCCC";
+    if (b1) {
+      n50 += b2 === null ? " · Nguy hiểm cháy nổ: cần xác định" : b2 ? " · Có nguy hiểm cháy nổ (PL II)" : " · Không thuộc PL II";
+      n50 += b2 ? " · Công an quản lý (PL III)" : b3 === undefined || b3 === null ? " · Cấp quản lý: cần xác định (PL III / PL IV)" : b3 ? " · Công an quản lý (PL III)" : " · UBND cấp xã quản lý (PL IV)";
+    }
+    let muc = "";
+    if (T.hot) muc = a1 === false ? "cam" : "do";                 // xăng dầu, gas, karaoke, hàng dễ cháy: luôn cảnh báo
+    else if (a2 === 1) muc = "do";
+    else if (a2 === 2 || (T.warm && a1)) muc = "cam";
+    else if (a1) muc = "vang";
+    else if (a1 === false) muc = "khong";
+    return { loai: T.label, muc, n105, n50, missing };
+  }
+  const pcKey = p => JSON.stringify([p.loai || "", p.dt || "", p.tang || "", p.kt || "", p.cho || "", p.khi || ""]);
+  function pcState(r) {
+    const p = r && r.PCCC; if (!p || !p.loai) return { has: false };
+    const sg = pcccSuggest(p) || {};
+    const muc = p.ok ? (p.muc ?? sg.muc) : sg.muc;
+    return { has: true, p, sg, muc, ok: Boolean(p.ok), stale: Boolean(p.ok) && p.okKey !== pcKey(p) };
+  }
+  function pcText(p) {
+    if (!p || !p.loai) return "";
+    const st = pcState({ PCCC: p });
+    const m = st.muc && PC_MUC[st.muc] ? PC_MUC[st.muc].label.replace(/^\S+\s/, "") : "";
+    return [st.sg.loai, m && "Mức: " + m, "NĐ 105/2025: " + (p.ok ? p.n105 : st.sg.n105), "NĐ 50/2024: " + (p.ok ? p.n50 : st.sg.n50), p.ok ? "Đã xác nhận" : "Chưa xác nhận"].filter(Boolean).join(" · ");
+  }
+  let draftPccc = {};
+  function pcccFormHtml() {
+    const p = draftPccc;
+    const inp = (k, lab, ph) => `<div class="form-field"><label>${lab}</label><input type="text" inputmode="decimal" value="${esc(p[k] || "")}" placeholder="${ph}" oninput="draftPccc['${k}'] = this.value.replace(/[^0-9.,]/g, ''); this.value = draftPccc['${k}']; renderPcccSuggest()" /></div>`;
+    return `<div class="sub-box" id="pcccBox"><div class="sub-box-header"><strong>🔥 Phòng cháy chữa cháy</strong></div>
+      <div class="fgrid">
+        <div class="form-field full"><label>Loại hình cơ sở</label><select onchange="draftPccc.loai = this.value; formDirty = true; document.getElementById('pcccBox').outerHTML = pcccFormHtml(); renderPcccSuggest()">
+          <option value="">— Chọn loại hình —</option>${PC_TYPES.map(t => `<option value="${t.k}" ${p.loai === t.k ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>
+        ${inp("dt", "Tổng diện tích sàn / kinh doanh (m²)", "vd 120")}
+        ${inp("tang", "Số tầng", "vd 3")}
+        ${inp("kt", "Khối tích (m³) – không bắt buộc", "vd 1500")}
+        ${["gara", "mam_non", "the_thao"].includes(p.loai) ? inp("cho", p.loai === "gara" ? "Sức chứa (số xe ô tô)" : p.loai === "mam_non" ? "Số cháu" : "Số chỗ ngồi", "vd 60") : ""}
+        ${p.loai === "khi_dot" ? inp("khi", "Lượng khí đốt tồn chứa (kg)", "vd 300") : ""}
+      </div>
+      <div id="pcccSuggest" class="pc-sg"></div></div>`;
+  }
+  function renderPcccSuggest() {
+    formDirty = true;
+    const el = document.getElementById("pcccSuggest"); if (!el) return;
+    const sg = pcccSuggest(draftPccc);
+    if (!sg) { el.innerHTML = `<span class="note">Chọn loại hình để phần mềm gợi ý phân loại.</span>`; return; }
+    const changed = draftPccc.ok && draftPccc.okKey !== pcKey(draftPccc);
+    const muc = draftPccc.ok && !changed ? draftPccc.muc : sg.muc;
+    el.innerHTML = `
+      <div class="pc-row"><span class="note">Gợi ý theo NĐ 105/2025 (mới):</span><div>${esc(sg.n105)}</div></div>
+      <div class="pc-row"><span class="note">Gợi ý theo NĐ 50/2024 (cũ):</span><div>${esc(sg.n50)}</div></div>
+      ${sg.missing.length ? `<div class="pc-row" style="color:var(--t-doing)">⚠️ Cần bổ sung: ${esc(sg.missing.join(", "))} để phân loại chính xác</div>` : ""}
+      <div class="pc-row"><span class="note">Mức cảnh báo:</span>
+        <select onchange="draftPccc.muc = this.value; draftPccc.ok = 1; draftPccc.okKey = pcKey(draftPccc); draftPccc.n105 = pcccSuggest(draftPccc).n105; draftPccc.n50 = pcccSuggest(draftPccc).n50; renderPcccSuggest()">
+          ${Object.entries(PC_MUC).map(([k, v]) => `<option value="${k}" ${muc === k ? "selected" : ""}>${v.label}${k === sg.muc ? " (gợi ý)" : ""}</option>`).join("")}
+          ${!muc ? `<option value="" selected>— Chưa xác định —</option>` : ""}
+        </select></div>
+      <div class="pc-row">${draftPccc.ok && !changed ? `<span class="tag tg-ok">✓ Đã xác nhận</span>` : `<button type="button" class="btn sm pri" onclick="pcConfirm()">✓ Xác nhận gợi ý</button>${changed ? ` <span class="note" style="color:var(--red)">Số liệu đã đổi – xác nhận lại</span>` : ""}`}</div>`;
+  }
+  function pcConfirm() {
+    const sg = pcccSuggest(draftPccc); if (!sg) return;
+    Object.assign(draftPccc, { ok: 1, okKey: pcKey(draftPccc), muc: sg.muc, n105: sg.n105, n50: sg.n50 });
+    renderPcccSuggest();
+  }
+  function pcBulkConfirm(ids) {
+    const rows = (db.cosokd || []).filter(r => (!ids || ids.includes(r.id)) && pcState(r).has && (!pcState(r).ok || pcState(r).stale));
+    if (!rows.length) return toast("Không có cơ sở nào cần xác nhận");
+    if (!confirm(`Xác nhận phân loại PCCC theo gợi ý cho ${rows.length} cơ sở?\n(Có thể bấm ↩ Hoàn tác)`)) return;
+    pushUndoSnapshot(`Xác nhận PCCC ${rows.length} cơ sở`);
+    const now = Date.now();
+    rows.forEach(r => { const sg = pcccSuggest(r.PCCC); Object.assign(r.PCCC, { ok: 1, okKey: pcKey(r.PCCC), muc: sg.muc, n105: sg.n105, n50: sg.n50 }); r.updatedAt = now; });
+    persist(); updateList(); toast(`Đã xác nhận ${rows.length} cơ sở`);
+  }
+
+  function hhDtStatsHtml() {
+    const x = dtIndex(); if (!x.hh.size) return "";
+    let a = 0, b = 0, c3 = 0; x.hh.forEach(n => { if (n >= 3) c3++; else if (n === 2) b++; else a++; });
+    const people = (db.nhankhau || []).filter(r => hhDtCount(r) > 0).length;
+    return `<div class="panel"><div class="stat-section-title"><span>Hộ đối tượng</span><a href="javascript:void(0)" class="note" onclick="goSection('nhankhau', {quick: 'hhdt'})">Mở danh sách ${people} người ›</a></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><span class="tag tg-warn">🟡 1 đối tượng: <b>${a}</b> hộ</span><span class="tag tg-orange">🟠 2 đối tượng: <b>${b}</b> hộ</span><span class="tag tg-red">🔴 từ 3 đối tượng: <b>${c3}</b> hộ</span></div></div>`;
+  }
+  function pcStatsHtml() {
+    const cs = db.cosokd || []; if (!cs.length) return "";
+    const kpCol = hasCol("cosokd", "KP");
+    const groups = new Map();
+    cs.forEach(r => { const k = kpCol ? (kpNorm(r.KP) || "Chưa có KP") : "Tất cả"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    const cols = [["do", "🔴 Rất cao"], ["cam", "🟠 Cao"], ["vang", "🟡 Diện quản lý"], ["khong", "Không thuộc diện"], ["none", "Chưa phân loại"]];
+    const cnt = (rs, k) => rs.filter(r => k === "none" ? !pcState(r).has : pcState(r).muc === k).length;
+    const cell = (rs, k) => { const n = cnt(rs, k); return `<td style="text-align:right">${n ? `<a href="javascript:void(0)" onclick="goSection('cosokd', {quick: 'pc:${k}'})">${n}</a>` : `<span class="note">0</span>`}</td>`; };
+    const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+    return `<div class="panel"><div class="stat-section-title"><span>🔥 Cơ sở kinh doanh theo mức nguy cơ cháy nổ</span><span class="note">Bấm vào số để mở danh sách</span></div>
+      <div class="table-container"><table class="stat-matrix-table"><thead><tr><th>${kpCol ? "Khu phố" : ""}</th><th style="text-align:right">Tổng</th>${cols.map(([, l]) => `<th style="text-align:right;white-space:nowrap">${l}</th>`).join("")}</tr></thead>
+      <tbody>${keys.map(k => `<tr><td>${esc(k)}</td><td style="text-align:right">${groups.get(k).length}</td>${cols.map(([c]) => cell(groups.get(k), c)).join("")}</tr>`).join("")}
+      ${keys.length > 1 ? `<tr style="font-weight:700"><td>Tổng</td><td style="text-align:right">${cs.length}</td>${cols.map(([c]) => cell(cs, c)).join("")}</tr>` : ""}</tbody></table></div></div>`;
+  }
+
+  // ===== v5.1 – Ý 11: ảnh đại diện Đối tượng =====
+  let draftAvatar = "";
+  function avaCompress(src, max = 800, q = 0.8) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", q));
+      };
+      img.onerror = () => rej(new Error("Không đọc được ảnh"));
+      img.src = src;
+    });
+  }
+  function avatarBoxHtml() {
+    return `<div class="ava-box" id="avaBox">
+      <div class="ava-big" onclick="if (draftAvatar) openViewer('dava', null, 0)">${draftAvatar ? `<img src="${draftAvatar}" alt="" />` : "👤"}</div>
+      <div class="ava-act"><strong>Ảnh đại diện</strong>
+        <div class="row" style="gap:6px">
+          <label class="btn sm" style="cursor:pointer">📷 Chụp ảnh<input type="file" accept="image/*" capture="user" style="display:none" onchange="onAvatarFile(event)" /></label>
+          <label class="btn sm" style="cursor:pointer">🖼 Chọn ảnh<input type="file" accept="image/*" style="display:none" onchange="onAvatarFile(event)" /></label>
+          ${draftAvatar ? `<button type="button" class="btn sm btn-danger" onclick="draftAvatar=''; formDirty=true; refreshAvatarBox()">Gỡ ảnh</button>` : ""}
+        </div><span class="note">Ảnh được thu nhỏ & mã hóa cùng dữ liệu. Ảnh khác đưa vào Tài liệu lưu trữ.</span></div></div>`;
+  }
+  function refreshAvatarBox() { const b = document.getElementById("avaBox"); if (b) b.outerHTML = avatarBoxHtml(); renderSubjectDocsList(); }
+  function onAvatarFile(e) {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const url = URL.createObjectURL(f);
+    avaCompress(url).then(d => { draftAvatar = d; formDirty = true; refreshAvatarBox(); toast(`Đã đặt ảnh đại diện (${fmtMB(attSizeMB({ file_data: d }))})`); })
+      .catch(err => toast(err.message)).finally(() => URL.revokeObjectURL(url));
+  }
+  function docAsAvatar(idx) {
+    const d = draftSubjectDocs[idx]; if (!d || !d.file_data) return;
+    avaCompress(d.file_data).then(x => { draftAvatar = x; formDirty = true; refreshAvatarBox(); toast("Đã đặt làm ảnh đại diện"); }).catch(err => toast(err.message));
+  }
+  function avatarHtml(tableKey, r, name) {
+    if (tableKey === "doituong" && r.AVATAR) return `<div class="av av-img" onclick="event.stopPropagation(); openViewer('ava', ${r.id}, 0)" title="Xem ảnh"><img src="${r.AVATAR}" alt="" loading="lazy" /></div>`;
+    return `<div class="av">${esc(initialOf(name))}</div>`;
+  }
+
   // ----- v5.0: phát hiện quan hệ gia đình (cha / mẹ / vợ chồng) -----
   const REL_ROLES = [
     { role: "cha", label: "cha", g: "Nam", parent: true },
@@ -3096,7 +3501,7 @@
     return out;
   }
   const nameFold = v => foldVN(String(v || "")).replace(/\s+/g, " ").trim();
-  const genderOf = r => { const g = foldVN(r.GIOI_TINH || ""); return g.startsWith("nam") ? "Nam" : g.startsWith("nu") ? "Nữ" : ""; };
+  const genderOf = r => { const g = foldVN(r.GIOI_TINH || ""); if (g.startsWith("nam")) return "Nam"; if (g.startsWith("nu")) return "Nữ"; const i = cccdInfo(r.DINH_DANH); return i ? i.gender : ""; };
   const birthYear = r => { const m = String(formatDateDDMMYYYY(r.NGAY_SINH || "") || r.NGAY_SINH || "").match(/(\d{4})$/); return m ? +m[1] : 0; };
   let _relIdx = null;
   function relIndex() {
@@ -3146,9 +3551,18 @@
     REL_ROLES.forEach(R => {
       const c = idx.cols[R.role];
       if (!c.name && !c.id) return;
+      // v5.1: đọc thẳng số CCCD cha/mẹ (kể cả khi cha mẹ không có hồ sơ)
+      const pidv = c.id ? String(a[c.id] || "").trim() : "";
+      const pinfo = R.parent ? cccdInfo(pidv) : null;
+      if (pinfo) {
+        const k1 = R.role + ":" + c.id + ":gt", k2 = R.role + ":" + c.id + ":tuoi";
+        if (pinfo.gender !== R.g && !skip[k1]) out.push({ kind: "conflict", key: k1, field: c.id, value: "gt", role: R.role, bId: 0, why: "theo số CCCD", text: `CCCD ${R.label} ${pidv} là của người ${pinfo.gender.toLowerCase()} – kiểm tra lại` });
+        const ya = birthYear(a) || (cccdInfo(a.DINH_DANH) || {}).year;
+        if (ya && pinfo.year > ya - 12 && !skip[k2]) out.push({ kind: "conflict", key: k2, field: c.id, value: "tuoi", role: R.role, bId: 0, why: "theo số CCCD", text: `CCCD ${R.label} ghi sinh năm ${pinfo.year}, không lớn hơn con (sinh ${ya}) đủ 12 tuổi` });
+      }
       const f = relFind(a, R, idx); if (!f) return;
       const b = f.b, why = f.how === "id" ? `theo CCCD ${R.label}` : f.how === "ten" ? "cùng hộ, trùng tên" : "theo quan hệ với chủ hộ";
-      const push = o => { o.key = R.role + ":" + o.field + ":" + o.value; if (!skip[o.key]) out.push(Object.assign(o, { role: R.role, bId: b.id, why })); };
+      const push = o => { o.key = R.role + ":" + o.field + ":" + o.value; if (!skip[o.key] && !out.some(x => x.key === o.key)) out.push(Object.assign(o, { role: R.role, bId: b.id, why })); };
       if (c.name && !String(a[c.name] || "").trim() && b.HO_TEN) push({ kind: "fill", field: c.name, value: b.HO_TEN, text: `Thiếu họ tên ${R.label} → điền “${b.HO_TEN}”` });
       if (c.id && !String(a[c.id] || "").trim() && String(b.DINH_DANH || "").trim()) push({ kind: "fill", field: c.id, value: String(b.DINH_DANH).trim(), text: `Thiếu CCCD ${R.label} → điền ${b.DINH_DANH} (${b.HO_TEN || ""})` });
       if (f.how === "id") {
@@ -3247,9 +3661,9 @@
         <div class="hh-mn"><a href="javascript:void(0)" onclick="hhOpenPerson(${r.id})"><b>${esc(r.HO_TEN || "")}</b></a>${mq ? ` <span class="note">· ${esc(mq)}</span>` : ""}
           <div class="note">${esc(formatDateDDMMYYYY(r.NGAY_SINH || "") || "")}${a !== "" ? ` (${a}t)` : ""}${r.DINH_DANH ? ` · ĐD ${esc(r.DINH_DANH)}` : ""}</div>
           ${rc !== "co_o" ? `<div class="note">Nơi ở: ${esc(r.NOI_O_HIEN_TAI || "—")}</div>` : ""}</div>
-        <span class="tag ${RES[rc].cls}">${RES[rc].label}</span></div>`;
+        <span class="hh-tags">${dtOf(r) ? `<span class="tag tg-red clickable" onclick="openDtOf(${r.id})">⚖️ Đối tượng</span>` : ""}<span class="tag ${RES[rc].cls}">${RES[rc].label}</span></span></div>`;
     };
-    document.getElementById("hhTitle").innerHTML = `🏠 Hộ ${esc(head.CHU_HO || head.HO_TEN || "")}`;
+    document.getElementById("hhTitle").innerHTML = `🏠 Hộ ${esc(head.CHU_HO || head.HO_TEN || "")} ${hhDtTag(mem.filter(r => dtOf(r)).length)}`;
     document.getElementById("hhBody").innerHTML = `
       <div class="note" style="margin-bottom:8px">Số HSCT <b>${esc(hs)}</b>${head.HKTT ? ` · ${esc(head.HKTT)}` : ""}${head.KP ? ` · ${esc(kpNorm(head.KP))}` : ""}</div>
       <div class="hh-stat"><span class="hh-big">Có ở <b>${cnt.co_o || 0}/${mem.length}</b></span>
@@ -3434,6 +3848,7 @@
         <span style="color:#8a8378; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${doc.file_name}">📎 ${doc.file_name}</span>
         <div class="action-group">
           ${attButtons("ddoc", null, idx, doc, false)}
+          ${String(doc.file_type || "").startsWith("image/") && activeModalTableKey === "doituong" ? `<button type="button" class="btn btn-sm" title="Đặt làm ảnh đại diện" onclick="docAsAvatar(${idx})">🙂 Ảnh đại diện</button>` : ""}
           <button type="button" class="btn btn-danger btn-sm" onclick="removeSubjectDoc(${idx})">Gỡ</button>
         </div>
       </div>
@@ -3538,6 +3953,20 @@
     if (tKey === "doituong") {
       record.TIEN_AN_TIEN_SU = taFinalize();
       record.TAI_LIEU_LUU_TRU = draftSubjectDocs;
+      if (draftAvatar) record.AVATAR = draftAvatar; else delete record.AVATAR;
+    }
+    if (tKey === "cosokd" && hasCol("cosokd", "PCCC")) {
+      if (draftPccc.loai) {
+        const p = Object.assign({}, draftPccc);
+        if (p.ok && p.okKey !== pcKey(p)) { delete p.ok; delete p.okKey; delete p.muc; delete p.n105; delete p.n50; }
+        record.PCCC = p;
+      } else delete record.PCCC;
+    }
+    { // v5.1: giới tính khác CCCD → hỏi lại
+      const gk = genderColOf(tKey), info = cccdInfo(record[nkIdKey(tKey)]);
+      if (gk && info && String(record[gk] || "") !== info.gender) {
+        if (!record[gk] || confirm(`Giới tính đang chọn “${record[gk]}” nhưng số CCCD là của người ${info.gender}.\n\nOK = lưu theo CCCD (${info.gender})\nHủy = giữ “${record[gk]}”`)) record[gk] = info.gender;
+      }
     }
     if (tKey === "cosokd") {
       record.GIAY_PHEP_KD = {
@@ -3896,6 +4325,8 @@
       </div>
 
       ${areaStatsHtml()}
+      ${hhDtStatsHtml()}
+      ${pcStatsHtml()}
 
       <!-- 2. THỐNG KÊ ĐỐI TƯỢNG -->
       <div class="panel">
@@ -5058,7 +5489,7 @@ ${qrMatrix.toString()}
     const spec = [{ h: "STT", w: 6, t: "n" }].concat(cols.map(c => {
       const h = c.label.replace(" (Tự động)", "");
       const t = c.type === "dob_ddmmyyyy" || c.type === "date" ? "d" : (c.type === "id12" || c.type === "phone" || c.type === "select") ? "c" : c.type === "auto_age" ? "n" : "s";
-      const w = ["multi_tien_an", "subject_docs", "license_doc"].includes(c.type) ? 40 : /HKTT|NƠI|ĐỊA CHỈ|GHI CHÚ/.test(h) ? 34 : /TÊN/.test(h) ? 24 : t === "d" ? 13 : 15;
+      const w = ["multi_tien_an", "subject_docs", "license_doc", "pccc"].includes(c.type) ? 40 : /HKTT|NƠI|ĐỊA CHỈ|GHI CHÚ/.test(h) ? 34 : /TÊN/.test(h) ? 24 : t === "d" ? 13 : 15;
       return { h, w, t };
     }));
     const data = rows.map((r, i) => [i + 1].concat(cols.map(c => {
@@ -5152,7 +5583,7 @@ ${qrMatrix.toString()}
   KEY_SYN.__RES_ngoai_xa = ["di ngoai xa trong tinh", "di ngoai xa", "ngoai xa trong tinh", "di ngoai phuong", "di xa khac"];
   KEY_SYN.__RES_trong_xa = ["di trong xa", "trong xa", "di trong phuong"];
   function importableCols(tableKey) {
-    return (schema[tableKey] || []).filter(c => !["auto_age", "auto_residency_status", "auto_area", "multi_tien_an", "subject_docs", "license_doc"].includes(c.type))
+    return (schema[tableKey] || []).filter(c => !["auto_age", "auto_residency_status", "auto_area", "multi_tien_an", "subject_docs", "license_doc", "pccc"].includes(c.type))
       .concat(tableKey === "nhankhau" ? MARK_COLS : [])
       .concat(impData && impData.tableKey === tableKey && impData.newCols ? Object.values(impData.newCols) : []);
   }
@@ -5297,6 +5728,7 @@ ${qrMatrix.toString()}
       const t = specFor(tableKey).title;
       if (t && !item[t]) continue;           // dòng không có tên → bỏ (dòng tổng, chữ ký…)
       if (t && /^(tong|cong|nguoi lap|lap bieu|xac nhan|ky ten|truong|ghi chu|ngay \d|danh sach)/.test(foldVN(item[t]))) continue;
+      if (applyCccdGender(tableKey, item)) Object.defineProperty(item, "_gFix", { value: true });
       if (tableKey === "nhankhau" && !item.LOAI_CU_TRU) { item.LOAI_CU_TRU = (impData.opt && impData.opt.cuTru) || "Thường trú"; Object.defineProperty(item, "_cuTruAuto", { value: true }); }
       if (dobCol && item[dobCol.key] && !parseDateParts(item[dobCol.key])) a.dobBad.push(String(item[dobCol.key]));
       out.push(item);
@@ -5479,6 +5911,8 @@ ${qrMatrix.toString()}
         for (let i = a.headerEnd + 1; i < a.sh.rows.length; i++) idMapped.forEach(([ci]) => { const d = String(((a.sh.rows[i] || [])[ci]) ?? "").replace(/\D/g, ""); if (d.length === 11) fixed++; });
         recs.forEach(r => idMapped.forEach(([, k]) => { const v = String(r[k] || "").trim(); if (!v) return; if (tableKey === "nhankhau" && k === nkIdKey(tableKey) && isCmnd9(v)) cm++; else if (!isValidId12(v) && !isCmnd9(v)) bad++; }));
         return (fixed ? `<div class="note" style="color:var(--pri)">✓ Đã thêm số 0 ở đầu cho <b>${fixed}</b> số định danh bị Excel làm mất số 0</div>` : "") +
+               (recs.filter(r => r._gFix).length ? `<div class="note" style="color:var(--pri)">✓ Điền / sửa giới tính theo số CCCD cho <b>${recs.filter(r => r._gFix).length}</b> dòng</div>` : "") +
+               (recs.filter(r => yobFlag(tableKey, r)).length ? `<div class="warnbox">⚠️ <b>${recs.filter(r => yobFlag(tableKey, r)).length}</b> dòng có năm sinh không khớp số CCCD — vẫn nhập và gắn nhãn để rà lại.</div>` : "") +
                (cm ? `<div class="warnbox">⚠️ <b>${cm}</b> người đang dùng <b>CMND 9 số</b> — CMND hết giá trị từ 01/01/2025. Vẫn nhập và gắn nhãn “CMND 9 số” để rà soát.</div>` : "") +
                (bad ? `<div class="warnbox">⚠️ <b>${bad}</b> số định danh không bắt đầu bằng 0 hoặc chưa đủ 12 số — vẫn được nhập và đánh dấu “Kiểm tra định danh” để rà lại.</div>` : "");
       })()}
