@@ -413,6 +413,50 @@
     .hen-h.qua { color: var(--red); }
     @media (max-width: 640px) { .hen { flex-wrap: wrap; } .hen-b { max-width: 100%; width: 100%; justify-content: flex-start; } }
     #dienBox { grid-column: 1 / -1; }
+    /* v5.6 */
+    .home-quick { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .home-quick button { border: 1px solid var(--line, #e5ddd0); background: #fffdf9; border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 2px; }
+    .home-quick small { color: var(--muted); font-size: 12px; }
+    .home-quick .hq-scan { flex-direction: row; align-items: center; gap: 12px; background: #2f6f6b; color: #fff; border-color: #2f6f6b; }
+    .home-quick .hq-scan small { color: #d9ece9; display: block; }
+    .home-quick .hq-scan b { font-size: 17px; display: block; }
+    .home-quick .hq-i { font-size: 28px; }
+    .home-quick .hq-b b { font-size: 17px; }
+    .home-quick .hq-b.warn b { color: var(--red); }
+    body.has-bg .home-quick button:not(.hq-scan) { background: rgba(255,253,249,.95); }
+    @media (max-width: 760px) { .home-quick { grid-template-columns: 1fr 1fr; gap: 10px; } .home-quick .hq-scan { grid-column: 1 / -1; } }
+    .wbar { flex-direction: column; align-items: stretch; gap: 6px; background: #fff6f3; border: 1px solid #f1d4cc; border-radius: 10px; padding: 8px 10px; }
+    .wb-i { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .wb-i.ok { opacity: .85; }
+    .ktbar { border-top: 1px dashed var(--line, #e5ddd0); padding-top: 6px; }
+    .kt-h { width: 100%; }
+    .kt-h summary { cursor: pointer; color: var(--pri, #2f6f6b); font-size: 13.5px; }
+    .kt-i { padding: 6px 4px; border-bottom: 1px solid #f0ebe2; font-size: 13.5px; }
+    .kt-i.clickable { cursor: pointer; }
+    .kt-i.clickable:hover { background: #f7f3ec; }
+    .kt-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; }
+    .kt-p { position: relative; }
+    .kt-p img { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; cursor: pointer; display: block; }
+    .kt-p .ib { position: absolute; top: 2px; right: 2px; background: rgba(255,255,255,.9); }
+    #ktModal { z-index: 895; }
+    .qs-ov { position: fixed; inset: 0; z-index: 890; background: #f4f1ea; display: none; flex-direction: column; }
+    .qs-ov.open { display: flex; }
+    .qs-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #e5ddd0; }
+    .qs-top .sp { flex: 1; }
+    .qs-tg { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+    .qs-wrap { flex: 1; overflow: auto; padding: 12px; max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .qs-cam { position: relative; background: #111; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3; max-height: 46vh; }
+    .qs-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .qs-frame { position: absolute; inset: 14% 22%; border: 3px solid rgba(255,255,255,.9); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0,0,0,.28); }
+    .qs-msg { text-align: center; font-size: 14.5px; color: #3a3631; }
+    .qs-card { background: #fff; border: 1px solid #e5ddd0; border-left: 5px solid #79a98a; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+    .qs-card.dt { border-left-color: #c0392b; background: #fff8f6; }
+    .qs-card.new { border-left-color: #c98a1c; }
+    .qs-h { font-size: 16px; }
+    .qs-alert { background: #fdecea; color: #a12a1e; border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+    .qs-warn { background: #fff4e0; color: #7a5200; border-radius: 8px; padding: 6px 10px; }
+    .qs-ref summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+    .qs-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .hh { margin: 10px 2px 0; font-size: 13.5px; color: var(--muted); }
     .hh b { color: var(--text); }
     details.empties { grid-column: 1 / -1; }
@@ -583,6 +627,7 @@
         <button class="btn sm" onclick="dismissReminderToday()">Đã rõ hôm nay</button>
       </div>
     </div>
+    <div class="home-quick" id="homeQuick"></div>
     <div class="tiles" id="homeTiles"></div>
     <div class="home-foot" id="homeFoot"></div>
   </div>
@@ -634,6 +679,28 @@
     <div class="modal">
       <div class="modal-header"><span id="hhTitle">Cả hộ</span><button class="ib" onclick="closeHousehold()" aria-label="Đóng">✕</button></div>
       <div class="modal-body" id="hhBody"></div>
+    </div>
+  </div>
+  <div class="qs-ov" id="qsModal">
+    <div class="qs-top">
+      <button class="ib" onclick="qsClose()" aria-label="Đóng">✕</button>
+      <b>📷 Quét CCCD</b><div class="sp"></div>
+      <label class="qs-tg"><input type="checkbox" id="qsCont" onchange="qsToggleCont(this.checked)" /> Quét liên tục</label>
+      <button class="btn sm pri" onclick="qsEnd()">Kết thúc</button>
+    </div>
+    <div class="qs-wrap">
+      <div class="qs-cam"><video id="qsVideo" playsinline muted autoplay></video><div class="qs-frame"></div></div>
+      <div class="qs-msg" id="qsMsg">Đưa mã QR ở mặt trước thẻ CCCD vào khung</div>
+      <div class="row" style="justify-content:center;gap:8px"><label class="btn sm" style="cursor:pointer">🖼 Chọn ảnh thẻ<input type="file" accept="image/*" style="display:none" onchange="qsPickImage(event)" /></label></div>
+      <div id="qsRes"></div>
+      <div id="qsSess"></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="ktModal" onclick="if (event.target === this) closeKt()">
+    <div class="modal">
+      <div class="modal-header"><span id="ktTitle">Ghi kiểm tra</span><button class="ib" onclick="closeKt()" aria-label="Đóng">✕</button></div>
+      <div class="modal-body" id="ktBody"></div>
+      <div class="modal-footer"><button class="btn btn-danger" id="ktDelBtn" onclick="ktRemove()" style="margin-right:auto">🗑 Xóa lần này</button><button class="btn" onclick="closeKt()">Hủy</button><button class="btn pri" onclick="ktSave()">💾 Lưu</button></div>
     </div>
   </div>
   <div class="dv" id="docViewer">
@@ -797,9 +864,10 @@
   const DEFAULT_SCHEMA = {
     nhankhau: [
       { key: "HO_TEN", label: "HỌ TÊN", type: "text", required: true },
-      { key: "LOAI_CU_TRU", label: "LOẠI CƯ TRÚ", type: "select", options: ["Thường trú", "Tạm trú"] },
+      { key: "LOAI_CU_TRU", label: "LOẠI CƯ TRÚ", type: "select", options: ["Thường trú", "Tạm trú", "Chưa đăng ký thường trú/tạm trú"] },
       { key: "NGAY_SINH", label: "NGÀY SINH (dd/MM/yyyy)", type: "dob_ddmmyyyy" },
       { key: "DINH_DANH", label: "ĐỊNH DANH (12 số)", type: "id12" },
+      { key: "NGAY_CAP_CCCD", label: "NGÀY CẤP CCCD", type: "date", optional: true },
       { key: "TUOI", label: "TUỔI (Tự động)", type: "auto_age", source: "NGAY_SINH" },
       { key: "GIOI_TINH", label: "GIỚI TÍNH", type: "select", options: ["Nam", "Nữ"] },
       { key: "QUOC_TICH", label: "QUỐC TỊCH", type: "text", optional: true },
@@ -808,6 +876,7 @@
       { key: "SO_HSCT", label: "SỐ HSCT", type: "text" },
       { key: "HKTT", label: "HKTT", type: "text" },
       { key: "NOI_O_HIEN_TAI", label: "NƠI Ở HIỆN TẠI", type: "text" },
+      { key: "NGAY_DEN_O", label: "ĐẾN Ở TỪ NGÀY", type: "date", optional: true },
       { key: "TINH_TRANG_CU_TRU", label: "TÌNH TRẠNG CƯ TRÚ (Tự động)", type: "auto_residency_status" },
       { key: "NGAY_NHAP", label: "NGÀY NHẬP", type: "date" },
       { key: "HAN_TAM_TRU", label: "HẠN TẠM TRÚ", type: "date" },
@@ -1006,6 +1075,20 @@
       const i = schema.doituong.findIndex(c => c.key === "LOAI_DOI_TUONG");
       schema.doituong.splice(i >= 0 ? i + 1 : 0, 0, { key: "DIEN", label: "DIỆN CỤ THỂ · CĂN CỨ · THỜI HẠN", type: "dien", optional: true });
     }
+    // v5.6: loại cư trú "Chưa đăng ký thường trú/tạm trú", ngày cấp CCCD, ngày đến ở
+    if (Array.isArray(schema.nhankhau)) {
+      const lc = schema.nhankhau.find(c => c.key === "LOAI_CU_TRU");
+      if (lc && Array.isArray(lc.options) && !lc.options.includes(CDK)) lc.options = lc.options.concat([CDK]);
+      if (!schema.nhankhau.some(c => c.key === "NGAY_DEN_O")) {
+        const i = schema.nhankhau.findIndex(c => c.key === "NOI_O_HIEN_TAI");
+        schema.nhankhau.splice(i >= 0 ? i + 1 : schema.nhankhau.length, 0, { key: "NGAY_DEN_O", label: "ĐẾN Ở TỪ NGÀY", type: "date", optional: true });
+      }
+    }
+    ["nhankhau", "doituong"].forEach(t => {
+      if (!Array.isArray(schema[t]) || schema[t].some(c => c.key === "NGAY_CAP_CCCD")) return;
+      const i = schema[t].findIndex(c => c.key === "DINH_DANH");
+      schema[t].splice(i >= 0 ? i + 1 : schema[t].length, 0, { key: "NGAY_CAP_CCCD", label: "NGÀY CẤP CCCD", type: "date", optional: true });
+    });
     // v5.1: cột phân loại PCCC cho cơ sở kinh doanh
     if (Array.isArray(schema.cosokd) && !schema.cosokd.some(c => c.type === "pccc")) {
       const i = schema.cosokd.findIndex(c => c.key === "NGANH_NGHE");
@@ -1523,9 +1606,9 @@
   const TAM_HIDE_RE = /\b(so hsct|hsct|cha|me|vo|chong|dan toc|ton giao|hon nhan)\b/;
   const lblFold = l => foldVN(String(l || "").replace(/\s*\(.*?\)\s*/g, " ")).replace(/[^a-z0-9]+/g, " ").trim();
   function defaultHideTam(c) { const f = lblFold(c.label); return TAM_HIDE_RE.test(f) && !/\b(mqh|quan he)\b/.test(f); }
-  const OPTIONAL_KEYS = ["NGAY_NHAP", "HAN_TAM_TRU", "GHI_CHU", "LY_DO_KET_THUC", "SO_DIEN_THOAI", "KHU_VUC", "QUOC_TICH"];
+  const OPTIONAL_KEYS = ["NGAY_NHAP", "HAN_TAM_TRU", "NGAY_CAP_CCCD", "NGAY_DEN_O", "GHI_CHU", "LY_DO_KET_THUC", "SO_DIEN_THOAI", "KHU_VUC", "QUOC_TICH"];
   function defaultOptional(c) { return OPTIONAL_KEYS.includes(c.key) || c.type === "phone" || /^COL_/.test(c.key) || ["auto_age", "auto_residency_status", "auto_area", "multi_tien_an"].includes(c.type); }
-  const isHiddenForRow = (tableKey, c, row) => tableKey === "nhankhau" && row && row.LOAI_CU_TRU === "Tạm trú" && c.hideTam;
+  const isHiddenForRow = (tableKey, c, row) => tableKey === "nhankhau" && row && ((c.key === "NGAY_DEN_O" && row.LOAI_CU_TRU !== "Chưa đăng ký thường trú/tạm trú") || (c.key === "HAN_TAM_TRU" && row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") || ((row.LOAI_CU_TRU === "Tạm trú" || row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") && c.hideTam));
 
   // ----- Sắp xếp ngẫu nhiên ổn định trong 1 lần vào mục -----
   function seededRank(id, seed) {
@@ -1628,7 +1711,7 @@
       if (CHA_RE.test(fc)) return "cha_cnbb";
       if (isForeignPlace(fc)) return "xuat_canh";
     }
-    if (row.LOAI_CU_TRU === "Tạm trú") return cur ? "co_o" : "chua_ro";
+    if (row.LOAI_CU_TRU === "Tạm trú" || row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") return cur ? "co_o" : "chua_ro";
     if (!cur) return "chua_ro";
     const h = splitAddress(row.HKTT), n = splitAddress(cur), home = homeArea();
     const sameCore = (h.coreKey && h.coreKey === n.coreKey) ||
@@ -1724,7 +1807,7 @@
         if (t.key === "doituong" && row.TINH_TRANG_QUAN_LY === "Đã kết thúc") return;
         const missingCols = [];
         cols.forEach(c => {
-          if (t.key === "nhankhau" && row.LOAI_CU_TRU === "Tạm trú" && (c.key === "HKTT" || c.hideTam)) return;
+          if (t.key === "nhankhau" && (row.LOAI_CU_TRU === "Tạm trú" || row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") && (c.key === "HKTT" || c.hideTam)) return;
           if (c.type === "subject_docs") {
             const docs = Array.isArray(row[c.key]) ? row[c.key] : [];
             if (!docs.length) missingCols.push(c.label);
@@ -1884,6 +1967,7 @@
     const nk = db.nhankhau || [], dt = db.doituong || [], cs = db.cosokd || [];
     const tt = nk.filter(r => r.LOAI_CU_TRU === "Thường trú").length;
     const tam = nk.filter(r => r.LOAI_CU_TRU === "Tạm trú").length;
+    const cdk = nk.filter(isCdk).length;
     const overdue = getOverdueTempRows().length;
     const dtDang = dt.filter(r => r.TINH_TRANG_QUAN_LY !== "Đã kết thúc").length;
     const csThieu = cs.filter(r => !isCosoProfileComplete(r)).length;
@@ -1903,7 +1987,7 @@
       </button>`;
     };
     document.getElementById("homeTiles").innerHTML =
-      tile("nhankhau", n(nk.length), `Thường trú ${n(tt)} · Tạm trú ${n(tam)}${overdue ? ` · <span style="color:var(--red)">${overdue} trễ hạn</span>` : ""}`, overdue || "") +
+      tile("nhankhau", n(nk.length), `Thường trú ${n(tt)} · Tạm trú ${n(tam)}${cdk ? ` · Chưa ĐK ${n(cdk)}` : ""}${overdue ? ` · <span style="color:var(--red)">${overdue} trễ hạn</span>` : ""}`, overdue || "") +
       tile("doituong", n(dt.length), `Đang quản lý ${n(dtDang)}`, "") +
       (() => { const r = cs.filter(x => pcState(x).muc === "do").length, o = cs.filter(x => pcState(x).muc === "cam").length;
         const pc = r || o ? `<br><span style="color:var(--red)">${r ? `🔴 ${r} nguy cơ rất cao` : ""}${r && o ? " · " : ""}${o ? `🟠 ${o} nguy cơ cao` : ""}</span>` : "";
@@ -1916,7 +2000,8 @@
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
-    document.getElementById("homeFoot").textContent = `Bản v5.5 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    renderHomeQuick();
+    document.getElementById("homeFoot").textContent = `Bản v5.6 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -2044,6 +2129,8 @@
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
       { key: "tt", label: "Thường trú", n: c(r => r.LOAI_CU_TRU === "Thường trú"), color: "#6b8fd6", keep: true },
       { key: "tam", label: "Tạm trú", n: c(r => r.LOAI_CU_TRU === "Tạm trú"), color: "#79a98a", keep: true },
+      { key: "chuadk", label: "🆕 Chưa đăng ký TT/TT", n: c(isCdk), color: "#c98a1c", keep: true },
+      { key: "dk30", label: "⚠️ Quá 30 ngày chưa ĐK tạm trú", n: c(r => wActive(warnByKey("dk30"), "nhankhau", r)), color: "#d27d72", hide0: true },
       { key: "overdue", label: "Trễ hạn tạm trú", n: c(isTempResidencyOverdue), color: "#d27d72" },
       { key: "res:co_o", label: "Có ở", n: c(r => getResidenceCode(r) === "co_o"), color: "#79a98a" },
       { key: "res:trong_xa", label: "Đi trong xã", n: c(r => getResidenceCode(r) === "trong_xa"), color: "#6b8fd6" },
@@ -2059,8 +2146,9 @@
       { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
       { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
-      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
-    ];
+      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true },
+      ...ktQuickDefs(tableKey, c)
+    ].concat(xnQuickDef(tableKey, c));
     if (tableKey === "doituong") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
       { key: "pl", label: "Diện pháp luật", n: c(r => r.LOAI_DOI_TUONG === "Quản lý theo diện pháp luật"), color: "#d27d72" },
@@ -2072,8 +2160,9 @@
       ...[...new Set(all.map(r => r.DIEN && r.DIEN.cu_the).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")).map(v => ({ key: "dien:" + v, label: v, n: c(r => r.DIEN && r.DIEN.cu_the === v), color: "#8a7fb8", hide0: true })),
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
       { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
-      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
-    ];
+      { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true },
+      ...ktQuickDefs(tableKey, c)
+    ].concat(xnQuickDef(tableKey, c));
     if (tableKey === "cosokd") return [
       { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
       { key: "du", label: "Hồ sơ đầy đủ", n: c(isCosoProfileComplete), color: "#79a98a" },
@@ -2085,14 +2174,35 @@
       { key: "pc:unconf", label: "PCCC chưa xác nhận", n: c(r => { const st = pcState(r); return st.has && (!st.ok || st.stale); }), color: "#b9b0a2", hide0: true },
       { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
       { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
-    ];
+    ].concat(xnQuickDef(tableKey, c));
     return [];
+  }
+  // v5.6: ô lọc theo lần kiểm tra + "Đã xác nhận"
+  function ktQuickDefs(t, c) {
+    return [
+      { key: "qrten", label: "⚠️ Họ tên khác thẻ CCCD", n: c(r => wActive(warnByKey("qrten"), t, r)), color: "#d27d72", hide0: true },
+      { key: "kthn", label: "✓ Kiểm tra hôm nay", n: c(r => ktLast(r) === isoToday()), color: "#79a98a", hide0: true },
+      { key: "ktqh", label: `⏰ Quá ${KT_LIMIT[t]} ngày chưa kiểm tra`, n: c(r => ktState(t, r).over), color: "#d27d72", hide0: true },
+      { key: "ktchua", label: "Chưa kiểm tra lần nào", n: c(r => ktState(t, r).never), color: "#b9b0a2", hide0: true }
+    ];
+  }
+  function xnQuickDef(t, c) {
+    if (!String(filters.quick || "").startsWith("xn:")) return [];
+    const w = warnByKey(filters.quick.slice(3)); if (!w) return [];
+    return [{ key: filters.quick, label: "✓ Đã xác nhận: " + w.label, n: c(r => wRaw(w, t, r) && wConf(w, t, r)), color: "#b9b0a2" }];
   }
   function quickMatch(tableKey, q, r) {
     if (!q) return true;
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
     if (q === "natflag") return natFlag(r);
     if (q === "nohsct") return missingHsct(r);
+    if (q === "chuadk") return isCdk(r);
+    if (q === "dk30") return wActive(warnByKey("dk30"), tableKey, r);
+    if (q === "qrten") return wActive(warnByKey("qrten"), tableKey, r);
+    if (q === "kthn") return ktLast(r) === isoToday();
+    if (q === "ktqh") return ktState(tableKey, r).over;
+    if (q === "ktchua") return ktState(tableKey, r).never;
+    if (q.startsWith("xn:")) { const w = warnByKey(q.slice(3)); return Boolean(w && wRaw(w, tableKey, r) && wConf(w, tableKey, r)); }
     if (q === "dienhet") { const s = dienStatus(r); return Boolean(s && s.days < 0); }
     if (q === "diensap") { const s = dienStatus(r); return Boolean(s && s.days >= 0 && s.days <= 30); }
     if (q.startsWith("dien:")) return Boolean(r.DIEN && r.DIEN.cu_the === q.slice(5));
@@ -2235,7 +2345,9 @@
     if ((tableKey === "nhankhau" || tableKey === "doituong") && yobFlag(tableKey, r)) t.push(`<span class="tag tg-red" title="CCCD ghi sinh năm ${cccdInfo(r[nkIdKey(tableKey)]).year}">⚠️ Năm sinh không khớp CCCD</span>`);
     if (tableKey === "nhankhau") { const d = dtOf(r); if (d) t.push(`<span class="tag tg-red clickable" onclick="event.stopPropagation(); openDtOf(${r.id})" title="Có trong danh sách Đối tượng – bấm để mở">⚖️ Đối tượng</span>`); t.push(hhDtTag(hhDtCount(r))); }
     if (tableKey === "cosokd") { const st = pcState(r); if (st.has && st.muc && st.muc !== "khong") t.push(`<span class="tag ${PC_MUC[st.muc].cls}">${PC_MUC[st.muc].label}</span>`); if (st.has && (!st.ok || st.stale)) t.push(`<span class="tag tg-grey">PCCC chưa xác nhận</span>`); }
-    if (cmndFlag(tableKey, r)) t.push(`<span class="tag tg-red" title="${CMND_MSG}">⚠️ CMND 9 số</span>`);
+    if (cmndFlag(tableKey, r)) t.push(wConf(warnByKey("cmnd"), tableKey, r) ? wTrackTag("cmnd", tableKey, r) : `<span class="tag tg-red" title="${CMND_MSG}">⚠️ CMND 9 số</span>`);
+    if (wActive(warnByKey("qrten"), tableKey, r)) t.push(`<span class="tag tg-red" title="Trên thẻ ghi: ${esc(r.QR_TEN)}">⚠️ Họ tên khác thẻ CCCD</span>`);
+    t.push(ktTags(tableKey, r));
     if (tableKey === "doituong") { if (r.DIEN && r.DIEN.cu_the) t.push(`<span class="tag tg-grey">${esc(r.DIEN.cu_the)}</span>`); const s = dienStatus(r); if (s && s.label) t.push(`<span class="tag ${s.cls}" title="Thời hạn đến ${esc(r.DIEN.den)}">${s.label}</span>`); }
     { const hs = henList().filter(h => !h.done && h.ref && h.ref.t === tableKey && h.ref.id === r.id); if (hs.length) { const nx = hs.sort((a, b) => a.when.localeCompare(b.when))[0]; const d = dayDiff(nx.when); t.push(`<span class="tag ${d < 0 ? "tg-red" : d === 0 ? "tg-warn" : "tg-grey"}" title="${esc(nx.text)}">📅 ${d < 0 ? "Hẹn quá hạn" : d === 0 ? "Hẹn hôm nay" : "Hẹn " + isoVN(nx.when).slice(0, 5)}</span>`); } }
     if (tableKey === "nhankhau") { const rs = relSuggest(r); if (rs.length) t.push(`<span class="tag ${rs.some(x => x.kind === "conflict") ? "tg-red" : "tg-warn"}" title="${esc(rs.map(x => x.text).join("; "))}">${rs.some(x => x.kind === "conflict") ? "⚠️ Mâu thuẫn quan hệ" : "🔗 Gợi ý quan hệ"}</span>`); }
@@ -2245,7 +2357,8 @@
     if (tableKey === "nhankhau") {
       if (r.LOAI_CU_TRU === "Tạm trú") t.push(`<span class="tag tg-ok">Tạm trú</span>`);
       else if (r.LOAI_CU_TRU === "Thường trú") t.push(`<span class="tag tg-blue">Thường trú</span>`);
-      if (isTempResidencyOverdue(r)) t.push(`<span class="tag tg-red">Trễ hạn</span>`);
+      else if (isCdk(r)) { t.push(`<span class="tag tg-warn">🆕 Chưa đăng ký TT/TT</span>`); if (dk30Raw(r)) t.push(wConf(warnByKey("dk30"), "nhankhau", r) ? wTrackTag("dk30", "nhankhau", r) : `<span class="tag tg-red">⚠️ Quá 30 ngày chưa ĐK tạm trú (${daysSince(r.NGAY_DEN_O)} ngày)</span>`); else if (r.NGAY_DEN_O && daysSince(r.NGAY_DEN_O) >= 23) t.push(`<span class="tag tg-warn">⏳ Đến ở ${daysSince(r.NGAY_DEN_O)} ngày</span>`); }
+      if (isTempResidencyOverdue(r)) t.push(`<span class="tag tg-red">Trễ hạn</span>`, wTrackTag("tamhan", "nhankhau", r));
       const rc = getResidenceCode(r);
       if (rc === "chua_ro") t.push(`<span class="tag tg-grey" title="${CHUA_RO_NOTE}">⚠️ Chưa rõ nơi ở</span>`);
       else if (rc !== "co_o") t.push(`<span class="tag ${RES[rc].cls}" title="${RES[rc].note || ""}">${RES[rc].label}</span>`);
@@ -2369,7 +2482,9 @@
       const dsBar = tableKey === "doituong" && isDesktop() ? `<div class="hh-bar"><button class="btn sm pri" onclick="openDossierSave([${r.id}])">📁 Lưu hồ sơ ra thư mục</button><span class="note">${(r.TAI_LIEU_LUU_TRU || []).length} tài liệu${r.AVATAR ? " · có ảnh" : ""}</span></div>` : "";
       const henN = henList().filter(h => !h.done && h.ref && h.ref.t === tableKey && h.ref.id === r.id);
       const henBar = DATA_TABS.includes(tableKey) ? `<div class="hh-bar"><button class="btn sm" onclick="henForRecord('${tableKey}', ${r.id})">⏰ Đặt hẹn</button>${henN.length ? `<span class="note">📅 ${henN.map(h => isoVN(h.when) + " – " + esc(h.text)).slice(0, 2).join(" · ")}</span>` : ""}</div>` : "";
-      detail = `<div class="detail">${hhBar}${dsBar}${henBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
+      const wBar = warnBarHtml(tableKey, r);
+      const ktB = tableKey === "nhankhau" || tableKey === "doituong" ? ktBarHtml(tableKey, r) : "";
+      detail = `<div class="detail">${wBar}${hhBar}${dsBar}${ktB}${henBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
     }
     return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
       <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
@@ -2493,6 +2608,7 @@
     document.getElementById("lvCount").textContent = rows.length === all.length ? `${all.length.toLocaleString("vi-VN")} hồ sơ` : `Đang hiện ${rows.length.toLocaleString("vi-VN")} / ${all.length.toLocaleString("vi-VN")}`;
     if (tableKey === "cosokd" && filters.quick === "pc:unconf" && rows.length) document.getElementById("lvCount").innerHTML += ` <button class="btn sm pri" onclick="pcBulkConfirm([${rows.map(r => r.id).join(",")}])">✓ Xác nhận tất cả theo gợi ý</button>`;
     if (tableKey === "nhankhau" && filters.quick === "relflag" && rows.length) document.getElementById("lvCount").innerHTML += ` <button class="btn sm pri" onclick="openRelModal()">🔗 Duyệt & xác nhận gợi ý</button>`;
+    { const bb = wBulkBtn(tableKey); if (bb && rows.length) document.getElementById("lvCount").innerHTML += bb; }
     let lastHh = null;
     const hhCount = filters.sort === "ho" ? rows.reduce((m, r) => { const k = householdKey(r); m[k] = (m[k] || 0) + 1; return m; }, {}) : null;
     document.getElementById("lvList").innerHTML = view.length ? view.map(r => {
@@ -2687,7 +2803,7 @@
   }
   function attTotalMB() {
     let mb = 0;
-    (db.doituong || []).forEach(r => { (r.TAI_LIEU_LUU_TRU || []).forEach(d => { mb += docSizeMB(d); }); if (r.AVATAR) mb += attSizeMB({ file_data: r.AVATAR }); });
+    (db.doituong || []).forEach(r => { (r.TAI_LIEU_LUU_TRU || []).forEach(d => { mb += docSizeMB(d); }); if (r.AVATAR) mb += attSizeMB({ file_data: r.AVATAR }); ktList(r).forEach(e => (e.pics || []).forEach(p => { mb += attSizeMB(p); })); });
     (db.cosokd || []).forEach(r => { mb += attSizeMB(r.GIAY_PHEP_KD); });
     return mb;
   }
@@ -2821,6 +2937,8 @@
     }
     html += cols.map(c => {
       const h = fieldControlHtml(c, row, tableKey, lists);
+      if (tableKey === "nhankhau" && c.key === "NGAY_DEN_O") return h.replace(/^\s*<div class="/, '<div data-cdkonly="1" class="');
+      if (tableKey === "nhankhau" && c.key === "HAN_TAM_TRU") return h.replace(/^\s*<div class="/, '<div data-nocdk="1" class="');
       return tableKey === "nhankhau" && c.hideTam ? h.replace(/^\s*<div class="/, '<div data-hidetam="1" class="') : h;
     }).join("");
     html += lists.map(k => `<datalist id="dl_${k}">${suggestValues(tableKey, k).map(v => `<option value="${esc(v)}">`).join("")}</datalist>`).join("");
@@ -2938,8 +3056,10 @@
     h.textContent = "";
   }
   function applyTamHide() {
-    const isTam = (fv("LOAI_CU_TRU") || {}).value === "Tạm trú";
+    const lv = (fv("LOAI_CU_TRU") || {}).value, isTam = lv === "Tạm trú" || lv === CDK;
     document.querySelectorAll('#modalFormBody [data-hidetam="1"]').forEach(el => { el.style.display = isTam ? "none" : ""; });
+    document.querySelectorAll('#modalFormBody [data-cdkonly="1"]').forEach(el => { el.style.display = lv === CDK ? "" : "none"; });
+    document.querySelectorAll('#modalFormBody [data-nocdk="1"]').forEach(el => { el.style.display = lv === CDK ? "none" : ""; });
   }
   function updateNatHint() {
     const h = document.getElementById("natHint"); if (!h) return;
@@ -3288,10 +3408,7 @@
   }
   const genderColOf = t => ((schema[t] || []).find(c => c.key === "GIOI_TINH" || lblFold(c.label) === "gioi tinh") || {}).key || "";
   const dobYear = v => { const m = String(formatDateDDMMYYYY(v || "") || v || "").match(/(\d{4})\s*$/); return m ? +m[1] : 0; };
-  function yobFlag(t, r) {
-    const info = cccdInfo(r[nkIdKey(t)]); if (!info) return false;
-    const y = dobYear(r.NGAY_SINH); return Boolean(y) && y !== info.year;
-  }
+  function yobFlag(t, r) { return wActive(warnByKey("yob"), t, r); }   // v5.6: đã xác nhận thì không cảnh báo
   // tự điền / sửa giới tính theo CCCD cho 1 hồ sơ, trả về "fill" | "fix" | ""
   function applyCccdGender(t, r) {
     const gk = genderColOf(t); if (!gk) return "";
@@ -4052,6 +4169,16 @@
       const dd = dayDiff(iso);
       if (dd <= 30) out.push({ auto: true, when: iso, time: "", text: dd < 0 ? `Tạm trú đã hết hạn ${-dd} ngày` : `Tạm trú hết hạn${dd === 0 ? " hôm nay" : ` sau ${dd} ngày`}`, ref: { t: "nhankhau", id: r.id }, kind: "Hạn tạm trú" });
     });
+    (db.doituong || []).forEach(r => {   // v5.6: đối tượng đang thực tế cư trú – đến hạn kiểm tra (60 ngày)
+      const s = ktState("doituong", r); if (!s.applies || !s.last) return;
+      const dd = dayDiff(s.due); if (dd > 7) return;
+      out.push({ auto: true, when: s.due, time: "", text: dd < 0 ? `Quá hạn kiểm tra ${-dd} ngày (lần gần nhất ${isoVN(s.last)})` : `Đến hạn kiểm tra${dd === 0 ? " hôm nay" : ` sau ${dd} ngày`} (lần gần nhất ${isoVN(s.last)})`, ref: { t: "doituong", id: r.id }, kind: "Kiểm tra đối tượng" });
+    });
+    (db.nhankhau || []).forEach(r => {   // v5.6: chưa đăng ký – đủ 30 ngày phải đăng ký tạm trú
+      if (!isCdk(r) || !r.NGAY_DEN_O) return;
+      const iso = isoAdd(vnToIso(formatDateDDMMYYYY(r.NGAY_DEN_O)) || r.NGAY_DEN_O, 30); const dd = dayDiff(iso); if (dd > 7 || isNaN(dd)) return;
+      out.push({ auto: true, when: iso, time: "", text: dd < 0 ? `Đã quá 30 ngày chưa đăng ký tạm trú (${-dd} ngày)` : `Đủ 30 ngày phải đăng ký tạm trú${dd === 0 ? " hôm nay" : ` sau ${dd} ngày`}`, ref: { t: "nhankhau", id: r.id }, kind: "Đăng ký tạm trú" });
+    });
     (db.doituong || []).forEach(r => {
       const s = dienStatus(r); if (!s || s.days > 30) return;
       out.push({ auto: true, when: s.iso, time: "", text: s.days < 0 ? `Hết thời hạn quản lý ${-s.days} ngày${r.DIEN.cu_the ? " (" + r.DIEN.cu_the + ")" : ""}` : `Hết thời hạn quản lý${s.days === 0 ? " hôm nay" : ` sau ${s.days} ngày`}${r.DIEN.cu_the ? " (" + r.DIEN.cu_the + ")" : ""}`, ref: { t: "doituong", id: r.id }, kind: "Thời hạn quản lý" });
@@ -4228,7 +4355,12 @@
     const th = d.tu || d.den ? `từ ${d.tu || "…"} đến ${d.den || "…"}` : "";
     return [d.cu_the, can, th].filter(Boolean).join(" · ");
   }
-  function dienStatus(r) {   // { days, label, cls } theo ngày "đến"
+  function dienStatus(r) {   // v5.6: "Hết thời hạn" đã xác nhận xử lý → không cảnh báo nữa
+    const s = dienStatusRaw(r);
+    if (s && s.days < 0 && wConf(warnByKey("dienhet"), "doituong", r)) return null;
+    return s;
+  }
+  function dienStatusRaw(r) {   // { days, label, cls } theo ngày "đến"
     const d = r && r.DIEN; if (!d || !d.den || r.TINH_TRANG_QUAN_LY === "Đã kết thúc") return null;
     const iso = vnToIso(d.den); if (!iso) return null;
     const n = dayDiff(iso);
@@ -4279,6 +4411,708 @@
     return Object.keys(d).length ? d : null;
   }
 
+  // =========================================================================
+  // v5.6 – CƠ CHẾ XÁC NHẬN CẢNH BÁO DÙNG CHUNG
+  // Mỗi cảnh báo đăng ký vào WARNS → tự có: nút xác nhận trong chi tiết, xác nhận hàng loạt
+  // trong ô lọc, ngày xác nhận, tự cảnh báo lại khi dữ liệu liên quan đổi (so "chữ ký" sig),
+  // mục "Đã xác nhận" trong Thống kê. Lưu ở row.XN[key] = { sig, at (yyyy-mm-dd), note }.
+  // mode "hide": đã xác nhận thì ẩn khỏi nhãn & ô lọc · "track": vẫn theo dõi, nhãn chuyển xám.
+  // =========================================================================
+  const CDK = "Chưa đăng ký thường trú/tạm trú";
+  const isCdk = r => Boolean(r) && r.LOAI_CU_TRU === CDK;
+  const xnOf = (r, k) => (r && r.XN && r.XN[k]) || null;
+  function idRawCols(t, r) {
+    return idCols(t).filter(c => { const v = String(r[c.key] ?? "").trim(); return v && !isValidId12(v) && !isCmnd9(v); });
+  }
+  const yobRaw = (t, r) => { const info = cccdInfo(r[nkIdKey(t)]); if (!info) return false; const y = dobYear(r.NGAY_SINH); return Boolean(y) && y !== info.year; };
+  const natRaw = r => isVNNationality(r.QUOC_TICH) && (isForeignName(r.HO_TEN) || /[a-z]/i.test(String(r.DINH_DANH || "")));
+  const missingHsctRaw = r => isThuongTru(r) && hasCol("nhankhau", "SO_HSCT") && !hsctOf(r);
+  const daysSince = v => { const iso = vnToIso(formatDateDDMMYYYY(v || "") || v || ""); return iso ? -dayDiff(iso) : null; };
+  const dk30Raw = r => isCdk(r) && (daysSince(r.NGAY_DEN_O) ?? -1) >= 30;
+  const qrTenRaw = r => Boolean(r.QR_TEN) && foldVN(r.QR_TEN).replace(/\s+/g, " ").trim() !== foldVN(r.HO_TEN || "").replace(/\s+/g, " ").trim();
+
+  const WARNS = [
+    { key: "yob", q: "yobflag", label: "Năm sinh không khớp CCCD", tables: ["nhankhau", "doituong", "cosokd"], mode: "hide",
+      raw: yobRaw, sig: (t, r) => String(r[nkIdKey(t)] || "") + "|" + dobYear(r.NGAY_SINH),
+      why: (t, r) => `CCCD ghi sinh năm ${cccdInfo(r[nkIdKey(t)]).year}, hồ sơ ghi ${dobYear(r.NGAY_SINH)}`,
+      btn: "✓ Đã kiểm tra – đúng", done: "Đã kiểm tra năm sinh" },
+    { key: "hsct", q: "nohsct", label: "Thiếu số HSCT", tables: ["nhankhau"], mode: "hide", askNote: "Lý do chưa có số HSCT (không bắt buộc, ví dụ: đang chờ cấp)",
+      raw: (t, r) => missingHsctRaw(r), sig: (t, r) => String(r.LOAI_CU_TRU || ""),
+      why: () => "Người thường trú cần có số HSCT để xem được cả hộ",
+      btn: "✓ Xác nhận chưa có HSCT", done: "Đã xác nhận chưa có HSCT" },
+    { key: "cmnd", q: "cmnd9", label: "CMND 9 số", tables: ["nhankhau"], mode: "track",
+      raw: (t, r) => t === "nhankhau" && isCmnd9(r[nkIdKey(t)]), sig: (t, r) => String(r[nkIdKey(t)] || ""),
+      why: () => CMND_MSG, btn: "✓ Đã nhắc làm thẻ", done: "Đã nhắc làm thẻ" },
+    { key: "id", q: "idflag", label: "Kiểm tra định danh", tables: ["nhankhau", "doituong", "cosokd"], mode: "hide",
+      raw: (t, r) => idRawCols(t, r).length > 0,
+      isConf: (t, r) => idRawCols(t, r).every(c => idConfirmed(r, c.key)),
+      doConf: (t, r) => { r.DD_OK = Object.assign({}, r.DD_OK || {}); idRawCols(t, r).forEach(c => { r.DD_OK[c.key] = String(r[c.key]).trim(); }); },
+      undoConf: (t, r) => { if (r.DD_OK) { idRawCols(t, r).forEach(c => delete r.DD_OK[c.key]); if (!Object.keys(r.DD_OK).length) delete r.DD_OK; } },
+      why: (t, r) => idRawCols(t, r).map(c => `${shortLabel(c.label)} “${r[c.key]}” ${/^0/.test(String(r[c.key])) ? "chưa đủ 12 số" : "không bắt đầu bằng 0"}`).join("; "),
+      btn: "✓ Trường hợp đặc biệt – đúng", done: "Đã xác nhận định danh đặc biệt" },
+    { key: "nat", q: "natflag", label: "Kiểm tra quốc tịch", tables: ["nhankhau", "doituong"], mode: "hide",
+      raw: (t, r) => natRaw(r), isConf: (t, r) => Boolean(r.QT_OK),
+      doConf: (t, r) => { r.QT_OK = "1"; }, undoConf: (t, r) => { delete r.QT_OK; },
+      why: () => "Họ tên hoặc định danh có ký tự không phải tiếng Việt", btn: "✓ Đã kiểm tra – đúng quốc tịch", done: "Đã kiểm tra quốc tịch" },
+    { key: "tamhan", q: "overdue", label: "Trễ hạn tạm trú", tables: ["nhankhau"], mode: "track",
+      raw: (t, r) => isTempResidencyOverdue(r), sig: (t, r) => String(r.HAN_TAM_TRU || ""),
+      why: (t, r) => `Hạn tạm trú ${formatDateDDMMYYYY(r.HAN_TAM_TRU) || r.HAN_TAM_TRU}`, btn: "✓ Đã nhắc gia hạn", done: "Đã nhắc gia hạn tạm trú" },
+    { key: "dk30", q: "dk30", label: "Quá 30 ngày chưa đăng ký tạm trú", tables: ["nhankhau"], mode: "track",
+      raw: (t, r) => dk30Raw(r), sig: (t, r) => String(r.NGAY_DEN_O || ""),
+      why: (t, r) => `Đến ở từ ${formatDateDDMMYYYY(r.NGAY_DEN_O)} (${daysSince(r.NGAY_DEN_O)} ngày) – thuộc diện phải đăng ký tạm trú (Luật Cư trú 2020, Điều 27)`,
+      btn: "✓ Đã nhắc đăng ký", done: "Đã nhắc đăng ký tạm trú" },
+    { key: "qrten", q: "qrten", label: "Họ tên khác trên thẻ CCCD", tables: ["nhankhau", "doituong"], mode: "hide",
+      raw: (t, r) => qrTenRaw(r), sig: (t, r) => foldVN(r.HO_TEN || "") + "|" + foldVN(r.QR_TEN || ""),
+      why: (t, r) => `Trên thẻ ghi “${r.QR_TEN}”`, btn: "✓ Đã kiểm tra – đúng", done: "Đã kiểm tra họ tên",
+      extra: (t, r) => `<button class="btn sm" onclick="event.stopPropagation(); qrTenApply('${t}', ${r.id})">✎ Sửa tên theo thẻ</button>` },
+    { key: "dienhet", q: "dienhet", label: "Hết thời hạn quản lý", tables: ["doituong"], mode: "hide",
+      raw: (t, r) => { const s = dienStatusRaw(r); return Boolean(s && s.days < 0); }, sig: (t, r) => String((r.DIEN && r.DIEN.den) || ""),
+      why: (t, r) => `Thời hạn đến ${r.DIEN.den}`, btn: "✓ Đã xử lý", done: "Đã xử lý hết thời hạn" },
+    { key: "ktqh", q: "ktqh", label: "Quá hạn kiểm tra", tables: ["nhankhau", "doituong"], mode: "action", noBulk: true,
+      raw: (t, r) => ktState(t, r).over, isConf: () => false,
+      why: (t, r) => { const s = ktState(t, r); return `Lần gần nhất ${isoVN(s.last)} · đã ${s.ago} ngày (mốc ${s.limit} ngày)`; },
+      btn: "＋ Ghi kiểm tra", act: (t, r) => `ktOpenAdd('${t}', ${r.id})` }
+  ];
+  const warnByKey = k => WARNS.find(w => w.key === k);
+  const warnByQ = q => WARNS.find(w => w.q === q);
+  function wConf(w, t, r) {
+    if (w.isConf) return Boolean(w.isConf(t, r));
+    const x = xnOf(r, w.key); return Boolean(x && x.sig === w.sig(t, r));
+  }
+  const wRaw = (w, t, r) => w.tables.includes(t) && Boolean(w.raw(t, r));
+  const wActive = (w, t, r) => wRaw(w, t, r) && (w.mode === "track" || !wConf(w, t, r));
+  const wPending = (w, t, r) => wRaw(w, t, r) && !wConf(w, t, r);   // còn phải xác nhận
+  function wSet(w, t, r, note) {
+    r.XN = Object.assign({}, r.XN || {});
+    if (w.doConf) w.doConf(t, r);
+    r.XN[w.key] = { sig: w.sig ? w.sig(t, r) : "", at: isoToday(), note: note || "" };
+    r.updatedAt = Date.now();
+  }
+  function wConfirm(key, t, id) {
+    const w = warnByKey(key), r = (db[t] || []).find(x => x.id === id); if (!w || !r) return;
+    let note = "";
+    if (w.askNote) { note = prompt(w.askNote, ""); if (note === null) return; }
+    pushUndoSnapshot("Xác nhận: " + w.label);
+    wSet(w, t, r, String(note || "").trim());
+    persist(); rerenderCurrentView(); toast("✓ " + w.done);
+  }
+  function wUnconfirm(key, t, id) {
+    const w = warnByKey(key), r = (db[t] || []).find(x => x.id === id); if (!w || !r) return;
+    if (!confirm(`Hủy xác nhận “${w.done}”? Cảnh báo sẽ hiện lại.`)) return;
+    pushUndoSnapshot("Hủy xác nhận: " + w.label);
+    if (w.undoConf) w.undoConf(t, r);
+    if (r.XN) { delete r.XN[w.key]; if (!Object.keys(r.XN).length) delete r.XN; }
+    r.updatedAt = Date.now();
+    persist(); rerenderCurrentView(); toast("Đã hủy xác nhận");
+  }
+  function wBulk(key, t) {
+    const w = warnByKey(key); if (!w) return;
+    let rows = getFilteredRows(t).filter(r => wPending(w, t, r));
+    const sel = rows.filter(r => selectedRowIds.has(r.id));
+    if (sel.length) rows = sel;
+    if (!rows.length) return toast("Không còn hồ sơ nào cần xác nhận");
+    let note = "";
+    if (w.askNote) { note = prompt(w.askNote + "\n(áp dụng cho cả " + rows.length + " hồ sơ)", ""); if (note === null) return; }
+    else if (!confirm(`Xác nhận “${w.btn.replace(/^✓\s*/, "")}” cho ${rows.length} hồ sơ${sel.length ? " đã chọn" : " trong danh sách đang lọc"}?\n\nChỉ nên làm khi anh đã kiểm tra các hồ sơ này.`)) return;
+    pushUndoSnapshot(`Xác nhận hàng loạt: ${w.label} (${rows.length})`);
+    rows.forEach(r => wSet(w, t, r, String(note || "").trim()));
+    persist(); rerenderCurrentView(); toast(`✓ Đã xác nhận ${rows.length} hồ sơ`);
+  }
+  // nhãn xám cho cảnh báo kiểu "track" đã xác nhận
+  function wTrackTag(key, t, r) {
+    const w = warnByKey(key); if (!w || !wRaw(w, t, r) || !wConf(w, t, r)) return "";
+    const x = xnOf(r, key);
+    return `<span class="tag tg-grey" title="${esc(w.label)}">✓ ${esc(w.done)}${x && x.at ? " " + isoVN(x.at) : ""}</span>`;
+  }
+  // thanh cảnh báo trong trang chi tiết
+  function warnBarHtml(t, r) {
+    const items = WARNS.filter(w => wRaw(w, t, r)).map(w => {
+      const conf = wConf(w, t, r), x = xnOf(r, w.key);
+      let why = ""; try { why = w.why ? w.why(t, r) : ""; } catch (e) {}
+      if (conf) return `<div class="wb-i ok"><span class="tag tg-grey">✓ ${esc(w.done)}${x && x.at ? " · " + isoVN(x.at) : ""}</span>${x && x.note ? `<span class="note">${esc(x.note)}</span>` : ""}${w.mode === "track" ? `<span class="note">${esc(w.label)} – vẫn theo dõi</span>` : ""}<button class="btn sm" onclick="event.stopPropagation(); wUnconfirm('${w.key}', '${t}', ${r.id})">Hủy xác nhận</button></div>`;
+      const act = w.act ? `<button class="btn sm pri" onclick="event.stopPropagation(); ${w.act(t, r)}">${w.btn}</button>` : `<button class="btn sm pri" onclick="event.stopPropagation(); wConfirm('${w.key}', '${t}', ${r.id})">${w.btn}</button>`;
+      return `<div class="wb-i"><span class="tag ${w.mode === "track" ? "tg-warn" : "tg-red"}">⚠️ ${esc(w.label)}</span>${why ? `<span class="note">${esc(why)}</span>` : ""}${act}${w.extra ? w.extra(t, r) : ""}</div>`;
+    });
+    return items.length ? `<div class="hh-bar wbar">${items.join("")}</div>` : "";
+  }
+  function wBulkBtn(t) {
+    const w = warnByQ(filters.quick); if (!w || w.noBulk || !w.tables.includes(t)) return "";
+    const n = getFilteredRows(t).filter(r => wPending(w, t, r)).length; if (!n) return "";
+    const sel = getFilteredRows(t).filter(r => wPending(w, t, r) && selectedRowIds.has(r.id)).length;
+    return ` <button class="btn sm pri" onclick="wBulk('${w.key}', '${t}')">✓ Xác nhận hàng loạt (${sel || n}${sel ? " đã chọn" : ""})</button>`;
+  }
+  function qrTenApply(t, id) {
+    const r = (db[t] || []).find(x => x.id === id); if (!r || !r.QR_TEN) return;
+    if (!confirm(`Đổi họ tên “${r.HO_TEN}” thành “${r.QR_TEN}” theo thẻ CCCD?`)) return;
+    pushUndoSnapshot("Sửa tên theo thẻ CCCD");
+    r.HO_TEN = r.QR_TEN; delete r.QR_TEN; r.updatedAt = Date.now();
+    persist(); rerenderCurrentView(); toast("Đã sửa họ tên theo thẻ");
+  }
+  // Thống kê: các cảnh báo đã xác nhận
+  function xnStatsHtml() {
+    const rows = [];
+    DATA_TABS.forEach(t => WARNS.filter(w => w.tables.includes(t) && w.mode !== "action").forEach(w => {
+      const n = (db[t] || []).filter(r => wRaw(w, t, r) && wConf(w, t, r)).length;
+      const p = (db[t] || []).filter(r => wPending(w, t, r)).length;
+      if (n || p) rows.push({ t, w, n, p });
+    }));
+    if (!rows.length) return "";
+    return `<div class="panel"><div class="stat-section-title"><span>Cảnh báo cần xác nhận / đã xác nhận</span><span class="note">Bấm số để mở danh sách</span></div>
+      <div class="table-container" style="min-height:auto;overflow:auto"><table class="stat-matrix-table"><thead><tr><th>Mục</th><th>Cảnh báo</th><th>Chưa xác nhận</th><th>Đã xác nhận</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td>${TBL_LABEL[x.t]}</td><td>${esc(x.w.label)}${x.w.mode === "track" ? ` <span class="note">(vẫn theo dõi)</span>` : ""}</td>
+        <td>${x.p ? `<a href="javascript:void(0)" onclick="goSection('${x.t}', {quick: '${x.w.q}'})">${x.p}</a>` : `<span class="note">0</span>`}</td>
+        <td>${x.n ? `<a href="javascript:void(0)" onclick="goSection('${x.t}', {quick: 'xn:${x.w.key}'})">${x.n}</a>` : `<span class="note">0</span>`}</td></tr>`).join("")}
+      </tbody></table></div><div class="note" style="margin-top:6px">Mở danh sách “Đã xác nhận” → bấm vào hồ sơ → <b>Hủy xác nhận</b> nếu cần xem lại.</div></div>`;
+  }
+
+  // =========================================================================
+  // v5.6 – LỊCH SỬ KIỂM TRA (row.KT) · mốc nhắc: nhân khẩu 180 ngày, đối tượng 60 ngày
+  // row.KT = [{ d: "yyyy-mm-dd", how: qr|ho|tay|tru_so, via: "tên người được quét", note, pics: [ảnh – chỉ đối tượng], at }]
+  // =========================================================================
+  const KT_HOW = { qr: "Quét CCCD", ho: "Kiểm tra theo hộ", tay: "Gặp trực tiếp", tru_so: "Làm việc tại trụ sở" };
+  const KT_LIMIT = { nhankhau: 180, doituong: 60 };   // ngày – theo yêu cầu nghiệp vụ của đơn vị (không phải quy định luật)
+  const ktList = r => Array.isArray(r && r.KT) ? r.KT : [];
+  const ktLast = r => ktList(r).reduce((m, e) => (e.d > m ? e.d : m), "");
+  function dtResides(r) {   // đối tượng đang thực tế cư trú tại địa bàn
+    if (!r || r.TINH_TRANG_QUAN_LY === "Đã kết thúc") return false;
+    const nk = nkById(r.DINH_DANH);
+    return getResidenceCode(nk || r) === "co_o";
+  }
+  function ktState(t, r) {
+    const limit = KT_LIMIT[t] || 0;
+    const applies = t === "nhankhau" ? getResidenceCode(r) === "co_o" : t === "doituong" ? dtResides(r) : false;
+    const last = ktLast(r), ago = last ? -dayDiff(last) : null;
+    return { applies, limit, last, ago, over: Boolean(applies && last && ago > limit), never: Boolean(applies && !last), today: last === isoToday(), due: last ? isoAdd(last, limit) : "" };
+  }
+  // ghi 1 lần kiểm tra (cùng ngày không ghi trùng; "Quét CCCD" thay cho "theo hộ")
+  function ktAdd(r, how, extra) {
+    const d = (extra && extra.d) || isoToday();
+    r.KT = ktList(r).slice();
+    const same = r.KT.find(e => e.d === d);
+    if (same) {
+      if (how === "qr" && same.how !== "qr") { same.how = "qr"; delete same.via; }
+      if (extra && extra.note && !same.note) same.note = extra.note;
+    } else {
+      const e = { d, how, at: Date.now() };
+      if (extra && extra.via) e.via = extra.via;
+      if (extra && extra.note) e.note = extra.note;
+      r.KT.push(e);
+    }
+    r.KT.sort((a, b) => b.d.localeCompare(a.d) || (b.at || 0) - (a.at || 0));
+    r.updatedAt = Date.now();
+    return r.KT.find(e => e.d === d);
+  }
+  function ktTags(t, r) {
+    const s = ktState(t, r); if (!s.applies && !s.today) return "";
+    if (s.today) return `<span class="tag tg-ok">✓ Kiểm tra hôm nay</span>`;
+    if (s.over) return `<span class="tag tg-red" title="Lần gần nhất ${isoVN(s.last)}">⏰ Quá hạn kiểm tra (${s.ago} ngày)</span>`;
+    if (s.never && t === "doituong") return `<span class="tag tg-warn">⏰ Chưa kiểm tra lần nào</span>`;
+    return "";
+  }
+  function ktBarHtml(t, r) {
+    const L = ktList(r), s = ktState(t, r);
+    const head = L.length ? `Lần gần nhất <b>${isoVN(L[0].d)}</b> (${esc(KT_HOW[L[0].how] || "")}) · ${L.length} lần` : `Chưa có lần kiểm tra nào`;
+    const due = s.applies && s.last ? ` · <span class="note" style="${s.over ? "color:var(--red)" : ""}">${s.over ? "quá hạn" : "đến hạn"} ${isoVN(s.due)} (mốc ${s.limit} ngày)</span>` : "";
+    const item = (e, i) => `<div class="kt-i${t === "doituong" ? " clickable" : ""}" ${t === "doituong" ? `onclick="event.stopPropagation(); ktOpenEntry('${t}', ${r.id}, ${i})"` : ""}>
+      <b>${isoVN(e.d)}</b> · ${esc(KT_HOW[e.how] || e.how)}${e.via ? ` <span class="note">(qua CCCD của ${esc(e.via)})</span>` : ""}${e.note ? ` · <span class="note">${esc(e.note)}</span>` : ""}
+      ${t === "doituong" ? ` <span class="tag tg-grey">📎 ${(e.pics || []).length} ảnh</span>` : ""}</div>`;
+    return `<div class="hh-bar ktbar"><span>📋 Kiểm tra: ${head}${due}</span><button class="btn sm" onclick="event.stopPropagation(); ktOpenAdd('${t}', ${r.id})">＋ Ghi kiểm tra</button>
+      ${L.length ? `<details class="kt-h" onclick="event.stopPropagation()"><summary>Lịch sử kiểm tra ▾</summary>${L.map(item).join("")}</details>` : ""}</div>`;
+  }
+
+  // ----- bảng ghi / xem 1 lần kiểm tra -----
+  let ktEd = null;   // { t, id, idx (−1 = mới), d, how, note, pics: [] }
+  function ktOpenAdd(t, id) {
+    ktEd = { t, id, idx: -1, d: isoToday(), how: "tay", note: "", pics: [] };
+    renderKtModal();
+  }
+  function ktOpenEntry(t, id, idx) {
+    const r = (db[t] || []).find(x => x.id === id); const e = ktList(r)[idx]; if (!e) return;
+    ktEd = { t, id, idx, d: e.d, how: e.how, note: e.note || "", via: e.via || "", pics: (e.pics || []).map(p => Object.assign({}, p)) };
+    renderKtModal();
+  }
+  function renderKtModal() {
+    const e = ktEd; if (!e) return;
+    const r = (db[e.t] || []).find(x => x.id === e.id); if (!r) return;
+    const dt = e.t === "doituong";
+    document.getElementById("ktTitle").textContent = (e.idx < 0 ? "Ghi kiểm tra · " : "Kiểm tra ngày " + isoVN(e.d) + " · ") + (r.HO_TEN || "");
+    document.getElementById("ktBody").innerHTML = `
+      <div class="fgrid">
+        <div class="form-field"><label>Ngày kiểm tra</label><input type="date" id="ktD" value="${e.d}" max="${isoToday()}" /></div>
+        <div class="form-field"><label>Hình thức</label><select id="ktHow">${Object.entries(KT_HOW).map(([k, v]) => `<option value="${k}" ${e.how === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+        <div class="form-field" style="grid-column:1/-1"><label>Ghi chú (không bắt buộc)</label><input id="ktNote" value="${esc(e.note)}" placeholder="Nội dung làm việc, kết quả…" /></div>
+      </div>
+      ${e.via ? `<div class="note">Ghi theo hộ – qua CCCD của ${esc(e.via)}</div>` : ""}
+      ${dt ? `<div class="stat-section-title" style="margin-top:10px"><span>📎 Ảnh ghim (${e.pics.length})</span>
+          <span class="row" style="gap:6px"><label class="btn sm pri" style="cursor:pointer">📷 Chụp / chọn ảnh<input type="file" accept="image/*" multiple style="display:none" onchange="ktAddPics(event)" /></label>
+          ${e.pics.length ? `<button class="btn sm" onclick="ktViewPics(0)">👁 Xem</button>` : ""}</span></div>
+        <div class="kt-pics">${e.pics.map((p, i) => `<div class="kt-p"><img src="${p.file_data}" alt="" onclick="ktViewPics(${i})" /><button class="ib" title="Bỏ ảnh" onclick="ktDelPic(${i})">✕</button></div>`).join("") || `<div class="note">Chưa có ảnh. Ảnh được nén (~1800px) và lưu mã hóa cùng dữ liệu.</div>`}</div>` : ""}`;
+    document.getElementById("ktDelBtn").hidden = e.idx < 0;
+    document.getElementById("ktModal").classList.add("open");
+  }
+  function ktSync() { const e = ktEd; if (!e) return; const d = document.getElementById("ktD"); if (d && d.value) e.d = d.value; e.how = (document.getElementById("ktHow") || {}).value || e.how; e.note = ((document.getElementById("ktNote") || {}).value || "").trim(); }
+  async function ktAddPics(ev) {
+    const files = [...ev.target.files]; ev.target.value = ""; if (!files.length || !ktEd) return;
+    ktSync(); toast("⏳ Đang nén ảnh…");
+    for (const f of files) { let d = await readAsDataURL(f); try { d = await avaCompress(d, 1800, 0.82); } catch (e) {} ktEd.pics.push({ file_data: d, file_type: "image/jpeg", file_name: f.name }); }
+    renderKtModal();
+  }
+  function ktDelPic(i) { if (!ktEd || !confirm("Bỏ ảnh này khỏi lần kiểm tra?")) return; ktSync(); ktEd.pics.splice(i, 1); renderKtModal(); }
+  function ktViewPics(i) {
+    const e = ktEd; if (!e || !e.pics.length) return;
+    const r = (db[e.t] || []).find(x => x.id === e.id) || {};
+    const pages = i > 0 ? e.pics.slice(i).concat(e.pics.slice(0, i)) : e.pics;
+    dvTmp = { title: `${r.HO_TEN || ""} - Kiểm tra ${isoVN(e.d).replace(/\//g, "-")}`, file_name: `${r.HO_TEN || "doi tuong"} - Kiem tra ${e.d}.jpg`, file_type: "image/jpeg", file_data: pages[0].file_data, pages: pages.length > 1 ? pages : undefined };
+    openViewer("tmp", null, 0);
+  }
+  function closeKt() { document.getElementById("ktModal").classList.remove("open"); ktEd = null; }
+  function ktSave() {
+    const e = ktEd; if (!e) return; ktSync();
+    const r = (db[e.t] || []).find(x => x.id === e.id); if (!r) return closeKt();
+    if (e.d > isoToday()) return alert("Ngày kiểm tra không được sau hôm nay.");
+    pushUndoSnapshot("Ghi kiểm tra");
+    r.KT = ktList(r).slice();
+    const ent = { d: e.d, how: e.how, at: Date.now() };
+    if (e.via && e.how === "ho") ent.via = e.via;
+    if (e.note) ent.note = e.note;
+    if (e.t === "doituong" && e.pics.length) ent.pics = e.pics;
+    if (e.idx >= 0) r.KT[e.idx] = Object.assign({}, r.KT[e.idx], ent);
+    else {
+      const j = r.KT.findIndex(x => x.d === e.d);
+      if (j >= 0) { if (!confirm(`Ngày ${isoVN(e.d)} đã có 1 lần kiểm tra. Gộp vào lần đó?`)) return; const o = r.KT[j]; r.KT[j] = Object.assign({}, o, ent, { pics: (o.pics || []).concat(ent.pics || []), note: [o.note, ent.note].filter(Boolean).join("; ") }); if (!r.KT[j].pics.length) delete r.KT[j].pics; if (!r.KT[j].note) delete r.KT[j].note; }
+      else r.KT.push(ent);
+    }
+    r.KT.sort((a, b) => b.d.localeCompare(a.d));
+    r.updatedAt = Date.now();
+    persist(); closeKt(); rerenderCurrentView(); toast("✓ Đã lưu lần kiểm tra " + isoVN(e.d));
+  }
+  function ktRemove() {
+    const e = ktEd; if (!e || e.idx < 0) return;
+    const r = (db[e.t] || []).find(x => x.id === e.id); if (!r) return;
+    if (!confirm(`Xóa lần kiểm tra ngày ${isoVN(e.d)}${e.pics.length ? ` cùng ${e.pics.length} ảnh` : ""}?`)) return;
+    pushUndoSnapshot("Xóa lần kiểm tra");
+    r.KT = ktList(r).filter((x, i) => i !== e.idx); if (!r.KT.length) delete r.KT;
+    r.updatedAt = Date.now(); persist(); closeKt(); rerenderCurrentView(); toast("Đã xóa lần kiểm tra");
+  }
+
+  // =========================================================================
+  // v5.6 – QUÉT CCCD BẰNG CAMERA
+  // QR trên thẻ là thông tin TẠI THỜI ĐIỂM CẤP THẺ → chỉ dùng số định danh + họ tên để nhận diện,
+  // ngày cấp để ghi chính thức; ngày sinh / giới tính / nơi thường trú chỉ để tham khảo.
+  // =========================================================================
+  let qs = null;   // { stream, timer, cont, last:{raw,at}, sess:[{info, kind, nkId, dtId, msg}], pend:[info] }
+  function qsOpen() {
+    qs = { stream: null, timer: 0, cont: qs ? qs.cont : false, last: { raw: "", at: 0 }, sess: [], pend: [], busy: false, hold: false };
+    document.getElementById("qsCont").checked = qs.cont;
+    document.getElementById("qsRes").innerHTML = "";
+    document.getElementById("qsSess").innerHTML = "";
+    document.getElementById("qsModal").classList.add("open");
+    document.body.classList.add("dv-lock");
+    qsStart();
+  }
+  async function qsStart() {
+    const msg = document.getElementById("qsMsg");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.innerHTML = "⚠️ Trình duyệt không mở được camera (cần mở app qua đường link https). Bấm <b>🖼 Chọn ảnh</b> để đọc từ ảnh chụp thẻ."; return; }
+    msg.textContent = "⏳ Đang mở camera…";
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      if (!qs) { st.getTracks().forEach(x => x.stop()); return; }
+      qs.stream = st;
+      const v = document.getElementById("qsVideo"); v.srcObject = st; await v.play().catch(() => {});
+      msg.textContent = "Đưa mã QR ở mặt trước thẻ CCCD vào khung";
+      if (!("BarcodeDetector" in window)) loadJsQR().catch(() => { msg.innerHTML = "⚠️ Cần có mạng để tải bộ đọc mã QR lần đầu. Kiểm tra mạng rồi đóng – mở lại."; });
+      qsLoop();
+    } catch (e) {
+      msg.innerHTML = `⚠️ Không mở được camera (${esc(e && e.name === "NotAllowedError" ? "chưa cho phép dùng camera" : (e && e.message) || e)}). Bấm <b>🖼 Chọn ảnh</b> để đọc từ ảnh.`;
+    }
+  }
+  function qsStop() { if (qs && qs.timer) clearTimeout(qs.timer); if (qs && qs.stream) qs.stream.getTracks().forEach(x => x.stop()); if (qs) { qs.stream = null; qs.timer = 0; } const v = document.getElementById("qsVideo"); if (v) v.srcObject = null; }
+  let _qsBD = null, _qsCv = null;
+  async function qsFrame(v) {
+    if (!v.videoWidth) return null;
+    if ("BarcodeDetector" in window) {
+      try { _qsBD = _qsBD || new BarcodeDetector({ formats: ["qr_code"] }); const r = await _qsBD.detect(v); if (r.length && r[0].rawValue) return r[0].rawValue; return null; } catch (e) {}
+    }
+    if (!window.jsQR) return null;
+    const s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight));
+    _qsCv = _qsCv || document.createElement("canvas");
+    _qsCv.width = Math.round(v.videoWidth * s); _qsCv.height = Math.round(v.videoHeight * s);
+    const g = _qsCv.getContext("2d", { willReadFrequently: true }); g.drawImage(v, 0, 0, _qsCv.width, _qsCv.height);
+    const d = g.getImageData(0, 0, _qsCv.width, _qsCv.height);
+    const c = window.jsQR(d.data, d.width, d.height, { inversionAttempts: "dontInvert" });
+    return c && c.data ? c.data : null;
+  }
+  async function qsLoop() {
+    if (!qs || !qs.stream) return;
+    if (!qs.hold && !qs.busy) {
+      qs.busy = true;
+      try { const raw = await qsFrame(document.getElementById("qsVideo")); if (raw) qsGot(raw); } catch (e) {}
+      if (qs) qs.busy = false;
+    }
+    if (qs && qs.stream) qs.timer = setTimeout(qsLoop, 220);
+  }
+  async function qsPickImage(ev) {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    const msg = document.getElementById("qsMsg"); msg.textContent = "⏳ Đang đọc ảnh…";
+    let raw = null;
+    try { raw = await decodeQR(f); } catch (e) { msg.textContent = e.message === "NOLIB" ? "⚠️ Cần có mạng để đọc mã QR lần đầu." : "⚠️ Không đọc được ảnh."; return; }
+    if (!raw) { msg.textContent = "⚠️ Không thấy mã QR. Chụp rõ, đủ sáng mặt trước có mã QR."; return; }
+    msg.textContent = "Đưa mã QR ở mặt trước thẻ CCCD vào khung";
+    qsGot(raw, true);
+  }
+  function qsGot(raw, fromImg) {
+    const now = Date.now();
+    if (!fromImg && raw === qs.last.raw && now - qs.last.at < 4000) return;
+    qs.last = { raw, at: now };
+    const info = parseCCCD(raw);
+    if (!info) { document.getElementById("qsMsg").textContent = "⚠️ Mã QR này không phải của thẻ CCCD"; return; }
+    if (qs.sess.some(s => s.info.cccd === info.cccd)) {
+      if (qs.cont) { document.getElementById("qsMsg").textContent = `Đã quét ${info.ten} trong buổi này – bỏ qua`; return; }
+    }
+    try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
+    const res = qsProcess(info);
+    if (!qs.sess.some(s => s.info.cccd === info.cccd)) qs.sess.unshift(res);
+    if (qs.cont) { qsRenderSess(); qsShowRes(res, true); }
+    else { qs.hold = true; qsShowRes(res, false); }
+  }
+  // tìm & ghi kiểm tra
+  function qsProcess(info) {
+    const today = isoToday();
+    const byId = id => id ? (db.nhankhau || []).find(r => String(r.DINH_DANH || "").trim() === id) : null;
+    let nk = byId(info.cccd), viaCmnd = false;
+    if (!nk && info.cmnd) { nk = byId(info.cmnd); viaCmnd = Boolean(nk); }
+    let dt = (db.doituong || []).find(r => String(r.DINH_DANH || "").trim() === info.cccd) || (info.cmnd ? (db.doituong || []).find(r => String(r.DINH_DANH || "").trim() === info.cmnd) : null);
+    if (!dt && nk) dt = dtOf(nk);
+    const res = { info, nkId: nk ? nk.id : null, dtId: dt ? dt.id : null, viaCmnd, hh: null, nameDiff: false, capNew: "", kind: nk ? "found" : dt ? "dtonly" : "new" };
+    if (!nk && !dt) { if (qs.cont && !qs.pend.some(p => p.cccd === info.cccd)) qs.pend.push(info); return res; }
+    pushUndoSnapshot("Quét CCCD – ghi kiểm tra");
+    const mark = r => {
+      if (qrTenRaw(Object.assign({}, r, { QR_TEN: info.ten }))) { r.QR_TEN = info.ten; res.nameDiff = true; } else delete r.QR_TEN;
+      const qi = vnToIso(info.ngayCap || "");
+      if (qi) {
+        const cur = vnToIso(formatDateDDMMYYYY(r.NGAY_CAP_CCCD || "") || "");
+        if (!cur) r.NGAY_CAP_CCCD = qi;
+        else if (qi > cur) res.capNew = qi;
+      }
+      ktAdd(r, "qr");
+    };
+    if (nk) mark(nk);
+    if (dt) mark(dt);
+    // cả hộ: chỉ những người đang thực tế cư trú
+    if (nk && isThuongTru(nk) && hsctOf(nk)) {
+      const mem = householdMembers(hsctOf(nk)).filter(m => m.id !== nk.id);
+      const live = mem.filter(m => getResidenceCode(m) === "co_o");
+      live.forEach(m => { ktAdd(m, "ho", { via: nk.HO_TEN || info.ten }); const d2 = dtOf(m); if (d2 && dtResides(d2)) ktAdd(d2, "ho", { via: nk.HO_TEN || info.ten }); });
+      res.hh = { live: live.length + (getResidenceCode(nk) === "co_o" ? 1 : 0), total: mem.length + 1, dts: mem.filter(m => dtOf(m)).map(m => m.HO_TEN) };
+    }
+    persist();
+    return res;
+  }
+  function qsShowRes(res, brief) {
+    const el = document.getElementById("qsRes"), i = res.info;
+    const nk = res.nkId ? db.nhankhau.find(r => r.id === res.nkId) : null, dt = res.dtId ? db.doituong.find(r => r.id === res.dtId) : null;
+    const ref = `<details class="qs-ref"><summary>Thông tin trên QR (lúc cấp thẻ – chỉ tham khảo) ▾</summary><div class="note">Ngày sinh ${esc(i.ngaySinh)} · ${esc(i.gioiTinh)}${i.cmnd ? ` · CMND cũ ${esc(i.cmnd)}` : ""}<br>Nơi thường trú: ${esc(i.hktt)}<br>Ngày cấp: ${esc(i.ngayCap || "—")}</div></details>`;
+    let h = "";
+    if (res.kind === "new") {
+      h = `<div class="qs-card new"><div class="qs-h">🆕 <b>${esc(i.ten)}</b> · ${esc(i.cccd)}</div>
+        <div>Chưa có trong danh sách Nhân khẩu và Đối tượng.</div>${ref}
+        ${qs.cont ? `<div class="note">Đã đưa vào danh sách chờ – bổ sung khi bấm <b>Kết thúc</b>.</div>` : `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm pri" onclick="qsNewForm('${esc(i.cccd)}')">＋ Lưu vào “Chưa đăng ký thường trú/tạm trú”</button></div>`}</div>`;
+    } else {
+      const who = nk || dt;
+      const loai = nk ? `${esc(nk.LOAI_CU_TRU || "")} · ${RES[getResidenceCode(nk)].label}` : "Chỉ có trong mục Đối tượng";
+      h = `<div class="qs-card ${dt ? "dt" : "ok"}"><div class="qs-h">${dt ? "🔴" : "✅"} <b>${esc(who.HO_TEN || i.ten)}</b> · ${esc(i.cccd)}</div>
+        ${dt ? `<div class="qs-alert">⚠️ Người này thuộc danh sách <b>Đối tượng</b>${dt.DIEN && dt.DIEN.cu_the ? ` – ${esc(dt.DIEN.cu_the)}` : dt.LOAI_DOI_TUONG ? ` – ${esc(dt.LOAI_DOI_TUONG)}` : ""}</div>` : ""}
+        <div>${loai}</div>
+        <div>✓ Đã ghi kiểm tra ngày ${isoVN(isoToday())}${res.hh ? ` · cả hộ: <b>${res.hh.live}/${res.hh.total}</b> người thực tế cư trú` : ""}</div>
+        ${res.hh && res.hh.dts.length ? `<div class="qs-alert">🔴 Trong hộ có đối tượng: ${esc(res.hh.dts.join(", "))}</div>` : ""}
+        ${res.nameDiff ? `<div class="qs-warn">⚠️ Họ tên trên thẻ “${esc(i.ten)}” khác hồ sơ “${esc(who.HO_TEN)}” – kiểm tra lại (đã đánh dấu cảnh báo).</div>` : ""}
+        ${res.viaCmnd ? `<div class="qs-warn">Hồ sơ đang lưu số CMND cũ ${esc(i.cmnd)}. <button class="btn sm pri" onclick="qsUseCccd(${res.nkId}, '${esc(i.cccd)}', this)">Cập nhật định danh thành ${esc(i.cccd)}</button></div>` : ""}
+        ${res.capNew ? `<div class="qs-warn">🪪 Thẻ mới cấp ngày ${isoVN(res.capNew)} (đang lưu ${esc(formatDateDDMMYYYY((nk || dt).NGAY_CAP_CCCD))}) – người này đã đổi thẻ. <button class="btn sm pri" onclick="qsSetCap('${esc(i.cccd)}', '${res.capNew}', this)">Cập nhật ngày cấp</button></div>` : ""}
+        ${res.kind === "dtonly" ? `<div class="qs-warn">Chưa có trong Nhân khẩu. ${qs.cont ? "Đã đưa vào danh sách chờ." : `<button class="btn sm" onclick="qsNewForm('${esc(i.cccd)}')">＋ Thêm vào “Chưa đăng ký”</button>`}</div>` : ""}
+        ${ref}
+        ${brief ? "" : `<div class="row" style="gap:8px;margin-top:8px">${nk ? `<button class="btn sm" onclick="qsGoto('nhankhau', ${nk.id})">👁 Xem hồ sơ</button>` : ""}${dt ? `<button class="btn sm" onclick="qsGoto('doituong', ${dt.id})">⚖️ Hồ sơ đối tượng</button><button class="btn sm pri" onclick="qsPin(${dt.id})">📎 Ghim ảnh lần kiểm tra</button>` : ""}</div>`}</div>`;
+      if (res.kind === "dtonly" && qs.cont && !qs.pend.some(p => p.cccd === i.cccd)) qs.pend.push(i);
+    }
+    el.innerHTML = h + (brief ? "" : `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" onclick="qsNext()">📷 Quét người tiếp theo</button></div>`);
+    if (brief) { clearTimeout(qs.briefT); qs.briefT = setTimeout(() => { if (qs && qs.cont) document.getElementById("qsMsg").textContent = "Sẵn sàng quét người tiếp theo"; }, 1500); }
+  }
+  function qsNext() { if (!qs) return; qs.hold = false; document.getElementById("qsRes").innerHTML = ""; document.getElementById("qsMsg").textContent = "Đưa mã QR ở mặt trước thẻ CCCD vào khung"; }
+  function qsToggleCont(on) { if (!qs) return; qs.cont = on; if (on) { qs.hold = false; qsRenderSess(); } else document.getElementById("qsSess").innerHTML = ""; }
+  function qsRenderSess() {
+    const s = qs.sess; if (!s.length) { document.getElementById("qsSess").innerHTML = ""; return; }
+    const nNew = s.filter(x => x.kind !== "found").length, nDt = s.filter(x => x.dtId).length;
+    document.getElementById("qsSess").innerHTML = `<div class="note"><b>Buổi này:</b> ${s.length} người · ${s.length - nNew} có trong danh sách · ${nNew} chưa có${nDt ? ` · <span style="color:var(--red)">🔴 ${nDt} đối tượng</span>` : ""}</div>
+      <div class="qs-list">${s.slice(0, 8).map(x => `<span class="tag ${x.dtId ? "tg-red" : x.kind === "found" ? "tg-ok" : "tg-warn"}">${x.dtId ? "🔴" : x.kind === "found" ? "✅" : "🆕"} ${esc(x.info.ten)}</span>`).join("")}${s.length > 8 ? ` <span class="note">… +${s.length - 8}</span>` : ""}</div>`;
+  }
+  function qsUseCccd(nkId, cccd, b) {
+    const r = db.nhankhau.find(x => x.id === nkId); if (!r) return;
+    if (!confirm(`Đổi định danh của ${r.HO_TEN} từ ${r.DINH_DANH} (CMND cũ) thành ${cccd}?`)) return;
+    pushUndoSnapshot("Cập nhật định danh theo thẻ CCCD");
+    r.DINH_DANH = cccd; r.updatedAt = Date.now(); persist(); toast("✓ Đã cập nhật số định danh");
+    if (b) { b.disabled = true; b.textContent = "✓ Đã cập nhật"; }
+  }
+  function qsSetCap(cccd, ngay, b) {
+    pushUndoSnapshot("Cập nhật ngày cấp CCCD");
+    ["nhankhau", "doituong"].forEach(t => (db[t] || []).filter(r => String(r.DINH_DANH || "") === cccd).forEach(r => { r.NGAY_CAP_CCCD = ngay; r.updatedAt = Date.now(); }));
+    persist(); toast("✓ Đã cập nhật ngày cấp CCCD");
+    if (b) { b.disabled = true; b.textContent = "✓ Đã cập nhật"; }
+  }
+  function qsGoto(t, id) {
+    qsClose(true);
+    goSection(t); const r = db[t].find(x => x.id === id); if (!r) return;
+    filters.search = String(r.DINH_DANH || r.HO_TEN || ""); const si = document.getElementById("lvQ"); if (si) si.value = filters.search;
+    expandedIds.add(id); listPage = 1; updateList();
+  }
+  function qsPin(dtId) {
+    const r = db.doituong.find(x => x.id === dtId); if (!r) return;
+    const i = ktList(r).findIndex(e => e.d === isoToday());
+    if (i >= 0) ktOpenEntry("doituong", dtId, i); else ktOpenAdd("doituong", dtId);
+  }
+  // người mới → form thêm nhân khẩu loại "Chưa đăng ký thường trú/tạm trú"
+  let _qsNewPending = null;
+  function qsNewForm(cccd) {
+    const info = (qs && (qs.sess.find(s => s.info.cccd === cccd) || {}).info) || (qs && qs.pend.find(p => p.cccd === cccd));
+    if (!info) return;
+    const others = qs ? qs.pend.filter(p => p.cccd !== cccd) : [];
+    if (others.length) {
+      if (!confirm(`Còn ${others.length} người mới khác trong danh sách chờ. Phần mềm sẽ LƯU NHANH họ vào “Chưa đăng ký” (theo thông tin trên thẻ) trước khi mở form cho ${info.ten}.\n\nTiếp tục?`)) return;
+      qs.pend = others; qsQuickSaveAll(true);
+    }
+    qsClose(true);
+    goSection("nhankhau", { quick: "chuadk" });
+    openAddModal(CDK);
+    _qsNewPending = { cccd: info.cccd };
+    const put = (k, v) => { const el = fv(k); if (el && v) el.value = v; };
+    put("HO_TEN", info.ten); put("DINH_DANH", info.cccd); put("NGAY_SINH", info.ngaySinh); put("GIOI_TINH", info.gioiTinh);
+    put("HKTT", info.hktt); put("NGAY_CAP_CCCD", vnToIso(info.ngayCap || ""));
+    try { if (fv("NGAY_SINH")) updateAgePreview(fv("NGAY_SINH").value); if (fv("DINH_DANH")) onIdInput(fv("DINH_DANH")); updateResidencyPreview(); applyTamHide(); } catch (e) {}
+    formDirty = true;
+    toast("Bổ sung nơi ở hiện tại, số điện thoại, ngày đến ở rồi bấm Lưu");
+  }
+  // gọi trong saveRecord: hồ sơ mới từ quét CCCD → ghi luôn lần kiểm tra hôm nay
+  function qsOnSave(tKey, record, wasEditing) {
+    if (wasEditing || tKey !== "nhankhau" || !_qsNewPending) return;
+    if (String(record.DINH_DANH || "") === _qsNewPending.cccd) { record.KT = []; ktAdd(record, "qr"); }
+    _qsNewPending = null;
+  }
+  function qsQuickSaveAll(silent) {
+    if (!qs || !qs.pend.length) return;
+    if (!silent && !confirm(`Lưu nhanh ${qs.pend.length} người mới vào mục “Chưa đăng ký thường trú/tạm trú” với thông tin trên thẻ?\nSau đó anh mở từng hồ sơ để bổ sung nơi ở hiện tại, ngày đến ở.`)) return;
+    pushUndoSnapshot("Lưu nhanh người mới từ quét CCCD");
+    let n = 0;
+    qs.pend.forEach(i => {
+      if ((db.nhankhau || []).some(r => String(r.DINH_DANH || "") === i.cccd)) return;
+      const r = { id: newId(), HO_TEN: i.ten, LOAI_CU_TRU: CDK, NGAY_SINH: i.ngaySinh, DINH_DANH: i.cccd, GIOI_TINH: i.gioiTinh, QUOC_TICH: "Việt Nam", HKTT: i.hktt, NGAY_CAP_CCCD: vnToIso(i.ngayCap || ""), GHI_CHU: "Thêm từ quét CCCD – cần bổ sung nơi ở, ngày đến ở" };
+      ktAdd(r, "qr"); db.nhankhau.push(r); n++;
+    });
+    qs.pend = []; persist(); toast(`✓ Đã lưu ${n} người mới`); if (!silent) qsSummary();
+  }
+  function qsSummary() {
+    const s = qs ? qs.sess : [];
+    const nF = s.filter(x => x.kind === "found").length, nDt = s.filter(x => x.dtId).length;
+    const nm = x => esc((x.nkId && (db.nhankhau.find(r => r.id === x.nkId) || {}).HO_TEN) || x.info.ten);
+    document.getElementById("qsRes").innerHTML = `<div class="qs-card"><div class="qs-h">📋 Tóm tắt buổi kiểm tra ${isoVN(isoToday())}</div>
+      <div>Đã quét <b>${s.length}</b> người: ${nF} có trong danh sách · ${s.length - nF} chưa có trong Nhân khẩu</div>
+      ${nDt ? `<div class="qs-alert">🔴 ${nDt} đối tượng: ${s.filter(x => x.dtId).map(nm).join(", ")}</div>` : ""}
+      ${s.some(x => x.nameDiff) ? `<div class="qs-warn">⚠️ Họ tên khác thẻ: ${s.filter(x => x.nameDiff).map(nm).join(", ")}</div>` : ""}
+      ${s.some(x => x.capNew) ? `<div class="qs-warn">🪪 Đã đổi thẻ mới: ${s.filter(x => x.capNew).map(nm).join(", ")} <span class="note">(mở lại hồ sơ để cập nhật ngày cấp)</span></div>` : ""}
+      ${qs && qs.pend.length ? `<div style="margin-top:8px"><b>🆕 Người mới (${qs.pend.length}):</b></div>${qs.pend.map(p => `<div class="row" style="gap:8px;margin:4px 0"><span>${esc(p.ten)} · ${esc(p.cccd)}</span><button class="btn sm" onclick="qsNewForm('${esc(p.cccd)}')">Bổ sung & lưu</button></div>`).join("")}
+        <button class="btn sm pri" onclick="qsQuickSaveAll()">⚡ Lưu nhanh tất cả người mới</button>` : ""}
+      <div class="note" style="margin-top:8px">Xuất PDF kiểm tra theo ngày: mục <b>Thống kê</b> → 📋 Kiểm tra theo ngày.</div></div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" onclick="qsNext(); qsStartIfStopped()">📷 Quét tiếp</button><button class="btn pri" onclick="qsClose(true)">Đóng</button></div>`;
+  }
+  function qsStartIfStopped() { if (qs && !qs.stream) qsStart(); }
+  function qsEnd() {
+    if (!qs) return;
+    if (qs.cont && qs.sess.length) { qsStop(); qs.hold = true; document.getElementById("qsMsg").textContent = "Đã kết thúc buổi quét"; qsSummary(); return; }
+    qsClose(true);
+  }
+  function qsClose(force) {
+    if (!qs) return;
+    if (!force && qs.pend.length && !confirm(`Còn ${qs.pend.length} người mới chưa lưu. Đóng và bỏ qua?`)) return;
+    qsStop(); qs = null;
+    document.getElementById("qsModal").classList.remove("open");
+    document.body.classList.remove("dv-lock");
+    rerenderCurrentView();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && qs && qs.stream) { qsStop(); document.getElementById("qsMsg").innerHTML = `Camera đã tắt khi rời ứng dụng. <button class="btn sm" onclick="qsStart()">Mở lại camera</button>`; } });
+
+  // =========================================================================
+  // v5.6 – THỐNG KÊ: KIỂM TRA THEO NGÀY + PDF + THƯ MỤC CỐ ĐỊNH
+  // =========================================================================
+  function ktDays() {
+    const m = new Map();
+    const add = (t, r, e) => { if (!m.has(e.d)) m.set(e.d, { d: e.d, nk: [], dt: [] }); m.get(e.d)[t === "nhankhau" ? "nk" : "dt"].push({ r, e }); };
+    (db.nhankhau || []).forEach(r => ktList(r).forEach(e => add("nhankhau", r, e)));
+    (db.doituong || []).forEach(r => ktList(r).forEach(e => add("doituong", r, e)));
+    return [...m.values()].sort((a, b) => b.d.localeCompare(a.d));
+  }
+  function ktDayInfo(day) {
+    const dts = new Set(day.dt.map(x => x.r.id));
+    day.nk.forEach(x => { const d = dtOf(x.r); if (d) dts.add(d.id); });
+    const ho = new Set(day.nk.map(x => isThuongTru(x.r) && hsctOf(x.r) ? "H" + hsctOf(x.r) : "R" + x.r.id));
+    const nDt = dts.size;
+    const nNew = day.nk.filter(x => isCdk(x.r)).length;
+    const linked = new Set(day.nk.map(x => (dtOf(x.r) || {}).id).filter(Boolean));
+    const dtOnly = day.dt.filter(x => !linked.has(x.r.id)).length;
+    return { n: day.nk.length + dtOnly, ho: ho.size + dtOnly, nDt, nNew };
+  }
+  let _ktShowAll = false;
+  function ktStatsHtml() {
+    const days = ktDays();
+    const nkOver = (db.nhankhau || []).filter(r => ktState("nhankhau", r).over).length, dtOver = (db.doituong || []).filter(r => ktState("doituong", r).over).length;
+    const dtNever = (db.doituong || []).filter(r => ktState("doituong", r).never).length;
+    const shown = _ktShowAll ? days : days.slice(0, 15);
+    return `<div class="panel"><div class="stat-section-title"><span>📋 Kiểm tra theo ngày</span>
+        <span class="row" style="gap:6px">${"showDirectoryPicker" in window ? `<button class="btn sm" onclick="ktPickDir(true)" title="Thư mục lưu file PDF kiểm tra">📁 Thư mục lưu</button>` : ""}</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <a href="javascript:void(0)" class="tag ${nkOver ? "tg-red" : "tg-grey"}" onclick="goSection('nhankhau', {quick: 'ktqh'})">Nhân khẩu quá ${KT_LIMIT.nhankhau} ngày chưa kiểm tra: ${nkOver}</a>
+        <a href="javascript:void(0)" class="tag ${dtOver ? "tg-red" : "tg-grey"}" onclick="goSection('doituong', {quick: 'ktqh'})">Đối tượng quá ${KT_LIMIT.doituong} ngày: ${dtOver}</a>
+        ${dtNever ? `<a href="javascript:void(0)" class="tag tg-warn" onclick="goSection('doituong', {quick: 'ktchua'})">Đối tượng chưa kiểm tra lần nào: ${dtNever}</a>` : ""}</div>
+      ${days.length ? `<div class="table-container" style="min-height:auto;overflow:auto"><table class="stat-matrix-table"><thead><tr><th>Ngày</th><th>Số người</th><th>Số hộ</th><th>Đối tượng</th><th>Người mới</th><th></th></tr></thead><tbody>
+        ${shown.map(d => { const x = ktDayInfo(d); return `<tr><td><b>${isoVN(d.d)}</b></td><td>${x.n}</td><td>${x.ho}</td><td>${x.nDt ? `<span style="color:var(--red);font-weight:700">🔴 ${x.nDt}</span>` : "0"}</td><td>${x.nNew ? "🆕 " + x.nNew : "0"}</td>
+          <td style="white-space:nowrap"><button class="btn sm" onclick="ktDayOpen('${d.d}')">👁 Xem</button> <button class="btn sm pri" onclick="ktDayPdf('${d.d}')">💾 Lưu PDF</button></td></tr>`; }).join("")}
+        </tbody></table></div>${days.length > 15 && !_ktShowAll ? `<button class="btn sm" style="margin-top:6px" onclick="_ktShowAll = true; rerenderCurrentView()">Xem tất cả ${days.length} ngày</button>` : ""}`
+        : `<div class="note">Chưa có lần kiểm tra nào. Dùng nút <b>📷 Quét CCCD</b> ở trang chủ hoặc <b>＋ Ghi kiểm tra</b> trong hồ sơ.</div>`}</div>`;
+  }
+  function ktDayRows(iso) {
+    const day = ktDays().find(d => d.d === iso); if (!day) return [];
+    const dtSeen = new Set();
+    const rows = day.nk.map(x => { const d = dtOf(x.r); if (d) dtSeen.add(d.id); const de = d ? ktList(d).find(e => e.d === iso) : null; return { name: x.r.HO_TEN || "", id: x.r.DINH_DANH || "", hsct: hsctOf(x.r), loai: x.r.LOAI_CU_TRU || "", how: KT_HOW[x.e.how] || "", via: x.e.via || "", note: x.e.note || (de && de.note) || "", dt: d, pics: (de && de.pics) || [], neu: isCdk(x.r) }; });
+    day.dt.filter(x => !dtSeen.has(x.r.id)).forEach(x => rows.push({ name: x.r.HO_TEN || "", id: x.r.DINH_DANH || "", hsct: "", loai: "(chỉ có trong mục Đối tượng)", how: KT_HOW[x.e.how] || "", via: x.e.via || "", note: x.e.note || "", dt: x.r, pics: x.e.pics || [], neu: false }));
+    const hk = r => (r.hsct ? "0" + r.hsct : "1" + r.name);
+    return rows.sort((a, b) => (b.dt ? 1 : 0) - (a.dt ? 1 : 0) || hk(a).localeCompare(hk(b), "vi") || a.name.localeCompare(b.name, "vi"));
+  }
+  function ktDayOpen(iso) {
+    const rows = ktDayRows(iso);
+    document.getElementById("hhTitle").textContent = `Kiểm tra ngày ${isoVN(iso)} · ${rows.length} người`;
+    document.getElementById("hhBody").innerHTML = `${rows.some(r => r.dt) ? `<div class="qs-alert">⚠️ Có ${rows.filter(r => r.dt).length} đối tượng: ${rows.filter(r => r.dt).map(r => esc(r.name)).join(", ")}</div>` : ""}
+      <div class="table-container" style="min-height:auto;overflow:auto"><table class="stat-matrix-table"><thead><tr><th>#</th><th>Họ tên</th><th>Định danh</th><th>HSCT</th><th>Loại cư trú</th><th>Hình thức</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr ${r.dt ? `style="background:#fbe9e6"` : ""}><td>${i + 1}</td><td>${r.dt ? "🔴 " : r.neu ? "🆕 " : ""}<b>${esc(r.name)}</b>${r.pics.length ? ` <span class="note">📎${r.pics.length}</span>` : ""}</td><td>${esc(r.id)}</td><td>${esc(r.hsct)}</td><td>${esc(r.loai)}</td><td>${esc(r.how)}${r.via ? `<br><span class="note">qua ${esc(r.via)}</span>` : ""}</td></tr>`).join("")}
+      </tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" onclick="ktDayPdf('${iso}')">💾 Lưu PDF</button></div>`;
+    document.getElementById("hhModal").classList.add("open");
+  }
+  // trang PDF: vẽ chữ tiếng Việt lên canvas A4
+  async function ktDayPdfPages(iso) {
+    const rows = ktDayRows(iso), prof = getProfile();
+    const SC = 2, W = Math.round(595.28 * SC), H = Math.round(841.89 * SC), M = 42 * SC;
+    const font = `"Times New Roman", "Be Vietnam Pro", serif`;
+    const pages = []; let c, g, y;
+    const newPage = () => { c = document.createElement("canvas"); c.width = W; c.height = H; g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.textBaseline = "top"; y = M; pages.push(c); };
+    const F = (w, s) => { g.font = `${w} ${s * SC}px ${font}`; return s * SC * 1.4; };
+    const wrap = (text, maxW) => { const ws = String(text).split(/\s+/), out = []; let ln = ""; ws.forEach(w => { const t = ln ? ln + " " + w : w; if (g.measureText(t).width > maxW && ln) { out.push(ln); ln = w; } else ln = t; }); if (ln) out.push(ln); return out.length ? out : [""]; };
+    const center = (t, w, s, col) => { const lh = F(w, s); g.fillStyle = col || "#000"; wrap(t, W - 2 * M).forEach(l => { g.fillText(l, (W - g.measureText(l).width) / 2, y); y += lh; }); };
+    const para = (t, w, s, col) => { const lh = F(w, s); g.fillStyle = col || "#000"; wrap(t, W - 2 * M).forEach(l => { if (y + lh > H - M) newPage(), F(w, s); g.fillText(l, M, y); y += lh; }); };
+    newPage();
+    center("DANH SÁCH NHÂN KHẨU ĐÃ KIỂM TRA", 700, 15);
+    center(`Ngày ${isoVN(iso)}`, 700, 13);
+    y += 4 * SC; center(`Người kiểm tra: ${prof.name} – ${prof.title}`, 400, 12);
+    y += 8 * SC;
+    const x = ktDayInfo(ktDays().find(d => d.d === iso) || { nk: [], dt: [] });
+    para(`Tổng số: ${rows.length} người · ${x.ho} hộ${x.nNew ? ` · ${x.nNew} người chưa đăng ký thường trú/tạm trú` : ""}.`, 400, 12.5);
+    const dts = rows.filter(r => r.dt);
+    if (dts.length) {
+      y += 4 * SC; const top = y; F(700, 12.5);
+      const lines = []; g.font = `700 ${12.5 * SC}px ${font}`; lines.push(...wrap(`⚠ CÓ ${dts.length} ĐỐI TƯỢNG TRONG DANH SÁCH: ${dts.map(r => r.name + (r.dt.DIEN && r.dt.DIEN.cu_the ? " (" + r.dt.DIEN.cu_the + ")" : "")).join("; ")}`, W - 2 * M - 20 * SC));
+      const lh = 12.5 * SC * 1.4, hh = lines.length * lh + 14 * SC;
+      g.fillStyle = "#fdecea"; g.fillRect(M, top, W - 2 * M, hh); g.strokeStyle = "#b5483c"; g.lineWidth = 2 * SC; g.strokeRect(M, top, W - 2 * M, hh);
+      g.fillStyle = "#a12a1e"; lines.forEach((l, i) => g.fillText(l, M + 10 * SC, top + 7 * SC + i * lh)); y = top + hh + 8 * SC;
+    }
+    y += 6 * SC;
+    // bảng
+    const cols = [["STT", 30], ["Họ và tên", 150], ["Số định danh", 98], ["Số HSCT", 62], ["Loại cư trú", 90], ["Hình thức", 81]];
+    const tw = cols.reduce((s, c) => s + c[1], 0), k = (W - 2 * M) / (tw * SC);
+    const cw = cols.map(c => c[1] * SC * k);
+    const drawHead = () => { const lh = F(700, 11); const hh = lh + 8 * SC; g.fillStyle = "#eee"; g.fillRect(M, y, W - 2 * M, hh); g.strokeStyle = "#555"; g.lineWidth = 1; let xx = M; g.fillStyle = "#000"; cols.forEach((c, i) => { g.strokeRect(xx, y, cw[i], hh); g.fillText(c[0], xx + 4 * SC, y + 4 * SC); xx += cw[i]; }); y += hh; };
+    drawHead();
+    rows.forEach((r, n) => {
+      const cells = [String(n + 1), (r.dt ? "● " : r.neu ? "(mới) " : "") + r.name, r.id, r.hsct, r.loai, r.how + (r.via ? " (qua " + r.via + ")" : "")];
+      const lh = F(400, 11); const wr = cells.map((t, i) => wrap(t, cw[i] - 8 * SC));
+      const rh = Math.max(...wr.map(w => w.length)) * lh + 8 * SC;
+      if (y + rh > H - M) { newPage(); drawHead(); F(400, 11); }
+      if (r.dt) { g.fillStyle = "#fdecea"; g.fillRect(M, y, W - 2 * M, rh); }
+      let xx = M; g.strokeStyle = "#555"; g.lineWidth = 1;
+      wr.forEach((w, i) => { g.strokeRect(xx, y, cw[i], rh); g.fillStyle = r.dt ? "#a12a1e" : "#000"; g.font = `${r.dt && i === 1 ? 700 : 400} ${11 * SC}px ${font}`; w.forEach((l, j) => g.fillText(l, xx + 4 * SC, y + 4 * SC + j * lh)); xx += cw[i]; });
+      y += rh;
+    });
+    y += 10 * SC;
+    para("Ghi chú: ● là người thuộc danh sách Đối tượng; (mới) là người chưa đăng ký thường trú/tạm trú. “Theo hộ” là ghi kiểm tra cho người thực tế cư trú cùng hộ khi quét CCCD của một thành viên.", 400, 10.5, "#444");
+    const out = pages.map(cv => ({ bytes: dataUrlBytes(cv.toDataURL("image/jpeg", 0.9)), w: cv.width, h: cv.height, full: true }));
+    // ảnh ghim của đối tượng
+    for (const r of rows.filter(r => r.pics.length)) {
+      for (let i = 0; i < r.pics.length; i++) {
+        const img = await loadImg(r.pics[i].file_data);
+        const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const gg = cv.getContext("2d");
+        gg.fillStyle = "#fff"; gg.fillRect(0, 0, W, H); gg.fillStyle = "#000"; gg.textBaseline = "top"; gg.font = `700 ${13 * SC}px ${font}`;
+        gg.fillText(`Ảnh kiểm tra ngày ${isoVN(iso)} – ${r.name} (${i + 1}/${r.pics.length})`, M, M);
+        const top = M + 26 * SC, aw = W - 2 * M, ah = H - top - M, s = Math.min(aw / img.naturalWidth, ah / img.naturalHeight);
+        gg.drawImage(img, M + (aw - img.naturalWidth * s) / 2, top, img.naturalWidth * s, img.naturalHeight * s);
+        out.push({ bytes: dataUrlBytes(cv.toDataURL("image/jpeg", 0.85)), w: W, h: H, full: true });
+      }
+    }
+    return out;
+  }
+  // ---- thư mục cố định (Chrome/Edge máy tính): lưu "tay cầm" thư mục trong IndexedDB riêng, KHÔNG chứa dữ liệu ----
+  function fsIdb(mode, val) {
+    return new Promise((res) => {
+      let rq; try { rq = indexedDB.open("kp2a-fs", 1); } catch (e) { return res(null); }
+      rq.onupgradeneeded = () => rq.result.createObjectStore("h");
+      rq.onerror = () => res(null);
+      rq.onsuccess = () => { try { const tx = rq.result.transaction("h", mode === "get" ? "readonly" : "readwrite"); const st = tx.objectStore("h"); const q = mode === "get" ? st.get("ktdir") : st.put(val, "ktdir"); q.onsuccess = () => res(mode === "get" ? q.result || null : true); q.onerror = () => res(null); } catch (e) { res(null); } };
+    });
+  }
+  async function ktPickDir(change) {
+    try {
+      const h = await window.showDirectoryPicker({ id: "kp2a-kiemtra", mode: "readwrite" });
+      await fsIdb("put", h); if (change) toast("✓ Đã chọn thư mục: " + h.name);
+      return h;
+    } catch (e) { return null; }
+  }
+  async function ktDir() {
+    let h = await fsIdb("get");
+    if (h) {
+      try {
+        let p = await h.queryPermission({ mode: "readwrite" });
+        if (p !== "granted") p = await h.requestPermission({ mode: "readwrite" });
+        if (p === "granted") return h;
+      } catch (e) {}
+    }
+    toast("Chọn thư mục cố định để lưu file PDF kiểm tra (lần sau không phải chọn lại)");
+    return await ktPickDir(false);
+  }
+  async function ktDayPdf(iso) {
+    if (!attConfirmOut()) return;
+    toast("⏳ Đang tạo file PDF…");
+    let blob;
+    try { blob = buildPdf(await ktDayPdfPages(iso)); } catch (e) { return alert("Không tạo được PDF: " + (e.message || e)); }
+    const name = `Kiểm tra ngày ${isoVN(iso).replace(/\//g, "-")}.pdf`;
+    if (isDesktop() && "showDirectoryPicker" in window) {
+      const dir = await ktDir();
+      if (dir) {
+        let exists = false; try { await dir.getFileHandle(name); exists = true; } catch (e) {}
+        if (exists && !confirm(`Thư mục “${dir.name}” đã có file “${name}”.\nGhi đè bằng bản mới (đã cập nhật đến hiện tại)?`)) return;
+        try { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close(); toast(`✓ Đã lưu “${name}” vào thư mục ${dir.name}`); return; }
+        catch (e) { toast("Không ghi được vào thư mục – chuyển sang tải về"); }
+      }
+    }
+    let f = null; try { f = new File([blob], name, { type: "application/pdf" }); } catch (e) {}
+    if (!isDesktop() && f && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const url = URL.createObjectURL(blob); const l = document.createElement("a"); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast("✓ Đã tải về " + name);
+  }
+  // ---- trang chủ: dải nút nhanh ----
+  function renderHomeQuick() {
+    const el = document.getElementById("homeQuick"); if (!el) return;
+    const nCdk = (db.nhankhau || []).filter(isCdk).length;
+    const dtOver = (db.doituong || []).filter(r => { const s = ktState("doituong", r); return s.over; }).length;
+    const nkOver = (db.nhankhau || []).filter(r => ktState("nhankhau", r).over).length;
+    const nToday = ktDays().filter(d => d.d === isoToday()).reduce((s, d) => s + d.nk.length, 0);
+    el.innerHTML = `<button class="hq-scan" onclick="qsOpen()"><span class="hq-i">📷</span><span><b>Quét CCCD</b><small>${nToday ? `Hôm nay đã kiểm tra ${nToday} người` : "Kiểm tra nhân khẩu bằng mã QR trên thẻ"}</small></span></button>
+      <button class="hq-b" onclick="goSection('nhankhau', {quick: 'chuadk'})"><b>🆕 ${nCdk}</b><small>Chưa đăng ký thường trú/tạm trú</small></button>
+      <button class="hq-b ${dtOver || nkOver ? "warn" : ""}" onclick="goSection('${dtOver ? "doituong" : "nhankhau"}', {quick: 'ktqh'})"><b>⏰ ${dtOver} · ${nkOver}</b><small>Quá hạn kiểm tra: đối tượng · nhân khẩu</small></button>`;
+  }
   // ----- v5.0: phát hiện quan hệ gia đình (cha / mẹ / vợ chồng) -----
   const REL_ROLES = [
     { role: "cha", label: "cha", g: "Nam", parent: true },
@@ -4336,7 +5170,7 @@
   }
   // danh sách gợi ý / cảnh báo cho 1 nhân khẩu
   function relSuggest(a) {
-    if (!a || a.LOAI_CU_TRU === "Tạm trú") return [];
+    if (!a || a.LOAI_CU_TRU === "Tạm trú" || isCdk(a)) return [];
     const idx = relIndex();
     const ck = a.id + ":" + (a.updatedAt || 0);
     if (idx.cache.has(ck)) return idx.cache.get(ck);
@@ -4424,7 +5258,7 @@
   // ----- v4.9: hộ theo Số HSCT -----
   const hsctOf = r => String(r.SO_HSCT || "").trim().toUpperCase();
   const isThuongTru = r => r.LOAI_CU_TRU === "Thường trú";
-  const missingHsct = r => isThuongTru(r) && hasCol("nhankhau", "SO_HSCT") && !hsctOf(r);
+  const missingHsct = r => wActive(warnByKey("hsct"), "nhankhau", r);
   let hhState = { hsct: "", res: "" };
   function householdMembers(hsct) { return (db.nhankhau || []).filter(r => isThuongTru(r) && hsctOf(r) === hsct); }
   function openHousehold(id, resFilter) {
@@ -4736,8 +5570,10 @@
     if (record.KP !== undefined && String(record.KP).trim()) record.KP = kpNorm(record.KP);
     if (hasCol(tKey, "QUOC_TICH") && !String(record.QUOC_TICH || "").trim()) record.QUOC_TICH = "Việt Nam";
     delete record.KHU_VUC;
+    if (tKey === "nhankhau" && record.LOAI_CU_TRU !== CDK) delete record.NGAY_DEN_O;
     record.updatedAt = Date.now();
     const wasEditing = editingId;
+    qsOnSave(tKey, record, wasEditing);
     pushUndoSnapshot(wasEditing ? "Sửa hồ sơ" : "Thêm hồ sơ mới");
     if (wasEditing) {
       const idx = db[tKey].findIndex(r => r.id === wasEditing);
@@ -4849,7 +5685,9 @@
     const dob = d.length === 8 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : "";
     const g = String(p[4] || "");
     const gioiTinh = /^n[ữu]/i.test(g) && !/^nam/i.test(g) ? "Nữ" : (/nam/i.test(g) ? "Nam" : g);
-    return { cccd: p[0], ten: normalizeTitleCase(p[2] || ""), ngaySinh: dob, gioiTinh, hktt: p[5] || "" };
+    const dc = String(p[6] || "").replace(/\D/g, "");
+    const ngayCap = dc.length === 8 ? `${dc.slice(0, 2)}/${dc.slice(2, 4)}/${dc.slice(4)}` : "";
+    return { cccd: p[0], cmnd: /^\d{9}$/.test(p[1] || "") ? p[1] : "", ten: normalizeTitleCase(p[2] || ""), ngaySinh: dob, gioiTinh, hktt: p[5] || "", ngayCap };
   }
   function setScanState(cls, msg, imgUrl) {
     const sb = document.getElementById("scanBox"); if (!sb) return;
@@ -4883,6 +5721,7 @@
     put(dobCol && dobCol.key, info.ngaySinh);
     put("GIOI_TINH", info.gioiTinh);
     put(hkKey, info.hktt);
+    if (info.ngayCap && fv("NGAY_CAP_CCCD") && !fv("NGAY_CAP_CCCD").value) fv("NGAY_CAP_CCCD").value = vnToIso(info.ngayCap);
     if (dobCol && fv(dobCol.key)) updateAgePreview(fv(dobCol.key).value);
     if (idCol && fv(idCol.key)) onIdInput(fv(idCol.key));
     if (nameKey && fv(nameKey)) onNameChange(fv(nameKey));
@@ -5004,7 +5843,8 @@
 
     const nkPieHtml = renderPieChartHtml("Tỷ trọng Nhân khẩu", [
       { label: "Thường trú", value: thuongTruRows.length, color: "#2f6f6b" },
-      { label: "Tạm trú", value: tamTruRows.length, color: "#79a98a" }
+      { label: "Tạm trú", value: tamTruRows.length, color: "#79a98a" },
+      { label: "Chưa đăng ký TT/TT", value: nk.filter(isCdk).length, color: "#c98a1c" }
     ]);
 
     const dtPieHtml = renderPieChartHtml("Tỷ trọng Đối tượng", [
@@ -5019,6 +5859,7 @@
     ]);
 
     container.innerHTML = `
+      ${ktStatsHtml()}
       <!-- 1. THỐNG KÊ NHÂN KHẨU -->
       <div class="panel">
         <div class="stat-section-title">
@@ -5084,6 +5925,7 @@
       ${pcStatsHtml()}
 
       ${dienStatsHtml(dt)}
+      ${xnStatsHtml()}
 
       <!-- 2. THỐNG KÊ ĐỐI TƯỢNG -->
       <div class="panel">
@@ -6279,6 +7121,7 @@ ${qrMatrix.toString()}
   function normalizeResidencyTypeValue(rawVal) {
     const s = foldVN(rawVal).trim();
     if (/^tam( tru)?$/.test(s)) return "Tạm trú";
+    if (/^chua (dang ky|dk)/.test(s)) return CDK;
     if (/^thuong( tru)?$/.test(s)) return "Thường trú";
     return "";
   }
