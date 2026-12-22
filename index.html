@@ -423,7 +423,35 @@
     @media (max-width: 640px) { .hen { flex-wrap: wrap; } .hen-b { max-width: 100%; width: 100%; justify-content: flex-start; } }
     #dienBox { grid-column: 1 / -1; }
     /* v5.6 */
-    .home-quick { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .home-quick { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .home-quick .hq-scan.hq-db { background: #3c5a86; border-color: #3c5a86; }
+    .today { background: #fffdf9; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+    body.has-bg .today { background: rgba(255,253,249,.95); }
+    .today:empty { display: none; }
+    .today-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 16px; }
+    .today-c { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .chipf.warnc { border-color: #e7b8b0; background: #fdf1ef; }
+    .today-i { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px dashed var(--line); }
+    .today-i.qua .today-t b { color: var(--red); }
+    .today-b { display: flex; gap: 6px; flex: none; }
+    .qwrap .stats { margin-bottom: 8px; }
+    .st.grp span { font-weight: 600; }
+    .qsub { display: flex; flex-wrap: wrap; gap: 8px; background: #f6f1e8; border: 1px solid var(--line); border-radius: var(--r); padding: 10px; margin: 0 0 10px; }
+    .qsub .st { padding: 8px 12px; min-width: 120px; flex: 0 1 auto; }
+    .qsub .st b { font-size: 18px; }
+    .qlow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+    .dbh { border: 1px solid var(--line); border-left: 5px solid #b9b0a2; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #fffdf9; }
+    .dbh.due { border-left-color: #d27d72; } .dbh.ok { border-left-color: #79a98a; background: #f3f8f4; }
+    .dbh-a { display: flex; flex-direction: column; } .dbh-a b { font-size: 18px; }
+    .dbh-m { margin: 4px 0; font-size: 15px; }
+    .dbh-p { margin: 8px 0; padding: 8px 10px; background: #f6f1e8; border-radius: 8px; line-height: 1.9; font-size: 15px; }
+    .dbh-b { display: flex; gap: 8px; margin-top: 8px; } .dbh-b .btn { min-height: 44px; flex: 1; font-size: 15px; }
+    .pg { height: 12px; background: #eee6da; border-radius: 99px; overflow: hidden; } .pg i { display: block; height: 100%; background: #2f6f6b; border-radius: 99px; }
+    .pg-kp { margin-top: 10px; display: grid; gap: 6px; } .pg-r { display: grid; grid-template-columns: 110px 1fr 110px; gap: 10px; align-items: center; }
+    .wk { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 140px; align-items: end; }
+    .wk-c { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 12px; }
+    .wk-c i { display: block; width: 70%; background: #6b8fd6; border-radius: 4px 4px 0 0; min-height: 2px; } .wk-c small { color: var(--muted); font-size: 10.5px; margin-top: 3px; }
+    @media (max-width: 760px) { .wk { gap: 3px; } .wk-c small { font-size: 9.5px; } .wk-c:nth-child(even) small { visibility: hidden; } .pg-r { grid-template-columns: 70px 1fr 86px; } .today-i { flex-direction: column; align-items: stretch; } .today-b .btn { flex: 1; } }
     .home-quick button { border: 1px solid var(--line, #e5ddd0); background: #fffdf9; border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 2px; }
     .home-quick small { color: var(--muted); font-size: 12px; }
     .home-quick .hq-scan { flex-direction: row; align-items: center; gap: 12px; background: #2f6f6b; color: #fff; border-color: #2f6f6b; }
@@ -433,7 +461,7 @@
     .home-quick .hq-b b { font-size: 17px; }
     .home-quick .hq-b.warn b { color: var(--red); }
     body.has-bg .home-quick button:not(.hq-scan) { background: rgba(255,253,249,.95); }
-    @media (max-width: 760px) { .home-quick { grid-template-columns: 1fr 1fr; gap: 10px; } .home-quick .hq-scan { grid-column: 1 / -1; } }
+    @media (max-width: 760px) { .home-quick { grid-template-columns: 1fr 1fr; gap: 10px; } .home-quick .hq-scan { grid-column: auto; padding: 10px; gap: 8px; } .home-quick .hq-i { font-size: 22px; } }
     .wbar { flex-direction: column; align-items: stretch; gap: 6px; background: #fff6f3; border: 1px solid #f1d4cc; border-radius: 10px; padding: 8px 10px; }
     .wb-i { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .wb-i.ok { opacity: .85; }
@@ -516,6 +544,45 @@
     .lock-link { color: var(--pri); text-decoration: underline; font-size: 14px; cursor: pointer; margin-top: 4px; }
     .lock-msg { font-size: 13.5px; min-height: 18px; font-weight: 600; }
     .lock-note { font-size: 12.5px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+    /* ---------- v5.9: MÀN HÌNH KHÓA KIỂU KÍNH TỐI, VIỀN SÁNG CHẠY, KÉO ĐỂ MỞ ---------- */
+    .lock-screen { background: #0b1214; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px), radial-gradient(1200px 600px at 50% -10%, rgba(63,182,168,.18), transparent 60%); background-size: 22px 22px, 100% 100%; color: #e8f1ef; }
+    .lock-box { position: relative; isolation: isolate; overflow: hidden; background: transparent; border: none; color: #e8f1ef; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); text-align: left; gap: 8px; }
+    .lock-box::before { content: ""; position: absolute; inset: -60%; z-index: -2; background: conic-gradient(from 0deg, transparent 0 62%, rgba(63,182,168,.0) 64%, #3fb6a8 74%, #b8fff3 78%, #3fb6a8 82%, transparent 88%); animation: lkSpin 7s linear infinite; will-change: transform; }
+    .lock-box::after { content: ""; position: absolute; inset: 1.5px; z-index: -1; border-radius: 19px; background: linear-gradient(180deg, rgba(22,34,37,.97), rgba(15,24,26,.98)); }
+    @keyframes lkSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .lock-box::before { animation: none; } .sl-t { animation: none !important; } }
+    .lock-box h2 { color: #fff; font-size: 24px; }
+    .lock-sub, .lock-label { color: #9fb3b0; }
+    .lock-logo { justify-content: flex-start; color: #cfe3e0; font-size: 14.5px; font-weight: 600; margin: 0; }
+    .lock-logo i { background: #1d3a3d; color: #f0c86a; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+    .lock-clock { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 0 6px; }
+    .lock-clock b { font-size: 44px; font-weight: 300; letter-spacing: 1px; color: #fff; font-variant-numeric: tabular-nums; line-height: 1; }
+    .lock-clock span { color: #9fb3b0; font-size: 13.5px; text-align: right; }
+    .lock-who { color: #9fb3b0; font-size: 13.5px; margin-top: -4px; }
+    .lock-pw { position: relative; }
+    .lock-box input[type="password"], .lock-box input.lk-in { background: #0e1719; border: 1px solid #27393c; color: #fff; padding: 0 48px 0 14px; font-size: 17px; height: 52px; border-radius: 12px; width: 100%; box-sizing: border-box; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .lock-box input.lk-in:focus { border-color: #3fb6a8; box-shadow: 0 0 0 3px rgba(63,182,168,.2); }
+    .lock-eye { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: 0; background: transparent; color: #9fb3b0; font-size: 18px; cursor: pointer; border-radius: 10px; }
+    .lock-btn.bio { background: #1d3a3d; color: #fff; border: 1px solid #2c5357; }
+    .lock-link { color: #7fd6ca; text-decoration: none; font-size: 13.5px; }
+    .lock-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 4px; }
+    .lock-note { color: #7f9491; border-top-color: #223336; font-size: 12px; }
+    .lock-msg { min-height: 18px; }
+    .lock-box.shake { animation: lkShake .38s; }
+    @keyframes lkShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+    /* rãnh kéo để mở: nút gắn "dây sáng" chạy theo khi kéo */
+    .sl { position: relative; height: 60px; border-radius: 999px; background: #0e1719; border: 1px solid #27393c; margin-top: 6px; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+    .sl-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 60px; border-radius: 999px; background: linear-gradient(90deg, rgba(63,182,168,.05), rgba(63,182,168,.45)); box-shadow: inset -2px 0 10px rgba(184,255,243,.35); }
+    .sl-t { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 50px; font-size: 15px; font-weight: 600; color: transparent; background: linear-gradient(90deg, #5f7976 0%, #5f7976 40%, #e8fff9 50%, #5f7976 60%, #5f7976 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; animation: lkShine 2.6s linear infinite; pointer-events: none; }
+    @keyframes lkShine { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+    .sl-k { position: absolute; left: 4px; top: 4px; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6fe0d2, #2f8f86 70%); color: #06201d; display: grid; place-items: center; font-size: 22px; font-weight: 700; cursor: grab; box-shadow: 0 0 0 4px rgba(63,182,168,.15), 0 6px 18px rgba(63,182,168,.45); outline: none; }
+    .sl-k:focus-visible { box-shadow: 0 0 0 4px #b8fff3; }
+    .sl.back .sl-k, .sl.back .sl-fill { transition: transform .3s cubic-bezier(.3,1.4,.5,1), width .3s cubic-bezier(.3,1.4,.5,1); }
+    .sl.done .sl-k { background: radial-gradient(circle at 35% 30%, #b8fff3, #3fb6a8 70%); }
+    .sl.busy .sl-t { animation-duration: .9s; }
+    .lock-enter { font-size: 12px; color: #6f8582; text-align: center; margin-top: -2px; }
+    body.has-bg .lock-screen { background-color: #0b1214; }
+
     .busy-overlay { position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center; background: rgba(40,46,44,.4); }
     .busy-overlay.open { display: flex; }
     .busy-overlay span { background: var(--side); color: #fff; padding: 14px 20px; border-radius: 12px; font-weight: 600; }
@@ -552,6 +619,12 @@
       body.has-sel .fab { display: none; }
 
       .stats { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; padding-bottom: 2px; margin: 0 -12px 4px; padding-left: 12px; padding-right: 12px; }
+      .qwrap .stats { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; margin: 0 0 8px; padding: 0; gap: 8px; }
+      .qwrap .stats .st { min-width: 0; padding: 8px 10px; }
+      .qwrap .stats .st b { font-size: 18px; }
+      .qwrap .stats .st span, .qsub .st span { font-size: 12px; line-height: 1.25; display: block; white-space: normal; }
+      .qsub { padding: 8px; gap: 6px; }
+      .qsub .st { min-width: 0; flex: 1 1 calc(50% - 6px); padding: 7px 10px; }
       .stats::-webkit-scrollbar, .chips-row::-webkit-scrollbar { display: none; }
       .st { min-width: 128px; flex: none; padding: 10px 12px; }
       .st b { font-size: 20px; }
@@ -637,6 +710,7 @@
       </div>
     </div>
     <div class="home-quick" id="homeQuick"></div>
+    <div class="today" id="homeToday"></div>
     <div class="tiles" id="homeTiles"></div>
     <div class="home-foot" id="homeFoot"></div>
   </div>
@@ -689,6 +763,15 @@
       <div class="modal-header"><span>🏠 Địa chỉ thay đổi</span><button class="ib" onclick="closeNdoImp()" aria-label="Đóng">✕</button></div>
       <div class="modal-body" id="ndoBody"></div>
       <div class="modal-footer" id="ndoFoot"></div>
+    </div>
+  </div>
+
+  <!-- ===================== HỘP THOẠI: ĐI ĐỊA BÀN ===================== -->
+  <div class="modal-backdrop" id="dbModal">
+    <div class="modal">
+      <div class="modal-header"><span>🚶 Đi địa bàn</span><button class="ib" onclick="closeDb()" aria-label="Đóng">✕</button></div>
+      <div class="modal-body"><div id="dbHead"></div><div id="dbBody" style="margin-top:10px"></div></div>
+      <div class="modal-footer"><button class="btn" onclick="qsOpen()">📷 Quét CCCD</button><button class="btn pri" onclick="closeDb()">Xong</button></div>
     </div>
   </div>
 
@@ -1932,7 +2015,7 @@
   };
   const DATA_TABS = ["nhankhau", "doituong", "cosokd"];
 
-  function emptyFilters() { return { search: "", quick: "", kp: new Set(), area: "", ageMin: "", ageMax: "", sort: "random", seed: Math.floor(Math.random() * 2147483647) + 1 }; }
+  function emptyFilters() { return { search: "", quick: "", qbase: "", kp: new Set(), area: "", ageMin: "", ageMax: "", sort: "random", seed: Math.floor(Math.random() * 2147483647) + 1 }; }
   let filters = emptyFilters();
   let listPage = 1;
   const PAGE_SIZE = 60;
@@ -2032,7 +2115,8 @@
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
     renderHomeHeader();
     renderHomeQuick();
-    document.getElementById("homeFoot").textContent = `Bản v5.7 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    renderHomeToday();
+    document.getElementById("homeFoot").textContent = `Bản v5.9 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -2153,7 +2237,7 @@
   function initialOf(s) { const w = String(s || "").trim().split(/\s+/).pop() || "?"; return w[0] ? w[0].toLocaleUpperCase("vi") : "?"; }
 
   // Bộ lọc nhanh (ô thống kê bấm để lọc)
-  function quickDefs(tableKey) {
+  function quickDefsRaw(tableKey) {
     const all = db[tableKey] || [];
     const c = f => all.filter(f).length;
     if (tableKey === "nhankhau") return [
@@ -2169,6 +2253,7 @@
       { key: "res:di_tinh", label: "Đi tỉnh", n: c(r => getResidenceCode(r) === "di_tinh"), color: "#d27d72" },
       { key: "res:xuat_canh", label: "Xuất cảnh", n: c(r => getResidenceCode(r) === "xuat_canh"), color: "#b5483c", hide0: true },
       { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
+      { key: "doithe", label: "🪪 Đến tuổi đổi thẻ", n: c(r => wActive(warnByKey("doithe"), "nhankhau", r)), color: "#6b8fd6", hide0: true },
       { key: "nohsct", label: "⚠️ Thiếu số HSCT", n: c(missingHsct), color: "#e0b35a", hide0: true },
       { key: "cmnd9", label: "⚠️ CMND 9 số", n: c(r => cmndFlag("nhankhau", r)), color: "#d27d72", hide0: true },
       { key: "hhdt", label: "Hộ đối tượng", n: c(r => hhDtCount(r) > 0), color: "#e09a4a", hide0: true },
@@ -2225,6 +2310,8 @@
   }
   function quickMatch(tableKey, q, r) {
     if (!q) return true;
+    if (q.startsWith("g:")) { const g = qGroup(tableKey, q.slice(2)); return g ? qSubs(tableKey, g).some(k => quickMatch(tableKey, k, r)) : true; }
+    if (q === "doithe") return wActive(warnByKey("doithe"), tableKey, r);
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
     if (q === "natflag") return natFlag(r);
     if (q === "nohsct") return missingHsct(r);
@@ -2306,6 +2393,7 @@
     const kwDigits = kw.replace(/\D/g, "");
     const rows = (db[tableKey] || []).filter(row => {
       if (!quickMatch(tableKey, filters.quick, row)) return false;
+      if (filters.qbase && !quickMatch(tableKey, filters.qbase, row)) return false;
       if (filters.area) { const a = areaOf(row); if (filters.area === NO_AREA ? a : a !== filters.area) return false; }
       if (filters.kp.size && !filters.kp.has(kpOf(row))) return false;
       if (filters.ageMin !== "" || filters.ageMax !== "") {
@@ -2386,6 +2474,7 @@
     { const hs = henList().filter(h => !h.done && h.ref && h.ref.t === tableKey && h.ref.id === r.id); if (hs.length) { const nx = hs.sort((a, b) => a.when.localeCompare(b.when))[0]; const d = dayDiff(nx.when); t.push(`<span class="tag ${d < 0 ? "tg-red" : d === 0 ? "tg-warn" : "tg-grey"}" title="${esc(nx.text)}">📅 ${d < 0 ? "Hẹn quá hạn" : d === 0 ? "Hẹn hôm nay" : "Hẹn " + isoVN(nx.when).slice(0, 5)}</span>`); } }
     if (tableKey === "nhankhau") { const rs = relSuggest(r); if (rs.length) t.push(`<span class="tag ${rs.some(x => x.kind === "conflict") ? "tg-red" : "tg-warn"}" title="${esc(rs.map(x => x.text).join("; "))}">${rs.some(x => x.kind === "conflict") ? "⚠️ Mâu thuẫn quan hệ" : "🔗 Gợi ý quan hệ"}</span>`); }
     if (tableKey === "nhankhau" && missingHsct(r)) t.push(`<span class="tag tg-warn">⚠️ Thiếu số HSCT</span>`);
+    if (tableKey === "nhankhau" && wRaw(warnByKey("doithe"), "nhankhau", r)) { const x = doiTheInfo(r); t.push(wConf(warnByKey("doithe"), "nhankhau", r) ? wTrackTag("doithe", "nhankhau", r) : `<span class="tag tg-warn" title="${esc(x.text)}">🪪 Đổi thẻ (${x.age} tuổi)</span>`); }
     const badId = idIssues(tableKey, r);
     if (badId.length) t.push(`<span class="tag tg-red" title="${esc(badId.map(c => shortLabel(c.label)).join(", "))}: không bắt đầu bằng 0 hoặc chưa đủ 12 số">⚠️ Kiểm tra định danh</span>`);
     if (tableKey === "nhankhau") {
@@ -2595,12 +2684,15 @@
     const statsEl = document.getElementById("lvStats");
     if (!statsEl) return;
     if (currentTab === "vanban") {
+      statsEl.className = "stats";
       const total = VAN_BAN_GROUPS.reduce((s, g) => s + (db[g.key] || []).length, 0);
       const colors = ["#d27d72", "#e0b35a", "#6b8fd6", "#79a98a"];
       statsEl.innerHTML = VAN_BAN_GROUPS.map((g, i) => {
         const n = (db[g.key] || []).length;
         return `<button class="st ${activeVbGroup === g.key ? "on" : ""}" data-vb="${g.key}"><b>${n}</b><span>${esc(g.label.replace(/^\d+\.\s*/, ""))}</span><div class="bar"><i style="width:${total ? n / total * 100 : 0}%;background:${colors[i]}"></i></div></button>`;
       }).join("");
+    } else if (renderQuickTiles(tableKey, statsEl)) {
+      /* v5.8: ô lọc gom nhóm */
     } else {
       const defs = quickDefs(tableKey), total = all.length;
       statsEl.innerHTML = defs.filter(d => d.key === "" || d.keep || d.n > 0 || filters.quick === d.key).map(d => {
@@ -2689,6 +2781,8 @@
   }
 
   function onListClick(e) {
+    const qk = e.target.closest("[data-qk]");
+    if (qk) return qClick(getActiveDataKey(), qk.dataset.qk);
     const t = e.target.closest("[data-quick],[data-vb],[data-kp],[data-kpall],[data-area],[data-pg],[data-act],[data-bulkact]");
     if (!t) {
       // bấm vào thân thẻ (máy tính) → mở/đóng chi tiết
@@ -2890,11 +2984,27 @@
     if (history.state && history.state.kp2a === "drawer") history.back();
     else hideDrawer();
   }
+  // Phím Esc: chỉ đóng LỚP TRÊN CÙNG (xem tệp → máy quét → hộp thoại → bảng chọn → form).
+  // Form đang nhập chỉ đóng khi không còn lớp nào phía trên, và vẫn hỏi lại nếu có thay đổi chưa lưu.
   document.addEventListener("keydown", e => {
-    if (e.key !== "Escape") return;
-    if (document.getElementById("impModal").classList.contains("open")) return closeImpModal();
+    if (e.key !== "Escape" || e.isComposing) return;
+    const lk = document.getElementById("lockScreen");
+    if (lk && lk.classList.contains("open")) return;
+    if (dvIsOpen()) { e.preventDefault(); return closeViewer(); }
+    const qs = document.getElementById("qsModal");
+    if (qs && qs.classList.contains("open")) { e.preventDefault(); return qsClose(); }
+    const ms = [...document.querySelectorAll(".modal-backdrop.open")];
+    if (ms.length) {
+      e.preventDefault();
+      const zi = m => parseInt(getComputedStyle(m).zIndex, 10) || 0;
+      const top = ms.reduce((a, b) => zi(b) >= zi(a) ? b : a);
+      if (top.id === "impModal") return closeImpModal();
+      const btn = top.querySelector(".modal-header button, .modal-head button");
+      if (btn) btn.click(); else top.classList.remove("open");
+      return;
+    }
     if (document.getElementById("sheet").classList.contains("show")) return closeSheet();
-    if (isDrawerOpen()) closeModal(true);
+    if (isDrawerOpen()) { e.preventDefault(); closeModal(true); }
   });
 
   function openAddModal(forcedCuTruType) {
@@ -4508,6 +4618,9 @@
     { key: "dienhet", q: "dienhet", label: "Hết thời hạn quản lý", tables: ["doituong"], mode: "hide",
       raw: (t, r) => { const s = dienStatusRaw(r); return Boolean(s && s.days < 0); }, sig: (t, r) => String((r.DIEN && r.DIEN.den) || ""),
       why: (t, r) => `Thời hạn đến ${r.DIEN.den}`, btn: "✓ Đã xử lý", done: "Đã xử lý hết thời hạn" },
+    { key: "doithe", q: "doithe", label: "Đến tuổi đổi thẻ căn cước", tables: ["nhankhau"], mode: "track",
+      raw: (t, r) => Boolean(doiTheInfo(r)), sig: (t, r) => { const x = doiTheInfo(r); return x ? String(x.age) : ""; },
+      why: (t, r) => (doiTheInfo(r) || {}).text || "", btn: "✓ Đã nhắc đổi thẻ", done: "Đã nhắc đổi thẻ" },
     { key: "ktqh", q: "ktqh", label: "Quá hạn kiểm tra", tables: ["nhankhau", "doituong"], mode: "action", noBulk: true,
       raw: (t, r) => ktState(t, r).over, isConf: () => false,
       why: (t, r) => { const s = ktState(t, r); return `Lần gần nhất ${isoVN(s.last)} · đã ${s.ago} ngày (mốc ${s.limit} ngày)`; },
@@ -5150,6 +5263,7 @@
     const nkOver = (db.nhankhau || []).filter(r => ktState("nhankhau", r).over).length;
     const nToday = ktDays().filter(d => d.d === isoToday()).reduce((s, d) => s + d.nk.length, 0);
     el.innerHTML = `<button class="hq-scan" onclick="qsOpen()"><span class="hq-i">📷</span><span><b>Quét CCCD</b><small>${nToday ? `Hôm nay đã kiểm tra ${nToday} người` : "Kiểm tra nhân khẩu bằng mã QR trên thẻ"}</small></span></button>
+      <button class="hq-scan hq-db" onclick="dbOpen()"><span class="hq-i">🚶</span><span><b>Đi địa bàn</b><small>Danh sách hộ theo đường, số nhà</small></span></button>
       <button class="hq-b" onclick="goSection('nhankhau', {quick: 'chuadk'})"><b>🆕 ${nCdk}</b><small>Chưa đăng ký thường trú/tạm trú</small></button>
       <button class="hq-b ${dtOver || nkOver ? "warn" : ""}" onclick="goSection('${dtOver ? "doituong" : "nhankhau"}', {quick: 'ktqh'})"><b>⏰ ${dtOver} · ${nkOver}</b><small>Quá hạn kiểm tra: đối tượng · nhân khẩu</small></button>`;
   }
@@ -5372,6 +5486,305 @@
       const L = ktList(r).map(e => e.d).sort().reverse();
       data[i].push(L[0] || "", L.length ? String(L.length) : "", L.map(isoVN).join("; "));
     });
+  }
+
+  // =========================================================================
+  // v5.8 – Ô LỌC GOM NHÓM · VIỆC HÔM NAY · ĐI ĐỊA BÀN · TUỔI ĐỔI THẺ · TIẾN ĐỘ KIỂM TRA · TĂNG TỐC
+  // =========================================================================
+
+  // ----- 1. Bộ nhớ đệm số đếm ô lọc (không tính lại khi gõ tìm kiếm / chuyển trang) -----
+  let _qdC = null;
+  const qSig = t => [t, _searchCacheVersion, isoToday(), appCfg.homeWard || "", appCfg.homeCity || "", String(filters.quick || "").startsWith("xn:") ? filters.quick : ""].join("|");
+  function quickDefs(t) {
+    const s = qSig(t);
+    if (!_qdC || _qdC.s !== s) _qdC = { s, v: quickDefsRaw(t), cnt: new Map() };
+    return _qdC.v;
+  }
+  // đếm số hồ sơ khớp TẤT CẢ các ô lọc trong keys (có nhớ)
+  function qCount(t, keys) {
+    quickDefs(t);
+    keys = keys.filter(Boolean);
+    const k = keys.join("&");
+    if (_qdC.cnt.has(k)) return _qdC.cnt.get(k);
+    const n = (db[t] || []).filter(r => keys.every(q => quickMatch(t, q, r))).length;
+    _qdC.cnt.set(k, n);
+    return n;
+  }
+
+  // ----- 2. Nhóm ô lọc: ô lớn → bấm vào hiện ô nhỏ -----
+  // key: ô lọc khi bấm vào nhóm (mặc định "g:<id>" = khớp bất kỳ ô nhỏ nào); dien: ô nhỏ là các diện cụ thể
+  const QG = {
+    nhankhau: {
+      main: [
+        { id: "loai", label: "🏠 Loại cư trú", subs: ["tt", "tam", "chuadk"], color: "#6b8fd6" },
+        { id: "thucte", label: "📍 Thực tế cư trú", subs: ["res:co_o", "res:trong_xa", "res:ngoai_xa", "res:di_tinh", "res:xuat_canh", "res:cha_cnbb", "res:chua_ro"], color: "#79a98a" },
+        { id: "lqdt", label: "🔴 Liên quan đối tượng", subs: ["isdt", "hhdt"], color: "#d27d72", hide0: true },
+        { id: "kt", label: "📋 Kiểm tra", subs: ["kthn", "ktqh", "ktchua"], color: "#2f6f6b" },
+        { id: "viec", label: "⚠️ Việc cần làm", subs: ["dk30", "overdue", "doithe", "nohsct", "cmnd9", "idflag", "yobflag", "qrten", "natflag", "relflag"], color: "#d27d72", xn: true }
+      ]
+    },
+    doituong: {
+      main: [
+        { id: "pl", key: "pl", label: "Diện pháp luật", dien: true, color: "#d27d72" },
+        { id: "nv", key: "nv", label: "Diện nghiệp vụ", dien: true, color: "#e0b35a" },
+        { id: "khac", key: "khac", label: "Diện khác", dien: true, color: "#6b8fd6" },
+        { id: "matuy", key: "matuy", label: "💊 Liên quan ma túy", subs: [], color: "#8e44ad" }
+      ],
+      // hàng dưới: đếm trong loại đang chọn
+      low: [
+        { id: "ketthuc", key: "ketthuc", label: "Đã kết thúc", subs: [] },
+        { id: "kt", label: "📋 Kiểm tra", subs: ["kthn", "ktqh", "ktchua"] },
+        { id: "viec", label: "⚠️ Việc cần làm", subs: ["dienhet", "diensap", "idflag", "yobflag", "qrten", "natflag"], xn: true }
+      ]
+    },
+    cosokd: {
+      main: [
+        { id: "hs", label: "📁 Hồ sơ", subs: ["du", "thieu"], color: "#79a98a" },
+        { id: "pc", label: "🔥 PCCC", subs: ["pc:do", "pc:cam", "pc:vang", "pc:none", "pc:unconf"], color: "#e09a4a" },
+        { id: "viec", label: "⚠️ Việc cần làm", subs: ["idflag", "yobflag"], color: "#d27d72", xn: true }
+      ]
+    }
+  };
+  const qKey = g => g.key || "g:" + g.id;
+  function qGroup(t, id) { const L = QG[t]; return L ? (L.main || []).concat(L.low || []).find(g => g.id === id) : null; }
+  function qSubs(t, g) {
+    if (!g) return [];
+    if (g.dien) {   // các diện cụ thể đang có trong loại này
+      const set = new Set();
+      (db[t] || []).forEach(r => { if (quickMatch(t, g.key, r) && r.DIEN && r.DIEN.cu_the) set.add(r.DIEN.cu_the); });
+      return [...set].sort((a, b) => a.localeCompare(b, "vi")).map(v => "dien:" + v);
+    }
+    const s = (g.subs || []).slice();
+    if (g.xn && String(filters.quick || "").startsWith("xn:")) s.push(filters.quick);
+    return s;
+  }
+  function qState(t) {
+    const L = QG[t] || {}, q = filters.quick || "";
+    const has = g => qKey(g) === q || qSubs(t, g).includes(q);
+    const low = (L.low || []).find(has) || null;
+    const base = low ? filters.qbase || "" : q;
+    const main = (L.main || []).find(g => base && (qKey(g) === base || qSubs(t, g).includes(base))) || null;
+    return { main, low };
+  }
+  function qTile(dataQk, label, n, color, total, on, off, cls) {
+    return `<button class="st ${cls || ""} ${on ? "on" : ""} ${off ? "off" : ""}" data-qk="${esc(dataQk)}"><b>${Number(n || 0).toLocaleString("vi-VN")}</b><span>${esc(label)}</span><div class="bar"><i style="width:${total ? Math.min(100, n / total * 100) : 0}%;background:${color || "#b9b0a2"}"></i></div></button>`;
+  }
+  function renderQuickTiles(t, el) {
+    const L = QG[t]; if (!L) return false;
+    const defs = quickDefs(t), dm = new Map(defs.map(d => [d.key, d]));
+    const all = db[t] || [], total = all.length, q = filters.quick || "";
+    const st = qState(t);
+    const lab = k => (dm.get(k) || {}).label || (k.startsWith("dien:") ? k.slice(5) : k);
+    const col = k => (dm.get(k) || {}).color || "#8a7fb8";
+    const subPanel = (g, scope) => {
+      const subs = qSubs(t, g);
+      if (!subs.length) return "";
+      const gk = qKey(g);
+      const tiles = subs.map(k => ({ k, n: qCount(t, [scope, gk, k]) })).filter(x => x.n > 0 || x.k === q);
+      return `<div class="qsub">${tiles.length ? tiles.map(x => qTile("sub:" + x.k, lab(x.k), x.n, col(x.k), qCount(t, [scope, gk]), q === x.k, q && q !== x.k && q !== gk)).join("") : `<span class="note">Không có mục nào.</span>`}</div>`;
+    };
+    let h = `<div class="stats">` + qTile("main:", "Tất cả", total, "#b9b0a2", total, !q, false, "") +
+      L.main.map(g => { const n = qCount(t, [qKey(g)]); if (g.hide0 && !n && st.main !== g) return ""; const open = st.main === g;
+        return qTile("main:" + g.id, g.label + (g.dien || qSubs(t, g).length ? (open ? " ▾" : " ▸") : ""), n, g.color, total, open, Boolean(st.main && !open), "grp"); }).join("") + `</div>`;
+    if (st.main) h += subPanel(st.main, "");
+    if (L.low) {
+      const scope = st.main ? (st.low ? filters.qbase : q) : "";
+      h += `<div class="qlow">${st.main ? `<span class="note">Trong “${esc(st.main.label)}”:</span>` : ""}` + L.low.map(g => {
+        const n = qCount(t, [scope, qKey(g)]), open = st.low === g;
+        return `<button class="chipf ${open ? "on" : ""}" data-qk="low:${g.id}">${esc(g.label)} <b>${n.toLocaleString("vi-VN")}</b>${qSubs(t, g).length ? (open ? " ▾" : " ▸") : ""}</button>`;
+      }).join("") + `</div>`;
+      if (st.low) h += subPanel(st.low, filters.qbase || "");
+    }
+    el.className = "qwrap";
+    el.innerHTML = h;
+    return true;
+  }
+  function qClick(t, v) {
+    const [kind, id] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1)];
+    const st = qState(t), q = filters.quick || "";
+    if (kind === "main") {
+      const g = qGroup(t, id);
+      if (!g || (st.main === g && !st.low && q === qKey(g))) { filters.quick = ""; filters.qbase = ""; }
+      else { filters.quick = qKey(g); filters.qbase = ""; }
+    } else if (kind === "sub") {
+      const parent = st.low || st.main;
+      filters.quick = q === id && parent ? qKey(parent) : id;
+    } else if (kind === "low") {
+      const g = qGroup(t, id); if (!g) return;
+      if (st.low === g && q === qKey(g)) { filters.quick = filters.qbase || ""; filters.qbase = ""; }
+      else { if (!st.low) filters.qbase = st.main ? q : ""; filters.quick = qKey(g); }
+    }
+    listPage = 1;
+    updateList();
+  }
+
+  // ----- 3. Đến tuổi đổi thẻ căn cước (Luật Căn cước 2023, Điều 21: cấp đổi khi đủ 14, 25, 40, 60 tuổi;
+  //          thẻ cấp trong 02 năm trước tuổi đó vẫn dùng được đến tuổi cấp đổi tiếp theo) -----
+  const DOI_THE_TUOI = [14, 25, 40, 60];
+  const DOI_THE_TRUOC = 60;    // báo trước 60 ngày
+  const DOI_THE_SAU_KHONG_NGAY_CAP = 90;   // không có ngày cấp: chỉ báo đến 90 ngày sau mốc (tránh báo tràn lan)
+  function doiTheInfo(r) {
+    if (r.QUOC_TICH && !/viet/.test(foldVN(r.QUOC_TICH))) return null;
+    if (getResidenceCode(r) === "xuat_canh") return null;
+    const dob = vnToIso(formatDateDDMMYYYY(r.NGAY_SINH));
+    if (!dob) return null;
+    const soon = isoAdd(isoToday(), DOI_THE_TRUOC);
+    let M = "", age = 0;
+    for (const a of DOI_THE_TUOI) { const m = String(+dob.slice(0, 4) + a) + dob.slice(4); if (m <= soon) { M = m; age = a; } }
+    if (!M) return null;
+    const cap = r.NGAY_CAP_CCCD ? toISO(r.NGAY_CAP_CCCD) || "" : "";
+    if (cap) { if (cap >= String(+M.slice(0, 4) - 2) + M.slice(4)) return null; }
+    else if (dayDiff(M) < -DOI_THE_SAU_KHONG_NGAY_CAP) return null;
+    const dd = dayDiff(M);
+    return { age, M, text: (dd > 0 ? `Sắp đủ ${age} tuổi (${isoVN(M)}, còn ${dd} ngày)` : `Đã đủ ${age} tuổi từ ${isoVN(M)}`) +
+      (cap ? ` · thẻ cấp ${isoVN(cap)}` : " · chưa có ngày cấp thẻ") + " – thuộc diện cấp đổi thẻ căn cước (Luật Căn cước 2023, Điều 21)" };
+  }
+
+  // ----- 4. Việc hôm nay (trang chủ) -----
+  const _todayKey = h => h.auto ? `${h.kind}|${h.ref && h.ref.t}|${h.ref && h.ref.id}|${h.when}` : "h|" + h.id;
+  function todayHidden() { const x = appCfg.todayHide; return x && x.d === isoToday() ? x.k || [] : []; }
+  function todayHide(k) {
+    const cur = todayHidden();
+    appCfg.todayHide = { d: isoToday(), k: cur.concat([k]) };
+    persist(); renderHomeToday();
+  }
+  function renderHomeToday() {
+    const el = document.getElementById("homeToday"); if (!el) return;
+    const hid = new Set(todayHidden());
+    const items = allReminders().filter(h => dayDiff(h.when) <= 0 && !hid.has(_todayKey(h)));
+    const nkViec = qCount("nhankhau", ["g:viec"]), dtViec = qCount("doituong", ["g:viec"]);
+    const nDoiThe = qCount("nhankhau", ["doithe"]);
+    const nHo = dbHouses().filter(x => x.over || !x.last).length;
+    const chip = (on, txt, act, warn) => on ? `<button class="chipf ${warn ? "warnc" : ""}" onclick="${act}">${txt}</button>` : "";
+    const SHOW = 6;
+    el.innerHTML = `<div class="today-h"><b>📌 Việc hôm nay</b><span class="note">${isoVN(isoToday())}</span></div>
+      <div class="today-c">
+        ${chip(true, `🚶 Đi địa bàn${nHo ? ` · <b>${nHo}</b> hộ cần kiểm tra` : ""}`, "dbOpen()", false)}
+        ${chip(nkViec, `⚠️ Nhân khẩu: <b>${nkViec}</b> việc cần làm`, "goSection('nhankhau', {quick: 'g:viec'})", true)}
+        ${chip(dtViec, `⚠️ Đối tượng: <b>${dtViec}</b> việc cần làm`, "goSection('doituong', {quick: 'g:viec'})", true)}
+        ${chip(nDoiThe, `🪪 <b>${nDoiThe}</b> người đến tuổi đổi thẻ`, "goSection('nhankhau', {quick: 'doithe'})", false)}
+      </div>
+      ${items.length ? items.slice(0, SHOW).map(h => { const nm = refName(h.ref), d = dayDiff(h.when), k = _todayKey(h);
+        return `<div class="today-i ${d < 0 ? "qua" : ""}"><div class="today-t"><b>${esc(h.text || "")}</b><div class="note">${d < 0 ? `Quá ${-d} ngày` : "Hôm nay"}${h.kind ? ` · ${esc(h.kind)}` : ""}${nm ? ` · ${esc(nm)}` : ""}</div></div>
+          <div class="today-b">${h.ref ? `<button class="btn sm" onclick="henOpenRef('${h.ref.t}', ${h.ref.id})">Mở</button>` : ""}${h.auto ? `<button class="btn sm" title="Ẩn khỏi danh sách hôm nay" onclick="todayHide('${esc(k)}')">✓ Xong</button>` : `<button class="btn sm pri" onclick="henDone('${h.id}'); renderHomeToday()">✓ Xong</button>`}</div></div>`; }).join("")
+        + (items.length > SHOW ? `<button class="btn sm" style="margin-top:6px" onclick="goSection('nhachen')">Xem tất cả ${items.length} việc trong Nhắc hẹn →</button>` : "")
+        : `<div class="note" style="padding:6px 0">Không có việc quá hạn hoặc đến hạn hôm nay. 🎉</div>`}`;
+  }
+
+  // ----- 5. Đi địa bàn: các hộ đang thực tế cư trú, xếp theo khu phố – đường – số nhà -----
+  let _dbC = null;
+  function addrParts(a) {
+    const segs = String(a || "").split(",").map(s => s.trim()).filter(Boolean);
+    const first = segs[0] || "";
+    const m = first.match(/^(?:số\s*(?:nhà)?\s*)?(\d+)([\w\/\-]*)\s*(.*)$/i);
+    const num = m ? +m[1] : 1e9;
+    let street = m ? m[3] : first;
+    if (!street && segs[1] && !/^(phường|xã|khu phố|kp|tổ|ấp|p\.|thành phố|tỉnh)/i.test(segs[1])) street = segs[1];
+    return { num, sub: m ? m[2] : "", street: foldVN(street) };
+  }
+  function dbHouses() {
+    if (_dbC && _dbC.v === _searchCacheVersion && _dbC.d === isoToday()) return _dbC.list;
+    const map = new Map();
+    (db.nhankhau || []).forEach(r => {
+      if (getResidenceCode(r) !== "co_o") return;
+      const addr = String(r.NOI_O_HIEN_TAI || r.HKTT || "").trim(); if (!addr) return;
+      const k = addrNorm(addr);
+      if (!map.has(k)) map.set(k, { key: k, addr, kp: kpOf(r), members: [] });
+      map.get(k).members.push(r);
+    });
+    const lim = KT_LIMIT.nhankhau;
+    const list = [...map.values()].map(hh => {
+      const last = hh.members.map(ktLast).filter(Boolean).sort().pop() || "";
+      const chu = hh.members.find(r => r.CHU_HO && foldVN(r.CHU_HO) === foldVN(r.HO_TEN)) || hh.members.find(r => r.CHU_HO) || hh.members[0];
+      const dts = hh.members.map(dtOf).filter(d => d && dtResides(d));
+      return Object.assign(hh, { last, ago: last ? -dayDiff(last) : null, over: Boolean(last && -dayDiff(last) > lim), chu: chu.CHU_HO || chu.HO_TEN || "", dts, p: addrParts(hh.addr) });
+    });
+    _dbC = { v: _searchCacheVersion, d: isoToday(), list };
+    return list;
+  }
+  let _dbV = { kp: "", only: true, sort: "addr", q: "", lim: 40, open: new Set() };
+  function dbOpen() { _dbV.lim = 40; document.getElementById("dbModal").classList.add("open"); renderDb(); }
+  function closeDb() { document.getElementById("dbModal").classList.remove("open"); if (!currentTab) { renderHomeQuick(); renderHomeToday(); } else rerenderCurrentView(); }
+  function dbRows() {
+    const kw = foldVN(_dbV.q.trim());
+    let L = dbHouses().filter(x => (!_dbV.kp || x.kp === _dbV.kp) && (!_dbV.only || x.over || !x.last || x.last === isoToday()) &&
+      (!kw || foldVN(x.addr + " " + x.chu + " " + x.members.map(r => r.HO_TEN).join(" ")).includes(kw)));
+    const byAddr = (a, b) => String(a.kp).localeCompare(String(b.kp), "vi", { numeric: true }) || a.p.street.localeCompare(b.p.street) || a.p.num - b.p.num || a.p.sub.localeCompare(b.p.sub, "vi", { numeric: true });
+    L.sort(_dbV.sort === "old" ? (a, b) => (a.last || "0").localeCompare(b.last || "0") || byAddr(a, b) : byAddr);
+    return L;
+  }
+  function renderDb() {
+    const H = dbHouses();
+    const kps = [...new Set(H.map(x => x.kp))].sort((a, b) => String(a).localeCompare(String(b), "vi", { numeric: true }));
+    const L = dbRows(), view = L.slice(0, _dbV.lim);
+    const qh = H.filter(x => x.over || !x.last).length, done = H.filter(x => x.last === isoToday()).length;
+    document.getElementById("dbHead").innerHTML = `
+      <div class="note">${H.length} hộ đang thực tế cư trú · <b>${qh}</b> hộ quá ${KT_LIMIT.nhankhau} ngày hoặc chưa kiểm tra · hôm nay đã kiểm tra <b>${done}</b> hộ</div>
+      <div class="chips-row" style="margin:8px 0">${[""].concat(kps).map(k => `<button class="chipf ${_dbV.kp === k ? "on" : ""}" onclick="_dbV.kp='${esc(k)}'; _dbV.lim=40; renderDb()">${k ? esc(k) : "Tất cả KP"}</button>`).join("")}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="search" id="dbQ" placeholder="Tìm địa chỉ, họ tên…" value="${esc(_dbV.q)}" style="flex:1;min-width:160px;height:40px" />
+        <select class="sel" onchange="_dbV.sort=this.value; renderDb()" style="height:40px"><option value="addr" ${_dbV.sort === "addr" ? "selected" : ""}>Theo đường, số nhà</option><option value="old" ${_dbV.sort === "old" ? "selected" : ""}>Lâu chưa kiểm tra trước</option></select>
+        <label class="row" style="gap:6px"><input type="checkbox" class="chk" ${_dbV.only ? "checked" : ""} onchange="_dbV.only=this.checked; _dbV.lim=40; renderDb()" /> Chỉ hộ cần kiểm tra</label>
+      </div>`;
+    const q = document.getElementById("dbQ"); let tm = null;
+    q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { _dbV.q = q.value; _dbV.lim = 40; renderDbList(); }, 250); };
+    renderDbList();
+  }
+  function renderDbList() {
+    const L = dbRows(), view = L.slice(0, _dbV.lim);
+    document.getElementById("dbBody").innerHTML = (view.length ? view.map(x => {
+      const today = x.last === isoToday(), open = _dbV.open.has(x.key), k = esc(x.key);
+      return `<div class="dbh ${today ? "ok" : x.over || !x.last ? "due" : ""}">
+        <div class="dbh-a"><b>${esc(x.addr.split(",")[0])}</b><span class="note">${esc(x.addr.split(",").slice(1, 2).join(""))}${x.kp ? " · " + esc(x.kp) : ""}</span></div>
+        <div class="dbh-m">Chủ hộ: <b>${esc(x.chu)}</b> · ${x.members.length} người${x.dts.length ? ` · <span class="tag tg-red">🔴 ${x.dts.length} đối tượng</span>` : ""}</div>
+        <div class="note">${today ? "✓ Đã kiểm tra hôm nay" : x.last ? `Lần gần nhất ${isoVN(x.last)} (${x.ago} ngày)` : "Chưa kiểm tra lần nào"}</div>
+        ${open ? `<div class="dbh-p">${x.members.map(r => `<a href="javascript:void(0)" onclick="closeDb(); henOpenRef('nhankhau', ${r.id})">${esc(r.HO_TEN || "")}</a>${dtOf(r) ? " 🔴" : ""}<span class="note"> · ${ktLast(r) ? isoVN(ktLast(r)) : "chưa KT"}</span>`).join("<br>")}</div>` : ""}
+        <div class="dbh-b">${today ? `<button class="btn" onclick="dbUndo('${k}')">↩ Bỏ ghi hôm nay</button>` : `<button class="btn pri" onclick="dbCheck('${k}')">✓ Đã kiểm tra</button>`}<button class="btn" onclick="dbToggle('${k}')">${open ? "Ẩn người" : "Xem người"}</button></div>
+      </div>`; }).join("") : `<div class="note" style="padding:16px 0">Không có hộ nào khớp. Bỏ tích “Chỉ hộ cần kiểm tra” để xem tất cả.</div>`)
+      + (L.length > view.length ? `<button class="btn" style="width:100%;margin-top:8px" onclick="_dbV.lim+=40; renderDbList()">Xem thêm (${L.length - view.length} hộ)</button>` : "");
+  }
+  function dbToggle(k) { _dbV.open.has(k) ? _dbV.open.delete(k) : _dbV.open.add(k); renderDbList(); }
+  const DB_NOTE = "Đi địa bàn";
+  function dbCheck(k) {
+    const x = dbHouses().find(h => h.key === k); if (!x) return;
+    pushUndoSnapshot(`Đi địa bàn: ${x.addr.split(",")[0]}`);
+    x.members.forEach(r => ktAdd(r, "ho", { note: DB_NOTE }));
+    x.dts.forEach(d => ktAdd(d, "ho", { note: DB_NOTE }));
+    persist();
+    toast(`Đã ghi kiểm tra ${x.members.length} người${x.dts.length ? ` và ${x.dts.length} đối tượng` : ""}`);
+    renderDb();
+  }
+  function dbUndo(k) {
+    const x = dbHouses().find(h => h.key === k); if (!x) return;
+    const strip = r => { const L = ktList(r); const keep = L.filter(e => !(e.d === isoToday() && e.how === "ho" && e.note === DB_NOTE)); if (keep.length !== L.length) { r.KT = keep; r.updatedAt = Date.now(); return 1; } return 0; };
+    const n = x.members.reduce((s, r) => s + strip(r), 0) + x.dts.reduce((s, r) => s + strip(r), 0);
+    if (!n) { toast("Hộ này được ghi kiểm tra theo cách khác (quét CCCD, gặp trực tiếp) – sửa trong từng hồ sơ"); return; }
+    persist(); toast(`Đã bỏ ghi kiểm tra hôm nay của ${n} người`); renderDb();
+  }
+
+  // ----- 6. Tiến độ kiểm tra (Thống kê) -----
+  function ktProgressHtml() {
+    const H = dbHouses(); if (!H.length) return "";
+    const now = new Date(), qs = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+    const qStart = `${qs.getFullYear()}-${String(qs.getMonth() + 1).padStart(2, "0")}-01`;
+    const qName = `Quý ${Math.floor(now.getMonth() / 3) + 1}/${now.getFullYear()}`;
+    const did = x => x.last && x.last >= qStart;
+    const by = new Map();
+    H.forEach(x => { const k = x.kp || "Chưa có KP"; if (!by.has(k)) by.set(k, { n: 0, ok: 0 }); const g = by.get(k); g.n++; if (did(x)) g.ok++; });
+    const okAll = H.filter(did).length, pct = n => Math.round(n * 100);
+    const bar = (ok, n) => `<div class="pg"><i style="width:${n ? ok / n * 100 : 0}%"></i></div>`;
+    // 12 tuần gần nhất: số người (nhân khẩu) được kiểm tra mỗi tuần
+    const mon = d => { const x = new Date(d + "T00:00:00"); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+    const w0 = mon(isoToday()), weeks = []; for (let i = 11; i >= 0; i--) weeks.push(isoAdd(w0, -7 * i));
+    const cnt = new Map(weeks.map(w => [w, 0]));
+    (db.nhankhau || []).forEach(r => { const seen = new Set(); ktList(r).forEach(e => { if (e.d >= weeks[0]) { const w = mon(e.d); if (!seen.has(w) && cnt.has(w)) { seen.add(w); cnt.set(w, cnt.get(w) + 1); } } }); });
+    const mx = Math.max(1, ...cnt.values());
+    return `<div class="card stat-card"><div class="stat-title"><span>📈 Tiến độ kiểm tra ${qName}</span><span class="pill pill-ok">${okAll}/${H.length} hộ · ${pct(okAll / H.length)}%</span></div>
+      ${bar(okAll, H.length)}
+      <div class="pg-kp">${[...by.entries()].sort((a, b) => a[0].localeCompare(b[0], "vi", { numeric: true })).map(([k, g]) => `<div class="pg-r"><span>${esc(k)}</span>${bar(g.ok, g.n)}<span class="note">${g.ok}/${g.n} · ${pct(g.ok / g.n)}%</span></div>`).join("")}</div>
+      <div class="note" style="margin:12px 0 4px">Số người được kiểm tra theo tuần (12 tuần gần nhất)</div>
+      <div class="wk">${weeks.map(w => { const n = cnt.get(w); return `<div class="wk-c" title="Tuần từ ${isoVN(w)}: ${n} người"><span>${n || ""}</span><i style="height:${n / mx * 100}%"></i><small>${isoVN(w).slice(0, 5)}</small></div>`; }).join("")}</div>
+      <div class="note" style="margin-top:6px">Hộ = những người đang thực tế cư trú cùng một địa chỉ nơi ở. Đã kiểm tra trong quý = có ít nhất 1 người trong hộ được kiểm tra từ ${isoVN(qStart)}.</div></div>`;
   }
 
   // ----- v5.0: phát hiện quan hệ gia đình (cha / mẹ / vợ chồng) -----
@@ -6127,6 +6540,7 @@
     ]);
 
     container.innerHTML = `
+      ${ktProgressHtml()}
       ${ktStatsHtml()}
       <!-- 1. THỐNG KÊ NHÂN KHẨU -->
       <div class="panel">
@@ -8383,13 +8797,14 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
   // ----- Mở khóa / thiết lập -----
   async function unlockWithPassword() {
     const pw = document.getElementById("lockPw").value;
-    if (!pw) return setLockMsg("Hãy nhập mật khẩu.");
+    if (!pw) { lkFail(); document.getElementById("lockPw").focus(); return setLockMsg("Hãy nhập mật khẩu."); }
     showBusy("Đang giải mã...");
     let dek;
     try { dek = await unwrapDek(await deriveKek(pw, vault.kdf.salt, vault.kdf.iter), vault.pw); }
     catch (e) {
       hideBusy();
       document.getElementById("lockPw").value = "";
+      lkFail();
       return setLockMsg("❌ Sai mật khẩu.");
     }
     await finishUnlock(dek);
@@ -8415,8 +8830,8 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
     const p1 = document.getElementById("setupPw1").value;
     const p2 = document.getElementById("setupPw2").value;
     if (_pendingFileVault) return adoptFileVault();
-    if (p1.length < 6) return setLockMsg("Mật khẩu cần ít nhất 6 ký tự.");
-    if (p1 !== p2) return setLockMsg("Hai lần nhập mật khẩu không giống nhau.");
+    if (p1.length < 6) { lkFail(); return setLockMsg("Mật khẩu cần ít nhất 6 ký tự."); }
+    if (p1 !== p2) { lkFail(); return setLockMsg("Hai lần nhập mật khẩu không giống nhau."); }
     showBusy("Đang mã hóa dữ liệu...");
     try {
       const dek = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
@@ -8540,7 +8955,7 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
   // ----- Giao diện màn hình khóa -----
   function setLockMsg(msg, ok) {
     const el = document.getElementById("lockMsg");
-    if (el) { el.innerHTML = msg || ""; el.style.color = ok ? "#2f6f6b" : "#b5483c"; }
+    if (el) { el.innerHTML = msg || ""; el.style.color = ok ? "#7fd6ca" : "#ff8a7a"; }
   }
   function showBusy(msg) {
     const b = document.getElementById("busyOverlay");
@@ -8550,22 +8965,71 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
   function hideBusy() { document.getElementById("busyOverlay").classList.remove("open"); }
 
   let _autoBioTried = false;
+
+  // ----- v5.9: màn hình khóa – đồng hồ, hiện/ẩn mật khẩu, KÉO ĐỂ MỞ -----
+  const LK_DOW = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+  let _lkClock = null;
+  function lkClockTick() {
+    const el = document.getElementById("lkClock"); if (!el) return;
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    el.innerHTML = `<b>${p(d.getHours())}:${p(d.getMinutes())}</b><span>${LK_DOW[d.getDay()]}<br>${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}</span>`;
+  }
+  function lkHead() {
+    const pf = getProfile(), first = String(pf.name || "").trim().split(/\s+/).pop();
+    return `<div class="lock-logo"><i>KP</i>Quản lý dữ liệu cư trú</div><div class="lock-clock" id="lkClock"></div>`
+      + (first ? `<div class="lock-who">${esc(pf.title || "")}</div><h2>Chào anh ${esc(first)}</h2>` : "");
+  }
+  function lkPw(id, onEnter, ac) {
+    return `<div class="lock-pw"><input type="password" class="lk-in" id="${id}" autocomplete="${ac}" onkeydown="if(event.key==='Enter') ${onEnter}" /><button type="button" class="lock-eye" title="Hiện / ẩn mật khẩu" onclick="lkEye('${id}', this)">👁</button></div>`;
+  }
+  function lkEye(id, btn) { const i = document.getElementById(id); if (!i) return; i.type = i.type === "password" ? "text" : "password"; btn.textContent = i.type === "password" ? "👁" : "🙈"; i.focus(); }
+  const lkSlide = (label, act) => `<div class="sl" data-act="${act}"><div class="sl-fill"></div><span class="sl-t">${label}</span><div class="sl-k" role="button" tabindex="0" aria-label="${label}">➜</div></div>`;
+  function lkSlideReset(el) {
+    el = el || document.querySelector("#lockBox .sl"); if (!el) return;
+    el.classList.add("back"); el.classList.remove("done", "busy");
+    el.querySelector(".sl-k").style.transform = ""; el.querySelector(".sl-fill").style.width = "";
+    el.querySelector(".sl-t").style.opacity = "";
+    setTimeout(() => el.classList.remove("back"), 320);
+  }
+  function lkFail() { const b = document.getElementById("lockBox"); if (!b) return; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); lkSlideReset(); }
+  function lkSlideInit() {
+    document.querySelectorAll("#lockBox .sl").forEach(el => {
+      const k = el.querySelector(".sl-k"), fill = el.querySelector(".sl-fill"), txt = el.querySelector(".sl-t");
+      let x0 = 0, x = 0, drag = false;
+      const max = () => el.clientWidth - k.offsetWidth - 8;
+      const set = v => { x = Math.max(0, Math.min(max(), v)); k.style.transform = `translateX(${x}px)`; fill.style.width = (x + 60) + "px"; txt.style.opacity = String(Math.max(0, 1 - x / (max() * .6))); };
+      const fire = () => {
+        set(max()); el.classList.add("done", "busy");
+        const fn = window[el.dataset.act];
+        Promise.resolve(typeof fn === "function" ? fn() : null).finally(() => setTimeout(() => { if (document.getElementById("lockScreen").classList.contains("open")) lkSlideReset(el); }, 250));
+      };
+      k.addEventListener("pointerdown", e => { if (el.classList.contains("busy")) return; drag = true; x0 = e.clientX - x; el.classList.remove("back"); try { k.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+      k.addEventListener("pointermove", e => { if (drag) set(e.clientX - x0); });
+      const up = () => { if (!drag) return; drag = false; if (x >= max() * .85) fire(); else lkSlideReset(el); };
+      k.addEventListener("pointerup", up); k.addEventListener("pointercancel", up);
+      k.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fire(); } });
+    });
+  }
+  function lkAfterRender() {
+    lkClockTick(); clearInterval(_lkClock);
+    _lkClock = setInterval(() => { if (document.getElementById("lockScreen").classList.contains("open")) lkClockTick(); else clearInterval(_lkClock); }, 20000);
+    lkSlideInit();
+  }
   function showLockScreen(mode) {
     const box = document.getElementById("lockBox");
     const legacy = readLegacyPlainState();
     const legacyCount = legacy ? ALL_DATA_KEYS.reduce((n, k) => n + ((legacy.db && legacy.db[k]) || []).length, 0) : 0;
     const logo = `<div class="lock-logo"><i>KP</i>Quản lý dữ liệu</div>`;
     if (mode === "setup") {
-      box.innerHTML = `${logo}
-        <div class="lock-icon">🔐</div>
-        <h2>Đặt mật khẩu</h2>
-        <p class="lock-sub">Mật khẩu dùng để mã hóa toàn bộ dữ liệu trên máy này.${legacyCount ? `<br><b>Đã tìm thấy ${legacyCount} hồ sơ cũ — sẽ được mã hóa giữ nguyên.</b>` : ""}</p>
+      box.innerHTML = `${lkHead()}
+        <p class="lock-sub"><b style="color:#fff">🔐 Đặt mật khẩu lần đầu.</b> Mật khẩu dùng để mã hóa toàn bộ dữ liệu trên máy này.${legacyCount ? `<br><b>Đã tìm thấy ${legacyCount} hồ sơ cũ — sẽ được mã hóa giữ nguyên.</b>` : ""}</p>
         <label class="lock-label">Mật khẩu mới (ít nhất 6 ký tự)</label>
-        <input type="password" id="setupPw1" autocomplete="new-password" />
+        ${lkPw("setupPw1", "document.getElementById('setupPw2').focus()", "new-password")}
         <label class="lock-label">Nhập lại mật khẩu</label>
-        <input type="password" id="setupPw2" autocomplete="new-password" onkeydown="if(event.key==='Enter') setupNewPassword()" />
+        ${lkPw("setupPw2", "setupNewPassword()", "new-password")}
         <div id="lockMsg" class="lock-msg"></div>
-        <button class="lock-btn" onclick="setupNewPassword()">🔒 Đặt mật khẩu & mã hóa</button>
+        ${lkSlide("Kéo để đặt mật khẩu &amp; mã hóa", "setupNewPassword")}
+        <div class="lock-enter">hoặc bấm Enter sau khi nhập</div>
         <label class="lock-link">⇄ Máy mới? Nhận dữ liệu từ máy khác (file đồng bộ)
           <input type="file" accept=".json,application/json" style="display:none" onchange="setupImportFile(event)" />
         </label>
@@ -8574,20 +9038,21 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
       setTimeout(() => document.getElementById("setupPw1")?.focus(), 50);
     } else {
       const hasBio = Boolean(vault && vault.bio);
-      box.innerHTML = `${logo}
-        <div class="lock-icon">🔒</div>
-        <h2>${hasBio ? "Mở khóa" : "Nhập mật khẩu"}</h2>
-        <p class="lock-sub">Dữ liệu đã được mã hóa${hasBio ? " — dùng Face ID / vân tay hoặc mật khẩu" : " — nhập đúng mật khẩu để mở"}.</p>
+      box.innerHTML = `${lkHead()}
+        <p class="lock-sub">🔒 Dữ liệu đã được mã hóa${hasBio ? " — dùng Face ID / vân tay hoặc mật khẩu" : " — nhập mật khẩu rồi kéo để mở"}.</p>
         ${hasBio ? `<button class="lock-btn bio" onclick="unlockWithBiometric()"><span style="font-size:22px">🆔</span> Mở bằng Face ID / vân tay</button>` : ""}
         <label class="lock-label">${hasBio ? "Hoặc nhập mật khẩu" : "Mật khẩu"}</label>
-        <input type="password" id="lockPw" autocomplete="current-password" onkeydown="if(event.key==='Enter') unlockWithPassword()" />
+        ${lkPw("lockPw", "unlockWithPassword()", "current-password")}
         <div id="lockMsg" class="lock-msg"></div>
-        <button class="lock-btn" onclick="unlockWithPassword()">🔓 Mở khóa</button>
-        <label class="lock-link">⇄ Nhập từ bản sao lưu (đồng bộ từ thiết bị khác)
-          <input type="file" accept=".json,application/json" style="display:none" onchange="lockImportFile(event)" />
-        </label>
-        <a class="lock-link" href="javascript:void(0)" onclick="forgotPassword()">Quên mật khẩu?</a>
-        ${hasBio ? `<a class="lock-link" href="javascript:void(0)" onclick="disableBiometric(true)">Tắt Face ID trên máy này</a>` : ""}
+        ${lkSlide("Kéo để mở khóa", "unlockWithPassword")}
+        <div class="lock-enter">hoặc bấm Enter sau khi nhập mật khẩu</div>
+        <div class="lock-links">
+          <label class="lock-link">⇄ Nhập từ bản sao lưu
+            <input type="file" accept=".json,application/json" style="display:none" onchange="lockImportFile(event)" />
+          </label>
+          <a class="lock-link" href="javascript:void(0)" onclick="forgotPassword()">Quên mật khẩu?</a>
+          ${hasBio ? `<a class="lock-link" href="javascript:void(0)" onclick="disableBiometric(true)">Tắt Face ID trên máy này</a>` : ""}
+        </div>
         <div class="lock-note">🔐 Toàn bộ dữ liệu được mã hóa AES-256-GCM, khóa suy ra từ mật khẩu qua PBKDF2 (600.000 vòng). Không có cách "quên mật khẩu → lấy lại dữ liệu".</div>`;
       if (hasBio && !_autoBioTried) {
         // tự hiện Face ID ngay khi mở
@@ -8596,6 +9061,7 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
       } else if (!hasBio) setTimeout(() => document.getElementById("lockPw")?.focus(), 50);
     }
     document.getElementById("lockScreen").classList.add("open");
+    lkAfterRender();
   }
 
   // Ở màn hình khóa: nhận file từ máy khác (mở bằng mật khẩu của file, gộp vào dữ liệu máy này sau khi mở khóa)
