@@ -261,6 +261,21 @@
     .cu-d { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
     .cu-d label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
     .cu-d input { height: 36px; }
+    /* v6.1 */
+    .db-act { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    @media (max-width: 600px) { .db-act { display: grid; grid-template-columns: 1fr 1fr; } .db-act .btn { justify-content: center; } }
+    .db-act .btn[disabled] { opacity: .45; cursor: not-allowed; }
+    .vs-dx { background: #fff6e0; border: 1px solid #ecd59a; border-radius: 10px; padding: 6px 10px; margin-top: 8px; }
+    .vl-d { font-weight: 700; margin: 12px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+    .vl-i { border: 1px solid var(--line); border-left: 4px solid var(--pri); border-radius: 10px; padding: 8px 10px; margin: 6px 0; display: flex; flex-direction: column; gap: 3px; }
+    .vl-i.vp { border-left-color: var(--red); }
+    .vl-b { display: flex; gap: 6px; justify-content: flex-end; }
+    .vl-f { flex-wrap: wrap; }
+    #vlHead, #vlBody, #dbHead, #dbBody { min-width: 0; }   /* modal-body là grid: không cho hàng chip kéo rộng */
+    #vlHead .chips-row { flex-wrap: wrap; overflow: visible; }
+    .ktx { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; }
+    .ktx input[type=date] { height: 34px; }
+    .ktx-q { display: inline-flex; gap: 4px; }
     .kt-day { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); gap: 8px; }
     .pcd-card:empty { display: none; }
     .pcd-a { font-size: 19px; font-weight: 700; margin: 2px 0; word-break: break-word; }
@@ -801,9 +816,15 @@
     </div>
   </div>
 
+  <!-- ===================== v6.1: GHI CHÚ ĐÃ LẬP ===================== -->
+  <div class="modal-backdrop" id="vlModal"><div class="modal">
+    <div class="modal-header"><span>📋 Ghi chú đã lập</span><button class="ib" onclick="closeVl()" aria-label="Đóng">✕</button></div>
+    <div class="modal-body"><div id="vlHead"></div><div id="vlBody" style="margin-top:10px"></div></div>
+    <div class="modal-footer vl-f"><button class="btn" onclick="vstNew()">➕ Tạo ghi chú</button><button class="btn" onclick="vlPdf()">💾 PDF</button><button class="btn" onclick="vlXlsx()">📊 Excel</button><button class="btn pri" onclick="closeVl()">Đóng</button></div>
+  </div></div>
   <!-- ===================== v6.0: GHI CHÚ ĐI ĐỊA BÀN ===================== -->
   <div class="modal-backdrop" id="vsModal"><div class="modal">
-    <div class="modal-header"><span>📝 Ghi chú đi địa bàn</span><button class="ib" onclick="closeVst()" aria-label="Đóng">✕</button></div>
+    <div class="modal-header"><span id="vsTitle">📝 Ghi chú đi địa bàn</span><button class="ib" onclick="closeVst()" aria-label="Đóng">✕</button></div>
     <div class="modal-body" id="vsBody"></div>
     <div class="modal-footer"><button class="btn" onclick="closeVst()">Hủy</button><button class="btn pri" onclick="vstSave()">💾 Lưu</button></div>
   </div></div>
@@ -2166,7 +2187,7 @@
     renderHomeQuick();
     renderHomeToday();
     renderPcdCard();
-    document.getElementById("homeFoot").textContent = `Bản v6.0 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v6.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -5172,17 +5193,18 @@
         <a href="javascript:void(0)" class="tag ${nkOver ? "tg-red" : "tg-grey"}" onclick="goSection('nhankhau', {quick: 'ktqh'})">Nhân khẩu quá ${KT_LIMIT.nhankhau} ngày chưa kiểm tra: ${nkOver}</a>
         <a href="javascript:void(0)" class="tag ${dtOver ? "tg-red" : "tg-grey"}" onclick="goSection('doituong', {quick: 'ktqh'})">Đối tượng quá ${KT_LIMIT.doituong} ngày: ${dtOver}</a>
         ${dtNever ? `<a href="javascript:void(0)" class="tag tg-warn" onclick="goSection('doituong', {quick: 'ktchua'})">Đối tượng chưa kiểm tra lần nào: ${dtNever}</a>` : ""}</div>
+      ${days.length ? ktXHtml() : ""}
       ${days.length ? `<div class="table-container" style="min-height:auto;overflow:auto"><table class="stat-matrix-table"><thead><tr><th>Ngày</th><th>Số người</th><th>Số hộ</th><th>Đối tượng</th><th>Người mới</th><th></th></tr></thead><tbody>
         ${shown.map(d => { const x = ktDayInfo(d); return `<tr><td><b>${isoVN(d.d)}</b></td><td>${x.n}</td><td>${x.ho}</td><td>${x.nDt ? `<span style="color:var(--red);font-weight:700">🔴 ${x.nDt}</span>` : "0"}</td><td>${x.nNew ? "🆕 " + x.nNew : "0"}</td>
-          <td style="white-space:nowrap"><button class="btn sm" onclick="ktDayOpen('${d.d}')">👁 Xem</button> <button class="btn sm pri" onclick="ktDayPdf('${d.d}')">💾 Lưu PDF</button></td></tr>`; }).join("")}
+          <td style="white-space:nowrap"><button class="btn sm" onclick="ktDayOpen('${d.d}')">👁 Xem</button> <button class="btn sm pri" onclick="ktDayPdf('${d.d}')">💾 Lưu PDF</button> <button class="btn sm" onclick="ktXlsx('${d.d}', '${d.d}')">📊 Excel</button></td></tr>`; }).join("")}
         </tbody></table></div>${days.length > 15 && !_ktShowAll ? `<button class="btn sm" style="margin-top:6px" onclick="_ktShowAll = true; rerenderCurrentView()">Xem tất cả ${days.length} ngày</button>` : ""}`
         : `<div class="note">Chưa có lần kiểm tra nào. Dùng nút <b>📷 Quét CCCD</b> ở trang chủ hoặc <b>＋ Ghi kiểm tra</b> trong hồ sơ.</div>`}</div>`;
   }
   function ktDayRows(iso) {
     const day = ktDays().find(d => d.d === iso); if (!day) return [];
     const dtSeen = new Set();
-    const rows = day.nk.map(x => { const d = dtOf(x.r); if (d) dtSeen.add(d.id); const de = d ? ktList(d).find(e => e.d === iso) : null; return { name: x.r.HO_TEN || "", id: x.r.DINH_DANH || "", hsct: hsctOf(x.r), loai: x.r.LOAI_CU_TRU || "", how: KT_HOW[x.e.how] || "", via: x.e.via || "", note: x.e.note || (de && de.note) || "", dt: d, pics: (de && de.pics) || [], neu: isCdk(x.r) }; });
-    day.dt.filter(x => !dtSeen.has(x.r.id)).forEach(x => rows.push({ name: x.r.HO_TEN || "", id: x.r.DINH_DANH || "", hsct: "", loai: "(chỉ có trong mục Đối tượng)", how: KT_HOW[x.e.how] || "", via: x.e.via || "", note: x.e.note || "", dt: x.r, pics: x.e.pics || [], neu: false }));
+    const rows = day.nk.map(x => { const d = dtOf(x.r); if (d) dtSeen.add(d.id); const de = d ? ktList(d).find(e => e.d === iso) : null; return { src: x.r, name: x.r.HO_TEN || "", id: x.r.DINH_DANH || "", hsct: hsctOf(x.r), loai: x.r.LOAI_CU_TRU || "", how: KT_HOW[x.e.how] || "", via: x.e.via || "", note: x.e.note || (de && de.note) || "", dt: d, pics: (de && de.pics) || [], neu: isCdk(x.r) }; });
+    day.dt.filter(x => !dtSeen.has(x.r.id)).forEach(x => rows.push({ src: x.r, name: x.r.HO_TEN || "", id: x.r.DINH_DANH || "", hsct: "", loai: "(chỉ có trong mục Đối tượng)", how: KT_HOW[x.e.how] || "", via: x.e.via || "", note: x.e.note || "", dt: x.r, pics: x.e.pics || [], neu: false }));
     const hk = r => (r.hsct ? "0" + r.hsct : "1" + r.name);
     return rows.sort((a, b) => (b.dt ? 1 : 0) - (a.dt ? 1 : 0) || hk(a).localeCompare(hk(b), "vi") || a.name.localeCompare(b.name, "vi"));
   }
@@ -5192,7 +5214,7 @@
     document.getElementById("hhBody").innerHTML = `${rows.some(r => r.dt) ? `<div class="qs-alert">⚠️ Có ${rows.filter(r => r.dt).length} đối tượng: ${rows.filter(r => r.dt).map(r => esc(r.name)).join(", ")}</div>` : ""}
       <div class="table-container" style="min-height:auto;overflow:auto"><table class="stat-matrix-table"><thead><tr><th>#</th><th>Họ tên</th><th>Định danh</th><th>HSCT</th><th>Loại cư trú</th><th>Hình thức</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr ${r.dt ? `style="background:#fbe9e6"` : ""}><td>${i + 1}</td><td>${r.dt ? "🔴 " : r.neu ? "🆕 " : ""}<b>${esc(r.name)}</b>${r.pics.length ? ` <span class="note">📎${r.pics.length}</span>` : ""}</td><td>${esc(r.id)}</td><td>${esc(r.hsct)}</td><td>${esc(r.loai)}</td><td>${esc(r.how)}${r.via ? `<br><span class="note">qua ${esc(r.via)}</span>` : ""}</td></tr>`).join("")}
-      </tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" onclick="ktDayPdf('${iso}')">💾 Lưu PDF</button></div>`;
+      </tbody></table></div><div class="row" style="justify-content:flex-end;margin-top:10px;gap:8px"><button class="btn" onclick="ktXlsx('${iso}', '${iso}')">📊 Excel</button><button class="btn pri" onclick="ktDayPdf('${iso}')">💾 Lưu PDF</button></div>`;
     document.getElementById("hhModal").classList.add("open");
   }
   // trang PDF: vẽ chữ tiếng Việt lên canvas A4
@@ -5774,7 +5796,11 @@
     const L = dbRows(), view = L.slice(0, _dbV.lim);
     const qh = H.filter(x => x.over || !x.last).length, done = H.filter(x => x.last === isoToday()).length;
     const tam2 = H.filter(x => x.tamQh >= 2).length;
+    const vTd = vstList().filter(v => v.d === isoToday()).length;
     document.getElementById("dbHead").innerHTML = `
+      <div class="db-act"><button class="btn pri" onclick="vstNew()">➕ Tạo ghi chú</button><button class="btn" onclick="vlOpen()">📋 Ghi chú đã lập</button>
+        <button class="btn" onclick="dbExportToday('pdf')" ${vTd ? "" : "disabled"}>💾 Xuất hôm nay (PDF)</button><button class="btn" onclick="dbExportToday('xlsx')" ${vTd ? "" : "disabled"}>📊 Excel hôm nay</button></div>
+      <div class="note">Hôm nay đã lập <b>${vTd}</b> ghi chú${vTd ? "" : " – nút xuất sáng lên khi có ghi chú"}.</div>
       <div class="note">${H.length} hộ đang thực tế cư trú · <b>${qh}</b> hộ quá ${KT_LIMIT.nhankhau} ngày hoặc chưa kiểm tra · hôm nay đã kiểm tra <b>${done}</b> hộ</div>
       ${tam2 ? `<div class="warnbox" style="margin-top:8px">⏰ Đề xuất: <b>${tam2}</b> địa chỉ có từ 2 người trễ hạn tạm trú trở lên <button class="btn sm" onclick="_dbV.show='tam'; _dbV.sort='tam'; _dbV.lim=40; renderDb()">Xem</button></div>` : ""}
       <div class="chips-row" style="margin:8px 0">${[""].concat(kps).map(k => `<button class="chipf ${_dbV.kp === k ? "on" : ""}" onclick="_dbV.kp='${esc(k)}'; _dbV.lim=40; renderDb()">${k ? esc(k) : "Tất cả KP"}</button>`).join("")}</div>
@@ -5873,13 +5899,20 @@
   const KQ_LIST = ["Bình thường", "Đã hướng dẫn gia hạn tạm trú", "Không có mặt", "Đã chuyển đi"];
   const vstList = () => Array.isArray(db.dbvisit) ? db.dbvisit : (db.dbvisit = []);
   let _vs = null;   // bản nháp ghi chú đang mở
-  function vstOpen(houseKey) {
-    const x = dbHouses().find(h => h.key === houseKey); if (!x) return;
-    const hs = new Set(x.members.map(r => r.SO_HSCT).filter(Boolean));
-    _vs = { key: x.key, d: isoToday(), addr: x.addr, kp: x.kp || "", ct: [CT_LIST[0]], ctKhac: "", soHo: Math.max(1, hs.size + x.members.filter(r => !r.SO_HSCT).length), soNk: x.members.length,
-      vp: false, vpItems: [], vpKhac: "", xl: XL_LIST[0], kq: x.tamQh ? KQ_LIST[1] : KQ_LIST[0], ghiChu: "" };
-    const old = vstToday(x.key);
-    if (old) Object.assign(_vs, JSON.parse(JSON.stringify({ addr: old.addr, kp: old.kp, ct: old.ct, ctKhac: old.ctKhac, soHo: old.soHo, soNk: old.soNk, vp: old.vp, vpItems: old.vpItems, vpKhac: old.vpKhac, xl: old.xl || XL_LIST[0], kq: old.kq, ghiChu: old.ghiChu })));
+  // houseKey: mở từ thẻ hộ · null: tự tạo (kiểm tra đột xuất) · recId: sửa 1 ghi chú đã lập
+  function vstOpen(houseKey, recId) {
+    const rec = recId != null ? vstList().find(v => v.id === recId) : null;
+    if (recId != null && !rec) return toast("Không tìm thấy ghi chú");
+    const hk = rec ? rec.hk : houseKey;
+    const x = hk ? dbHouses().find(h => h.key === hk) : null;
+    if (houseKey && !x) return;
+    const hs = x ? new Set(x.members.map(r => r.SO_HSCT).filter(Boolean)) : new Set();
+    _vs = { id: null, fixed: Boolean(houseKey), key: x ? x.key : "", d: isoToday(), addr: x ? x.addr : "", kp: x ? x.kp || "" : "", ct: x ? [CT_LIST[0]] : [], ctKhac: "",
+      soHo: x ? Math.max(1, hs.size + x.members.filter(r => !r.SO_HSCT).length) : 1, soNk: x ? x.members.length : 0, dx: !x,
+      vp: false, vpItems: [], vpKhac: "", xl: XL_LIST[0], kq: x && x.tamQh ? KQ_LIST[1] : KQ_LIST[0], ghiChu: "" };
+    const old = rec || (x ? vstToday(x.key) : null);
+    if (old) Object.assign(_vs, JSON.parse(JSON.stringify({ id: old.id, d: old.d, key: old.hk || "", fixed: Boolean(old.hk), addr: old.addr, kp: old.kp, ct: old.ct, ctKhac: old.ctKhac, soHo: old.soHo, soNk: old.soNk, dx: Boolean(old.dx), vp: old.vp, vpItems: old.vpItems, vpKhac: old.vpKhac, xl: old.xl || XL_LIST[0], kq: old.kq, ghiChu: old.ghiChu })));
+    document.getElementById("vsTitle").textContent = rec ? `📝 Sửa ghi chú ngày ${isoVN(rec.d)}` : x ? "📝 Ghi chú đi địa bàn" : "➕ Tạo ghi chú (kiểm tra đột xuất)";
     document.getElementById("vsModal").classList.add("open");
     renderVst();
   }
@@ -5892,10 +5925,11 @@
         <div class="form-field"><label>NGÀY</label><input type="date" value="${v.d}" max="${isoToday()}" onchange="_vs.d = this.value || isoToday()" /></div>
         <div class="form-field"><label>KHU PHỐ</label><input type="text" value="${esc(v.kp)}" oninput="_vs.kp = this.value" /></div>
       </div>
+      <label class="vs-c vs-dx"><input type="checkbox" class="chk" ${v.dx ? "checked" : ""} onchange="_vs.dx = this.checked" /> <span><b>⚡ Kiểm tra đột xuất</b></span></label>
       <div class="vs-sec"><b>1. Công tác</b> <span class="note">(chọn được nhiều)</span>
         <div class="vs-g">${CT_LIST.map((c, i) => chk(v.ct.includes(c), `vsCt(${i}, this.checked)`, esc(c))).join("")}</div>
         <input type="text" placeholder="Công tác khác (nếu có)…" value="${esc(v.ctKhac)}" oninput="_vs.ctKhac = this.value" style="margin-top:6px" /></div>
-      <div class="vs-sec"><b>2. Địa chỉ</b><input type="text" value="${esc(v.addr)}" oninput="_vs.addr = this.value" /></div>
+      <div class="vs-sec"><b>2. Địa chỉ</b>${v.fixed ? "" : vsAddrList()}<input type="text" id="vsAddr" ${v.fixed ? "" : `list="dlVsAddr" placeholder="Gõ địa chỉ – có gợi ý từ dữ liệu"`} value="${esc(v.addr)}" oninput="_vs.addr = this.value" onchange="vsAddrPick(this.value)" />${vsLinkHtml(v)}</div>
       <div class="vs-sec"><b>3. Số hộ, nhân khẩu</b>
         <div class="fgrid"><div class="form-field"><label>SỐ HỘ</label><input type="number" min="0" value="${v.soHo}" oninput="_vs.soHo = +this.value || 0" /></div>
         <div class="form-field"><label>SỐ NHÂN KHẨU</label><input type="number" min="0" value="${v.soNk}" oninput="_vs.soNk = +this.value || 0" /></div></div></div>
@@ -5920,12 +5954,13 @@
     const v = _vs; if (!v) return;
     if (!v.ct.length && !v.ctKhac.trim()) return alert("Hãy chọn ít nhất 1 công tác.");
     if (v.vp && !v.vpItems.length) return alert("Đã chọn “Vi phạm” – hãy chọn ít nhất 1 hành vi vi phạm.");
-    const x = dbHouses().find(h => h.key === v.key);
+    if (!String(v.addr).trim()) return alert("Hãy nhập địa chỉ.");
+    const x = v.key ? dbHouses().find(h => h.key === v.key) : null;
     pushUndoSnapshot(`Đi địa bàn: ${String(v.addr).split(",")[0]}`);
     const now = Date.now();
     const list = vstList();
-    const old = list.find(r => r.hk === v.key && r.d === v.d);
-    const rec = { id: old ? old.id : newId(), hk: v.key, d: v.d, addr: v.addr.trim(), kp: v.kp.trim(), ct: v.ct.slice(), ctKhac: v.ctKhac.trim(), soHo: v.soHo, soNk: v.soNk,
+    const old = v.id != null ? list.find(r => r.id === v.id) : v.key ? list.find(r => r.hk === v.key && r.d === v.d) : null;
+    const rec = { id: old ? old.id : newId(), hk: v.key || "", d: v.d, dx: Boolean(v.dx), addr: v.addr.trim(), kp: v.kp.trim(), ct: v.ct.slice(), ctKhac: v.ctKhac.trim(), soHo: v.soHo, soNk: v.soNk,
       vp: v.vp, vpItems: v.vp ? v.vpItems.slice() : [], vpKhac: v.vp ? v.vpKhac.trim() : "", xl: v.vp ? v.xl : "", kq: v.kq, ghiChu: v.ghiChu.trim(), updatedAt: now };
     if (old) Object.assign(old, rec); else list.push(rec);
     if (x && v.kq !== "Không có mặt") {
@@ -5936,7 +5971,7 @@
     const moveIds = x ? x.members.map(r => r.id) : [];
     closeVst();
     toast("✓ Đã lưu ghi chú đi địa bàn");
-    if (document.getElementById("dbModal").classList.contains("open")) renderDb();
+    vlRefresh();
     if (v.kq === "Đã chuyển đi" && moveIds.length) mvOpen(moveIds, v.d);
   }
 
@@ -6059,16 +6094,19 @@
     const rowsM = months.filter(ym => cnt(ym, () => true) || vc(ym, () => true)).reverse();
     const days = [...new Set(V.map(v => v.d))].sort().reverse().slice(0, 10);
     return `<div class="card stat-card"><div class="stat-title"><span>🚚 Chuyển đi · 📝 Ghi chú đi địa bàn</span>
-        <span class="action-group"><button class="btn btn-outline btn-sm" onclick="nkcuOpen()">📦 Đã từng cư trú: ${cu.length}</button></span></div>
-      ${rowsM.length ? `<div class="prev"><table><tr><th>Tháng</th><th>Chuyển đi – thường trú</th><th>Chuyển đi – tạm trú</th><th>Lượt đi địa bàn</th><th>Có vi phạm</th></tr>
-        ${rowsM.map(ym => `<tr><td>${ym.slice(5)}/${ym.slice(0, 4)}</td><td>${cnt(ym, l => l === "Thường trú")}</td><td>${cnt(ym, l => l === "Tạm trú")}</td><td>${vc(ym, () => true)}</td><td>${vc(ym, v => v.vp) || ""}</td></tr>`).join("")}</table></div>` : ""}
+        <span class="action-group"><button class="btn btn-outline btn-sm" onclick="vlOpen()">📋 Ghi chú đã lập</button><button class="btn btn-outline btn-sm" onclick="nkcuOpen()">📦 Đã từng cư trú: ${cu.length}</button></span></div>
+      ${rowsM.length ? `<div class="prev"><table><tr><th>Tháng</th><th>Chuyển đi – thường trú</th><th>Chuyển đi – tạm trú</th><th>Lượt đi địa bàn</th><th>Đột xuất</th><th>Có vi phạm</th></tr>
+        ${rowsM.map(ym => `<tr><td>${ym.slice(5)}/${ym.slice(0, 4)}</td><td>${cnt(ym, l => l === "Thường trú")}</td><td>${cnt(ym, l => l === "Tạm trú")}</td><td>${vc(ym, () => true)}</td><td>${vc(ym, v => v.dx) || ""}</td><td>${vc(ym, v => v.vp) || ""}</td></tr>`).join("")}</table></div>` : ""}
       ${days.length ? `<div class="note" style="margin:10px 0 4px">Ghi chú đi địa bàn theo ngày</div>${days.map(d => { const L = V.filter(v => v.d === d);
-        return `<div class="kt-day"><span><b>${isoVN(d)}</b> · ${L.length} địa chỉ${L.some(v => v.vp) ? ` · <span style="color:var(--red)">${L.filter(v => v.vp).length} vi phạm</span>` : ""}</span><button class="btn sm" onclick="vstDayPdf('${d}')">💾 Lưu PDF</button></div>`; }).join("")}` : ""}</div>`;
+        return `<div class="kt-day"><span><b>${isoVN(d)}</b> · ${L.length} địa chỉ${L.some(v => v.vp) ? ` · <span style="color:var(--red)">${L.filter(v => v.vp).length} vi phạm</span>` : ""}</span><span class="row" style="gap:6px"><button class="btn sm" onclick="vstDayPdf('${d}')">💾 PDF</button><button class="btn sm" onclick="vstXlsx(vstList().filter(v => v.d === '${d}'), '${d}', '${d}')">📊 Excel</button></span></div>`; }).join("")}
+        <div class="note" style="margin-top:6px">Ngày cũ hơn, xuất theo khoảng ngày: bấm <a href="javascript:void(0)" onclick="vlOpen()">📋 Ghi chú đã lập</a>.</div>` : ""}</div>`;
   }
   // PDF ghi chú đi địa bàn theo ngày (Times New Roman, A4, ngang không cần – bảng dọc)
-  async function vstDayPdf(iso) {
+  function vstDayPdf(iso) { return vstPdf(vstList().filter(v => v.d === iso), iso, iso); }
+  async function vstPdf(L, from, to) {
     if (!attConfirmOut()) return;
-    const L = vstList().filter(v => v.d === iso), prof = getProfile();
+    L = L.slice().sort((a, b) => a.d.localeCompare(b.d) || String(a.addr).localeCompare(String(b.addr), "vi", { numeric: true }));
+    const prof = getProfile(), multi = from !== to;
     const SC = 2, W = Math.round(595.28 * SC), H = Math.round(841.89 * SC), M = 36 * SC, font = `"Times New Roman", serif`;
     const pages = []; let c, g, y;
     const newPage = () => { c = document.createElement("canvas"); c.width = W; c.height = H; g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.textBaseline = "top"; y = M; pages.push(c); };
@@ -6076,27 +6114,27 @@
     const wrap = (text, maxW) => { const out = []; String(text || "").split("\n").forEach(par => { const ws = par.split(/\s+/); let ln = ""; ws.forEach(w => { const t = ln ? ln + " " + w : w; if (g.measureText(t).width > maxW && ln) { out.push(ln); ln = w; } else ln = t; }); out.push(ln); }); return out.length ? out : [""]; };
     const center = (t, w, s) => { const lh = F(w, s); g.fillStyle = "#000"; wrap(t, W - 2 * M).forEach(l => { g.fillText(l, (W - g.measureText(l).width) / 2, y); y += lh; }); };
     newPage();
-    center("BẢNG GHI CHÚ ĐI ĐỊA BÀN", 700, 15); center(`Ngày ${isoVN(iso)}`, 700, 13);
+    center("BẢNG GHI CHÚ ĐI ĐỊA BÀN", 700, 15); center(multi ? `Từ ngày ${isoVN(from)} đến ngày ${isoVN(to)}` : `Ngày ${isoVN(from)}`, 700, 13);
     y += 2 * SC; center(`Cán bộ: ${prof.name} – ${prof.title}`, 400, 12); y += 8 * SC;
-    F(400, 12); g.fillText(`Tổng: ${L.length} địa chỉ · ${L.reduce((s, v) => s + (+v.soHo || 0), 0)} hộ · ${L.reduce((s, v) => s + (+v.soNk || 0), 0)} nhân khẩu · ${L.filter(v => v.vp).length} địa chỉ có vi phạm`, M, y); y += 22 * SC;
-    const cols = [["STT", 26], ["Công tác", 105], ["Địa chỉ", 125], ["Hộ / NK", 45], ["Vi phạm", 150], ["Kết quả", 75]];
+    F(400, 12); g.fillText(`Tổng: ${L.length} địa chỉ · ${L.reduce((s, v) => s + (+v.soHo || 0), 0)} hộ · ${L.reduce((s, v) => s + (+v.soNk || 0), 0)} nhân khẩu · ${L.filter(v => v.vp).length} địa chỉ có vi phạm${L.some(v => v.dx) ? ` · ${L.filter(v => v.dx).length} đột xuất` : ""}`, M, y); y += 22 * SC;
+    const cols = [["STT", 26], ...(multi ? [["Ngày", 52]] : []), ["Công tác", 105], ["Địa chỉ", 125], ["Hộ / NK", 45], ["Vi phạm", 150], ["Kết quả", 75]];
     const tw = cols.reduce((s, x) => s + x[1], 0), k = (W - 2 * M) / (tw * SC), cw = cols.map(x => x[1] * SC * k);
     const head = () => { const lh = F(700, 10.5), hh = lh + 8 * SC; g.fillStyle = "#eee"; g.fillRect(M, y, W - 2 * M, hh); g.strokeStyle = "#555"; g.lineWidth = 1; let xx = M; g.fillStyle = "#000"; cols.forEach((x, i) => { g.strokeRect(xx, y, cw[i], hh); g.fillText(x[0], xx + 4 * SC, y + 4 * SC); xx += cw[i]; }); y += hh; };
     head();
     L.forEach((v, n) => {
       const vpTxt = v.vp ? v.vpItems.map(kk => { const x = VP282.find(z => z.k === kk) || {}; return (x.kh ? `[K${x.kh}] ` : "") + (kk === "khac" ? (v.vpKhac || "Khác") : x.t); }).join("\n") + (v.xl ? `\n→ ${v.xl}` : "") : "Không vi phạm";
-      const cells = [String(n + 1), v.ct.concat(v.ctKhac ? [v.ctKhac] : []).join("; "), v.addr + (v.kp ? ` (${v.kp})` : ""), `${v.soHo} / ${v.soNk}`, vpTxt, v.kq + (v.ghiChu ? `\n${v.ghiChu}` : "")];
+      const cells = [String(n + 1), ...(multi ? [isoVN(v.d)] : []), (v.dx ? "[Đột xuất] " : "") + vstCtText(v), v.addr + (v.kp ? ` (${v.kp})` : ""), `${v.soHo} / ${v.soNk}`, vpTxt, v.kq + (v.ghiChu ? `\n${v.ghiChu}` : "")];
       const lh = F(400, 10.5), wr = cells.map((t, i) => wrap(t, cw[i] - 8 * SC)), rh = Math.max(...wr.map(w => w.length)) * lh + 8 * SC;
       if (y + rh > H - M) { newPage(); head(); F(400, 10.5); }
       if (v.vp) { g.fillStyle = "#fdecea"; g.fillRect(M, y, W - 2 * M, rh); }
       let xx = M; g.strokeStyle = "#555"; g.lineWidth = 1;
-      wr.forEach((w, i) => { g.strokeRect(xx, y, cw[i], rh); g.fillStyle = v.vp && i === 4 ? "#a12a1e" : "#000"; w.forEach((l, j) => g.fillText(l, xx + 4 * SC, y + 4 * SC + j * lh)); xx += cw[i]; });
+      wr.forEach((w, i) => { g.strokeRect(xx, y, cw[i], rh); g.fillStyle = v.vp && i === (multi ? 5 : 4) ? "#a12a1e" : "#000"; w.forEach((l, j) => g.fillText(l, xx + 4 * SC, y + 4 * SC + j * lh)); xx += cw[i]; });
       y += rh;
     });
     y += 10 * SC; F(400, 10); g.fillStyle = "#444";
     wrap("Mức phạt tham khảo theo Nghị định 282/2025/NĐ-CP, Điều 10 (K1: cảnh cáo hoặc 0,5–1 triệu; K2: 2–4 triệu; K3: 4–8 triệu; K4: 8–12 triệu; áp dụng cho cá nhân, tổ chức gấp đôi). Bảng ghi chú nội bộ, không thay thế biên bản vi phạm hành chính.", W - 2 * M).forEach(l => { g.fillText(l, M, y); y += 14 * SC; });
     let blob; try { blob = buildPdf(pages.map(cv => ({ bytes: dataUrlBytes(cv.toDataURL("image/jpeg", 0.9)), w: cv.width, h: cv.height, full: true }))); } catch (e) { return alert("Không tạo được PDF: " + (e.message || e)); }
-    pdfOut(blob, `Ghi chú đi địa bàn ngày ${isoVN(iso).replace(/\//g, "-")}.pdf`);
+    pdfOut(blob, `Ghi chú đi địa bàn ${rangeName(from, to)}.pdf`);
   }
   // lưu PDF: máy tính → thư mục cố định (như PDF kiểm tra ngày); điện thoại → chia sẻ / tải về
   async function pdfOut(blob, name) {
@@ -6114,6 +6152,317 @@
       try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === "AbortError") return; }
     }
     downloadBlob(blob, name);
+  }
+
+  // =========================================================================
+  // v6.1 – GHI CHÚ TỰ TẠO (KIỂM TRA ĐỘT XUẤT) · GHI CHÚ ĐÃ LẬP · XUẤT EXCEL KIỂM TRA THEO NGÀY
+  //        · GỬI PHẦN THAY ĐỔI (đồng bộ nhẹ)
+  // =========================================================================
+
+  // ----- 1. Ghi chú tự tạo: địa chỉ gõ tay, có gợi ý từ dữ liệu -----
+  // Gõ trúng địa chỉ đã có → gắn với hộ (tự điền số hộ / nhân khẩu, ghi lịch sử kiểm tra cho cả hộ).
+  // Không có → lưu ghi chú độc lập (không gắn hồ sơ nào).
+  function vstNew() { vstOpen(null); }
+  function vsHouseOf(addr) {
+    const k = addrNorm(String(addr || "").trim()); if (!k) return null;
+    return dbHouses().find(h => h.key === k) || null;
+  }
+  function vsAddrPick(val) {
+    const v = _vs; if (!v) return;
+    v.addr = val;
+    if (v.fixed) return;                       // mở từ thẻ hộ: giữ nguyên hộ đã gắn
+    const x = vsHouseOf(val);
+    if (x && x.key !== v.key) {
+      const hs = new Set(x.members.map(r => r.SO_HSCT).filter(Boolean));
+      Object.assign(v, { key: x.key, kp: x.kp || v.kp, soHo: Math.max(1, hs.size + x.members.filter(r => !r.SO_HSCT).length), soNk: x.members.length });
+      toast(`🔗 Đã gắn với hộ ${x.chu} · ${x.members.length} người`);
+    } else if (!x && v.key) v.key = "";
+    renderVst();
+  }
+  function vsLinkHtml(v) {
+    if (!v.key) return v.addr.trim() ? `<div class="note">Địa chỉ chưa có trong dữ liệu – lưu <b>ghi chú độc lập</b> (không ghi kiểm tra vào hồ sơ nào).</div>` : "";
+    const x = dbHouses().find(h => h.key === v.key);
+    return x ? `<div class="note">🔗 Gắn với hộ: chủ hộ <b>${esc(x.chu)}</b> · ${x.members.length} người – khi lưu sẽ ghi kiểm tra cho cả hộ.</div>` : "";
+  }
+  // gợi ý địa chỉ (tối đa 3000 để danh sách không quá nặng trên điện thoại)
+  function vsAddrList() {
+    return `<datalist id="dlVsAddr">${dbHouses().slice(0, 3000).map(h => `<option value="${esc(h.addr)}">`).join("")}</datalist>`;
+  }
+  // xóa 1 ghi chú (bỏ luôn lần kiểm tra "Đi địa bàn" cùng ngày đã ghi cho hộ)
+  function vstDel(id) {
+    const L = vstList(), rec = L.find(v => v.id === id); if (!rec) return;
+    if (!confirm(`Xóa ghi chú ngày ${isoVN(rec.d)} tại “${String(rec.addr).split(",")[0]}”?` + (rec.hk ? `\nLần kiểm tra “Đi địa bàn” ngày đó của hộ cũng được bỏ.` : ""))) return;
+    pushUndoSnapshot(`Xóa ghi chú đi địa bàn ${isoVN(rec.d)}`);
+    const x = rec.hk ? dbHouses().find(h => h.key === rec.hk) : null;
+    if (x) {
+      const strip = r => { const K = ktList(r); const keep = K.filter(e => !(e.d === rec.d && e.how === "ho" && e.note === DB_NOTE)); if (keep.length !== K.length) { r.KT = keep; r.updatedAt = Date.now(); } };
+      x.members.forEach(strip); x.dts.forEach(strip);
+    }
+    L.splice(L.indexOf(rec), 1); addTombstones("dbvisit", [rec.id]);
+    persist(); toast("Đã xóa ghi chú (bấm Hoàn tác nếu nhầm)");
+    vlRefresh();
+  }
+  function vlRefresh() {
+    if (document.getElementById("vlModal").classList.contains("open")) renderVl();
+    if (document.getElementById("dbModal").classList.contains("open")) renderDb();
+    if (currentTab === "thongke") rerenderCurrentView();
+  }
+
+  // ----- 2. Ghi chú đã lập: lọc theo khoảng ngày, sửa, xóa, xuất PDF / Excel -----
+  const monthStart = iso => iso.slice(0, 8) + "01";
+  let _vl = { from: "", to: "", q: "", dx: false, vp: false, lim: 60 };
+  function vlOpen(from, to) {
+    _vl = { from: from || monthStart(isoToday()), to: to || isoToday(), q: "", dx: false, vp: false, lim: 60 };
+    document.getElementById("vlModal").classList.add("open");
+    renderVl();
+  }
+  function closeVl() { document.getElementById("vlModal").classList.remove("open"); }
+  function vlRows() {
+    const kw = foldVN(_vl.q.trim());
+    return vstList().filter(v => v.d >= _vl.from && v.d <= _vl.to && (!_vl.dx || v.dx) && (!_vl.vp || v.vp) &&
+      (!kw || foldVN([v.addr, v.kp, v.ct.join(" "), v.ctKhac, v.kq, v.ghiChu].join(" ")).includes(kw)))
+      .sort((a, b) => b.d.localeCompare(a.d) || String(a.addr).localeCompare(String(b.addr), "vi", { numeric: true }));
+  }
+  function vlRange(k) {
+    const t = isoToday();
+    if (k === "today") { _vl.from = _vl.to = t; }
+    else if (k === "week") { const x = new Date(t + "T00:00:00"); _vl.from = isoAdd(t, -((x.getDay() + 6) % 7)); _vl.to = t; }
+    else if (k === "month") { _vl.from = monthStart(t); _vl.to = t; }
+    else if (k === "prev") { const x = new Date(t + "T00:00:00"); x.setDate(0); const e = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; _vl.from = monthStart(e); _vl.to = e; }
+    _vl.lim = 60; renderVl();
+  }
+  function vlSetDate(which, val) {
+    if (!val) return;
+    _vl[which] = val;
+    if (_vl.from > _vl.to) { if (which === "from") _vl.to = val; else _vl.from = val; }
+    _vl.lim = 60; renderVl();
+  }
+  function vstSum(L) {
+    return { n: L.length, ho: L.reduce((s, v) => s + (+v.soHo || 0), 0), nk: L.reduce((s, v) => s + (+v.soNk || 0), 0), dx: L.filter(v => v.dx).length, vp: L.filter(v => v.vp).length };
+  }
+  function vstCtText(v) { return v.ct.concat(v.ctKhac ? [v.ctKhac] : []).join("; "); }
+  function vstVpText(v, sep) {
+    if (!v.vp) return "Không vi phạm";
+    return v.vpItems.map(kk => { const x = VP282.find(z => z.k === kk) || {}; return (x.kh ? `[K${x.kh}] ` : "") + (kk === "khac" ? (v.vpKhac || "Khác") : x.t); }).join(sep || "\n");
+  }
+  function renderVl() {
+    const L = vlRows(), s = vstSum(L), view = L.slice(0, _vl.lim);
+    const chip = (on, act, t) => `<button class="chipf ${on ? "on" : ""}" onclick="${act}">${t}</button>`;
+    document.getElementById("vlHead").innerHTML = `
+      <div class="fgrid">
+        <div class="form-field"><label>TỪ NGÀY</label><input type="date" value="${_vl.from}" max="${isoToday()}" onchange="vlSetDate('from', this.value)" /></div>
+        <div class="form-field"><label>ĐẾN NGÀY</label><input type="date" value="${_vl.to}" max="${isoToday()}" onchange="vlSetDate('to', this.value)" /></div>
+      </div>
+      <div class="chips-row" style="margin:6px 0">${chip(_vl.from === isoToday() && _vl.to === isoToday(), "vlRange('today')", "Hôm nay")}${chip(false, "vlRange('week')", "Tuần này")}${chip(false, "vlRange('month')", "Tháng này")}${chip(false, "vlRange('prev')", "Tháng trước")}
+        ${chip(_vl.dx, "_vl.dx = !_vl.dx; _vl.lim = 60; renderVl()", "⚡ Chỉ đột xuất")}${chip(_vl.vp, "_vl.vp = !_vl.vp; _vl.lim = 60; renderVl()", "⚠ Có vi phạm")}</div>
+      <input type="search" id="vlQ" placeholder="Tìm địa chỉ, công tác, ghi chú…" value="${esc(_vl.q)}" style="width:100%;height:40px" />
+      <div class="note" style="margin-top:8px"><b>${s.n}</b> ghi chú · ${s.ho} hộ · ${s.nk} nhân khẩu · <b>${s.dx}</b> đột xuất · <b style="color:${s.vp ? "var(--red)" : "inherit"}">${s.vp}</b> có vi phạm</div>`;
+    const q = document.getElementById("vlQ"); let tm = null;
+    q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { _vl.q = q.value; _vl.lim = 60; renderVlList(); }, 250); };
+    renderVlList();
+  }
+  function renderVlList() {
+    const L = vlRows(), view = L.slice(0, _vl.lim);
+    let lastD = "";
+    document.getElementById("vlBody").innerHTML = (view.length ? view.map(v => {
+      const hd = v.d !== lastD ? `<div class="vl-d">${isoVN(v.d)} <span class="note">· ${L.filter(z => z.d === v.d).length} ghi chú</span></div>` : ""; lastD = v.d;
+      return hd + `<div class="vl-i ${v.vp ? "vp" : ""}">
+        <div><b>${esc(String(v.addr).split(",")[0])}</b>${v.kp ? ` <span class="note">· ${esc(v.kp)}</span>` : ""}
+          ${v.dx ? ` <span class="tag tg-warn">⚡ Đột xuất</span>` : ""}${v.hk ? "" : ` <span class="tag tg-grey">Không gắn hồ sơ</span>`}</div>
+        <div class="note">${esc(vstCtText(v))} · ${v.soHo} hộ / ${v.soNk} NK</div>
+        <div class="note">${v.vp ? `<b style="color:var(--red)">Vi phạm:</b> ${esc(vstVpText(v, "; "))}${v.xl ? " → " + esc(v.xl) : ""}` : "Không vi phạm"} · ${esc(v.kq)}</div>
+        ${v.ghiChu ? `<div class="note">📝 ${esc(v.ghiChu)}</div>` : ""}
+        <div class="vl-b"><button class="btn sm" onclick="vstOpen(null, ${JSON.stringify(v.id).replace(/"/g, "&quot;")})">✏️ Sửa</button><button class="btn sm" onclick="vstDel(${JSON.stringify(v.id).replace(/"/g, "&quot;")})">🗑 Xóa</button></div>
+      </div>`; }).join("") : `<div class="note" style="padding:16px 0">Không có ghi chú nào trong khoảng ngày này.</div>`)
+      + (L.length > view.length ? `<button class="btn" style="width:100%;margin-top:8px" onclick="_vl.lim += 60; renderVlList()">Xem thêm (${L.length - view.length})</button>` : "");
+  }
+  // tên file theo khoảng ngày
+  const rangeName = (from, to) => from === to ? `ngày ${isoVN(from).replace(/\//g, "-")}` : `từ ${isoVN(from).replace(/\//g, "-")} đến ${isoVN(to).replace(/\//g, "-")}`;
+  function vlPdf() { const L = vlRows(); if (!L.length) return toast("Không có ghi chú nào để xuất"); vstPdf(L, _vl.from, _vl.to); }
+  function vlXlsx() { const L = vlRows(); if (!L.length) return toast("Không có ghi chú nào để xuất"); vstXlsx(L, _vl.from, _vl.to); }
+  // xuất Excel ghi chú đi địa bàn (file KHÔNG mã hóa → hỏi trước)
+  function vstXlsx(L, from, to) {
+    if (!attConfirmOut()) return;
+    L = L.slice().sort((a, b) => a.d.localeCompare(b.d) || String(a.addr).localeCompare(String(b.addr), "vi", { numeric: true }));
+    const s = vstSum(L);
+    const cols = [{ h: "STT", w: 6, t: "n" }, { h: "NGÀY", w: 12, t: "d" }, { h: "ĐỊA CHỈ", w: 42, t: "s" }, { h: "KHU PHỐ", w: 10, t: "c" }, { h: "CÔNG TÁC", w: 32, t: "s" }, { h: "ĐỘT XUẤT", w: 10, t: "c" },
+      { h: "SỐ HỘ", w: 8, t: "n" }, { h: "SỐ NHÂN KHẨU", w: 10, t: "n" }, { h: "VI PHẠM", w: 10, t: "c" }, { h: "HÀNH VI VI PHẠM (NĐ 282/2025)", w: 50, t: "s" }, { h: "HÌNH THỨC XỬ LÝ", w: 22, t: "s" }, { h: "KẾT QUẢ", w: 24, t: "s" }, { h: "GHI CHÚ", w: 30, t: "s" }];
+    const rows = L.map((v, i) => [String(i + 1), v.d, v.addr, v.kp, vstCtText(v), v.dx ? "Có" : "", String(v.soHo || 0), String(v.soNk || 0), v.vp ? "Có" : "Không", v.vp ? vstVpText(v, "\n") : "", v.vp ? v.xl : "", v.kq, v.ghiChu]);
+    const sumCols = [{ h: "NỘI DUNG", w: 34, t: "s" }, { h: "SỐ LƯỢNG", w: 12, t: "n" }];
+    const sum = [["Khoảng thời gian", from === to ? isoVN(from) : `${isoVN(from)} – ${isoVN(to)}`], ["Số ghi chú (địa chỉ)", String(s.n)], ["Số hộ", String(s.ho)], ["Số nhân khẩu", String(s.nk)], ["Kiểm tra đột xuất", String(s.dx)], ["Địa chỉ có vi phạm", String(s.vp)]];
+    downloadBlob(buildXlsxBook([{ name: "Tổng hợp", cols: sumCols, rows: sum }, { name: "Ghi chú", cols, rows, hl: new Set(L.map((v, i) => v.vp ? i : -1).filter(i => i >= 0)) }]),
+      `Ghi chú đi địa bàn ${rangeName(from, to)}.xlsx`);
+  }
+  // nút "Xuất hôm nay" trên màn hình Đi địa bàn
+  function dbExportToday(kind) {
+    const L = vstList().filter(v => v.d === isoToday());
+    if (!L.length) return toast("Hôm nay chưa có ghi chú đi địa bàn nào");
+    if (kind === "xlsx") vstXlsx(L, isoToday(), isoToday()); else vstPdf(L, isoToday(), isoToday());
+  }
+
+  // ----- 3. Excel "Kiểm tra theo ngày" (1 ngày hoặc khoảng ngày) -----
+  let _ktx = { from: "", to: "" };
+  function ktXRange(k) {
+    const t = isoToday();
+    if (k === "today") _ktx = { from: t, to: t };
+    else if (k === "week") { const x = new Date(t + "T00:00:00"); _ktx = { from: isoAdd(t, -((x.getDay() + 6) % 7)), to: t }; }
+    else if (k === "month") _ktx = { from: monthStart(t), to: t };
+    rerenderCurrentView();
+  }
+  function ktXSet(which, val) { if (!val) return; _ktx[which] = val; if (_ktx.from && _ktx.to && _ktx.from > _ktx.to) { if (which === "from") _ktx.to = val; else _ktx.from = val; } }
+  function ktXHtml() {
+    if (!_ktx.from) _ktx = { from: monthStart(isoToday()), to: isoToday() };
+    return `<div class="ktx"><span class="note">📊 Xuất Excel từ</span><input type="date" value="${_ktx.from}" max="${isoToday()}" onchange="ktXSet('from', this.value)" /><span class="note">đến</span><input type="date" value="${_ktx.to}" max="${isoToday()}" onchange="ktXSet('to', this.value)" />
+      <button class="btn sm pri" onclick="ktXlsx(_ktx.from, _ktx.to)">📊 Xuất Excel</button>
+      <span class="ktx-q"><button class="btn sm" onclick="ktXRange('today')">Hôm nay</button><button class="btn sm" onclick="ktXRange('week')">Tuần này</button><button class="btn sm" onclick="ktXRange('month')">Tháng này</button></span></div>`;
+  }
+  const dtDienLabel = d => d ? ((d.DIEN && d.DIEN.cu_the) || "Đối tượng") : "";
+  function ktXlsx(from, to) {
+    if (!from || !to) return toast("Hãy chọn từ ngày – đến ngày");
+    const days = ktDays().filter(d => d.d >= from && d.d <= to).sort((a, b) => a.d.localeCompare(b.d));
+    if (!days.length) return toast(`Không có lần kiểm tra nào ${from === to ? "ngày " + isoVN(from) : `từ ${isoVN(from)} đến ${isoVN(to)}`}`);
+    if (!attConfirmOut()) return;
+    const cols = [{ h: "STT", w: 6, t: "n" }, { h: "NGÀY KIỂM TRA", w: 13, t: "d" }, { h: "HỌ VÀ TÊN", w: 26, t: "s" }, { h: "SỐ ĐỊNH DANH", w: 16, t: "c" }, { h: "NGÀY SINH", w: 12, t: "c" },
+      { h: "SỐ HSCT", w: 10, t: "c" }, { h: "LOẠI CƯ TRÚ", w: 14, t: "c" }, { h: "ĐỊA CHỈ NƠI Ở", w: 42, t: "s" }, { h: "KHU PHỐ", w: 10, t: "c" }, { h: "HÌNH THỨC KIỂM TRA", w: 20, t: "s" },
+      { h: "QUA", w: 16, t: "s" }, { h: "ĐỐI TƯỢNG (DIỆN)", w: 22, t: "s" }, { h: "NGƯỜI MỚI", w: 10, t: "c" }, { h: "GHI CHÚ", w: 30, t: "s" }];
+    const rows = [], hl = new Set();
+    days.forEach(day => {
+      ktDayRows(day.d).forEach(x => {
+        const src = x.src || {};
+        if (x.dt) hl.add(rows.length);
+        rows.push([String(rows.length + 1), day.d, x.name, x.id, src.NGAY_SINH || "", x.hsct, x.loai, src.NOI_O_HIEN_TAI || src.HKTT || "", kpNorm(src.KP) || "", x.how, x.via, dtDienLabel(x.dt), x.neu ? "Có" : "", x.note]);
+      });
+    });
+    const sumCols = [{ h: "NGÀY", w: 13, t: "d" }, { h: "SỐ NGƯỜI", w: 10, t: "n" }, { h: "SỐ HỘ", w: 10, t: "n" }, { h: "ĐỐI TƯỢNG", w: 11, t: "n" }, { h: "NGƯỜI MỚI", w: 11, t: "n" }];
+    const sum = days.map(d => { const i = ktDayInfo(d); return [d.d, String(i.n), String(i.ho), String(i.nDt), String(i.nNew)]; });
+    if (days.length > 1) sum.push(["Cộng", String(sum.reduce((s, r) => s + +r[1], 0)), String(sum.reduce((s, r) => s + +r[2], 0)), String(sum.reduce((s, r) => s + +r[3], 0)), String(sum.reduce((s, r) => s + +r[4], 0))]);
+    downloadBlob(buildXlsxBook([{ name: "Tổng hợp", cols: sumCols, rows: sum }, { name: "Chi tiết", cols, rows, hl }]), `Kiểm tra ${rangeName(from, to)}.xlsx`);
+  }
+
+  // ----- 4. GỬI PHẦN THAY ĐỔI -----
+  // Mốc lưu ở localStorage của từng máy (không chứa dữ liệu cá nhân):
+  //   kp2a_dev_id   : mã ngẫu nhiên của máy này
+  //   kp2a_tx_mark  : thời điểm gửi gần nhất → lần sau chỉ gửi hồ sơ có updatedAt sau mốc này
+  //   kp2a_rx_marks : {mã máy gửi: mốc đã nhận tới} → phát hiện thiếu gói
+  //   kp2a_att_known: dấu (băm SHA-256, rút gọn) của tệp đính kèm mà máy kia đã có → không gửi lại
+  // Hạn chế: thiết kế cho 2 máy (điện thoại ⇄ máy tính). Nhiều hơn 2 máy: nên “Gửi toàn bộ”.
+  const SY_DEV = "kp2a_dev_id", SY_TX = "kp2a_tx_mark", SY_RX = "kp2a_rx_marks", SY_KN = "kp2a_att_known";
+  const SY_REF = "kp2a-ref:", SY_MIN = 2048;           // chuỗi data: dài từ 2 KB trở lên coi là tệp đính kèm
+  const SY_KEYS = () => [...ALL_DATA_KEYS, "hen", "nkcu", "dbvisit"];
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function syDev() { let d = lsGet(SY_DEV, ""); if (!d) { d = toB64(randBytes(9)).replace(/[+/=]/g, "x"); lsSet(SY_DEV, d); } return d; }
+  const syTx = () => +lsGet(SY_TX, 0) || 0;
+  const syTime = t => new Date(t).toLocaleString("vi-VN");
+  function syKnown() { return new Set(lsGet(SY_KN, [])); }
+  function syKnownAdd(hs) {
+    if (!hs || !hs.length) return;
+    const s = syKnown(); hs.forEach(h => s.add(h));
+    lsSet(SY_KN, [...s].slice(-20000));
+  }
+  async function syHash(s) { const h = await crypto.subtle.digest("SHA-256", TE.encode(s)); return toB64(new Uint8Array(h).subarray(0, 18)); }
+  const isAttStr = s => typeof s === "string" && s.length >= SY_MIN && s.startsWith("data:");
+  // gom các chuỗi tệp đính kèm / tham chiếu trong 1 hồ sơ
+  function syCollect(o, test, out) {
+    out = out || [];
+    if (typeof o === "string") { if (test(o)) out.push(o); }
+    else if (Array.isArray(o)) o.forEach(x => syCollect(x, test, out));
+    else if (o && typeof o === "object") Object.keys(o).forEach(k => syCollect(o[k], test, out));
+    return out;
+  }
+  // sao chép hồ sơ, thay chuỗi theo bảng map (chỉ đổi chuỗi có trong map)
+  function syReplace(o, map) {
+    if (typeof o === "string") return map.has(o) ? map.get(o) : o;
+    if (Array.isArray(o)) return o.map(x => syReplace(x, map));
+    if (o && typeof o === "object") { const r = {}; Object.keys(o).forEach(k => { r[k] = syReplace(o[k], map); }); return r; }
+    return o;
+  }
+  async function syHashAll(rowsByKey) {
+    const out = [];
+    for (const k of Object.keys(rowsByKey || {})) for (const r of rowsByKey[k] || []) for (const s of syCollect(r, isAttStr)) out.push(await syHash(s));
+    return out;
+  }
+  function syDeltaInfo(since) {
+    let rows = 0, del = 0;
+    SY_KEYS().forEach(k => { rows += (db[k] || []).filter(r => (r.updatedAt || 0) > since).length; del += Object.values(tombstones[k] || {}).filter(t => t > since).length; });
+    return { rows, del, schema: schemaUpdatedAt > since, cfg: (appCfg.updatedAt || 0) > since };
+  }
+  async function syBuildDelta(since) {
+    const upto = Date.now(), known = syKnown(), sent = [];
+    let nRef = 0, nAtt = 0;
+    const dbd = {}, tb = {};
+    for (const k of SY_KEYS()) {
+      dbd[k] = [];
+      for (const r of (db[k] || []).filter(r => (r.updatedAt || 0) > since)) {
+        const map = new Map();
+        for (const s of syCollect(r, isAttStr)) { if (map.has(s)) continue; const h = await syHash(s); if (known.has(h)) { map.set(s, SY_REF + h); nRef++; } else { nAtt++; sent.push(h); } }
+        dbd[k].push(map.size ? syReplace(r, map) : r);
+      }
+      tb[k] = {}; Object.entries(tombstones[k] || {}).forEach(([id, t]) => { if (t > since) tb[k][id] = t; });
+    }
+    const p = { app: "KP2A", formatVersion: 3, delta: true, since, upto, dev: syDev(), exportedAt: new Date(upto).toISOString(),
+      device: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Điện thoại" : "Máy tính", db: dbd, tombstones: tb };
+    if (schemaUpdatedAt > since) { p.schema = schema; p.schemaUpdatedAt = schemaUpdatedAt; }
+    if ((appCfg.updatedAt || 0) > since) p.cfg = appCfg;
+    return { p, upto, sent, nRef, nAtt };
+  }
+  // nén gzip (trình duyệt cũ không hỗ trợ → trả null, gửi không nén)
+  async function syGzip(u8) {
+    if (!window.CompressionStream) return null;
+    try { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); } catch (e) { return null; }
+  }
+  async function syGunzip(u8) {
+    if (!window.DecompressionStream) throw new Error("Trình duyệt này chưa hỗ trợ giải nén. Hãy cập nhật trình duyệt (Chrome / Safari mới).");
+    return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  }
+  // máy nhận: thay tham chiếu kp2a-ref:… bằng tệp đính kèm đã có sẵn trên máy này
+  async function syResolve(p) {
+    let idx = null, miss = 0;
+    const buildIdx = async () => { idx = new Map(); for (const k of SY_KEYS()) for (const r of db[k] || []) for (const s of syCollect(r, isAttStr)) idx.set(await syHash(s), s); };
+    for (const k of Object.keys(p.db || {})) {
+      const cur = new Map((db[k] || []).map(r => [String(r.id), r])), out = [];
+      for (const r of p.db[k] || []) {
+        const refs = syCollect(r, s => typeof s === "string" && s.startsWith(SY_REF));
+        if (!refs.length) { out.push(r); continue; }
+        const loc = new Map(), c = r && cur.get(String(r.id));
+        if (c) for (const s of syCollect(c, isAttStr)) loc.set(await syHash(s), s);
+        const map = new Map(); let ok = true;
+        for (const ref of refs) {
+          const h = ref.slice(SY_REF.length);
+          let v = loc.get(h);
+          if (!v) { if (!idx) await buildIdx(); v = idx.get(h); }
+          if (v) map.set(ref, v); else ok = false;
+        }
+        if (ok) out.push(syReplace(r, map)); else miss++;
+      }
+      p.db[k] = out;
+    }
+    return miss;
+  }
+  function syGapMsg(p) {
+    if (!p.delta) return "";
+    const last = (lsGet(SY_RX, {}) || {})[p.dev];
+    if (!last) return "⚠️ Máy này chưa nhận gói đầy đủ nào từ máy gửi. Nếu 2 máy chưa từng đồng bộ, hãy bảo máy kia bấm “📦 Gửi toàn bộ” một lần.";
+    if (p.since > last) return `⚠️ Có thể THIẾU dữ liệu: máy này mới nhận tới ${syTime(last)}, gói này chỉ có thay đổi từ ${syTime(p.since)}.\nHãy bảo máy kia bấm “📦 Gửi toàn bộ” một lần.`;
+    return "";
+  }
+  function syRxMark(p) {
+    if (!p || !p.dev || !p.upto) return;
+    const rx = lsGet(SY_RX, {}) || {};
+    rx[p.dev] = Math.max(rx[p.dev] || 0, p.upto); lsSet(SY_RX, rx);
+  }
+  // gộp gói nhận về (dùng chung cho nút “Nhận dữ liệu về” và nhận khi đang khóa)
+  async function syMergeFlow(payload) {
+    let miss = 0;
+    if (payload.delta) { showBusy("Đang ghép tệp đính kèm…"); try { miss = await syResolve(payload); } finally { hideBusy(); } }
+    const r = mergeIncoming(payload);
+    syRxMark(payload);
+    try { syKnownAdd(await syHashAll(payload.db)); } catch (e) {}
+    return Object.assign(r, { miss });
+  }
+  function syMergeToast(r) {
+    toast(`Đã gộp: thêm ${r.added} · cập nhật ${r.updated} · xóa theo máy kia ${r.removed}` + (r.schemaChanged ? " · cập nhật cấu trúc cột" : ""));
+    if (r.miss) alert(`${r.miss} hồ sơ chưa gộp được vì thiếu tệp đính kèm trên máy này.\nHãy bảo máy kia bấm “📦 Gửi toàn bộ” một lần.`);
   }
 
   // ----- 3. Phân chia địa bàn -----
@@ -7630,16 +7979,20 @@
       <div class="box">
         <h3>🔄 Đồng bộ điện thoại ⇄ máy tính</h3>
         <ol style="font-size:14px; padding-left:20px; line-height:1.7; margin:6px 0 12px;">
-          <li>Máy vừa nhập liệu: bấm <b>📤 Gửi dữ liệu đi</b> → được file <code>KP2A_dongbo_….json</code> (điện thoại gửi thẳng qua Zalo/Drive/Email được).</li>
+          <li>Máy vừa nhập liệu: bấm <b>📤 Gửi phần thay đổi</b> → file nhỏ, chỉ gồm hồ sơ thêm / sửa / xóa kể từ lần gửi trước; tệp đính kèm máy kia đã có thì không gửi lại. Điện thoại gửi thẳng qua Zalo/Drive/Email được.</li>
+          <li><b>📦 Gửi toàn bộ</b>: dùng lần đầu, khi cài máy mới, hoặc khi máy nhận báo thiếu dữ liệu.</li>
           <li>Máy kia: bấm <b>📥 Nhận dữ liệu về</b>, chọn file đó → chọn <b>Gộp</b>.</li>
           <li>Khi gộp: hồ sơ mới được thêm, bản sửa sau cùng được giữ, hồ sơ đã xóa ở máy kia cũng bị xóa ở đây.</li>
           <li>File đồng bộ <b>đã được mã hóa</b> — cần mật khẩu của máy gửi mới mở được.</li>
         </ol>
         <div class="row">
-          <button class="btn pri" onclick="exportSyncFile()">📤 Gửi dữ liệu đi</button>
+          <button class="btn pri" onclick="exportSyncFile('delta')">📤 Gửi phần thay đổi</button>
+          <button class="btn" onclick="exportSyncFile('full')">📦 Gửi toàn bộ</button>
           <label class="btn gold">📥 Nhận dữ liệu về<input type="file" accept=".json,application/json" style="display:none" onchange="importSyncFile(event)" /></label>
         </div>
         <p class="note" style="margin:10px 0 0">${esc(last ? "Lần đồng bộ gần nhất: " + last : "Chưa đồng bộ lần nào trên thiết bị này.")}</p>
+        <p class="note" style="margin:4px 0 0">${(() => { const t = syTx(); if (!t) return "Chưa gửi lần nào bằng bản v6.1 – lần gửi đầu tiên sẽ là gửi toàn bộ."; const i = syDeltaInfo(t);
+          return `Từ lần gửi trước (${esc(syTime(t))}): <b>${i.rows}</b> hồ sơ thêm/sửa · <b>${i.del}</b> hồ sơ xóa${i.schema ? " · đổi cấu trúc cột" : ""}${i.cfg ? " · đổi cấu hình" : ""}.`; })()}</p>
         ${(() => { const mb = attTotalMB(); const n = (db.doituong || []).reduce((t, r) => t + (r.TAI_LIEU_LUU_TRU || []).length, 0) + (db.cosokd || []).filter(r => r.GIAY_PHEP_KD && r.GIAY_PHEP_KD.file_data).length;
           return `<p class="note" style="margin:6px 0 0">📎 File đính kèm: <b>${n}</b> tệp · tổng <b>${n ? fmtMB(mb) : "0 KB"}</b>${mb > 50 ? ` — <span style="color:var(--red)">khá nặng, file đồng bộ sẽ lớn và gửi chậm</span>` : ""}</p>`; })()}
       </div>
@@ -8355,14 +8708,16 @@ ${qrMatrix.toString()}
     const x = s => escXml(s).replace(/"/g, "&quot;");
     const sheetXml = sh => {
       const cols = sh.cols, rows = sh.rows;
-      const cell = (ref, v, t, s) => {
+      // hl: dòng tô nền đỏ nhạt → kiểu 5/6/7 (bản sao kiểu 2/3/4 có nền)
+      const cell = (ref, v, t, s0, hl) => {
+        const S = k => hl ? ({ 2: 5, 3: 6, 4: 7 })[k] : k, s = S(s0);
         if (v === "" || v == null) return `<c r="${ref}" s="${s}"/>`;
-        if (t === "d") { const n = excelSerial(v); return n == null ? `<c r="${ref}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${x(v)}</t></is></c>` : `<c r="${ref}" s="2"><v>${n}</v></c>`; }
-        if (t === "n" && /^\d+(\.\d+)?$/.test(String(v))) return `<c r="${ref}" s="4"><v>${v}</v></c>`;
+        if (t === "d") { const n = excelSerial(v); return n == null ? `<c r="${ref}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${x(v)}</t></is></c>` : `<c r="${ref}" s="${S(2)}"><v>${n}</v></c>`; }
+        if (t === "n" && /^\d+(\.\d+)?$/.test(String(v))) return `<c r="${ref}" s="${S(4)}"><v>${v}</v></c>`;
         return `<c r="${ref}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
       };
       let sd = `<row r="1" ht="36" customHeight="1">${cols.map((c, i) => `<c r="${colName(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${x(c.h)}</t></is></c>`).join("")}</row>`;
-      rows.forEach((r, ri) => { sd += `<row r="${ri + 2}">${r.map((v, i) => cell(colName(i) + (ri + 2), v, cols[i].t, cols[i].t === "c" ? 4 : 3)).join("")}</row>`; });
+      rows.forEach((r, ri) => { const hl = Boolean(sh.hl && sh.hl.has(ri)); sd += `<row r="${ri + 2}">${r.map((v, i) => cell(colName(i) + (ri + 2), v, cols[i].t, cols[i].t === "c" ? 4 : 3, hl)).join("")}</row>`; });
       const last = colName(Math.max(0, cols.length - 1)) + (rows.length + 1);
       return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
@@ -8371,14 +8726,17 @@ ${qrMatrix.toString()}
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>
 <fonts count="2"><font><sz val="12"/><name val="Times New Roman"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Times New Roman"/></font></fonts>
-<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F6F6B"/></patternFill></fill></fills>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2F6F6B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBE3DF"/></patternFill></fill></fills>
 <borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
-<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs>
+<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
     const enc = new TextEncoder(), f = (name, s) => ({ name, data: enc.encode(s) });
     const used = new Set();
@@ -9015,6 +9373,7 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
       formatVersion: 3,
       exportedAt: new Date().toISOString(),
       device: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Điện thoại" : "Máy tính",
+      dev: syDev(), upto: Date.now(),
       schema,
       schemaUpdatedAt,
       db,
@@ -9076,14 +9435,32 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
     if (el) el.textContent = localStorage.getItem("app_last_sync_v3") ? "Lần đồng bộ gần nhất: " + localStorage.getItem("app_last_sync_v3") : "";
   }
 
-  async function exportSyncFile() {
+  // mode: "delta" = chỉ gửi phần thay đổi kể từ lần gửi trước · "full" = gửi toàn bộ
+  async function exportSyncFile(mode) {
     const now = new Date();
     const stamp = `${getTodayStr()}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
-    const fileName = `KP2A_dongbo_${stamp}.json`;
-    let text;
-    try { text = JSON.stringify(await buildEncryptedSyncFile()); }
-    catch (err) { return alert("Không tạo được file đồng bộ: " + err.message); }
+    let since = syTx(), delta = mode !== "full";
+    if (delta && !since) { if (!confirm("Máy này chưa gửi lần nào bằng bản mới, nên lần đầu sẽ GỬI TOÀN BỘ.\nTừ lần sau chỉ gửi phần thay đổi.\n\nTiếp tục?")) return; delta = false; }
+    if (delta) { const i = syDeltaInfo(since); if (!i.rows && !i.del && !i.schema && !i.cfg) return alert(`Không có thay đổi nào kể từ lần gửi trước (${syTime(since)}).`); }
+    const fileName = `KP2A_dongbo_${stamp}${delta ? "_thaydoi" : ""}.json`;
+    let text, info = null, upto, sentAll = null;
+    showBusy(delta ? "Đang đóng gói phần thay đổi…" : "Đang đóng gói toàn bộ dữ liệu…");
+    try {
+      let payload;
+      if (delta) { info = await syBuildDelta(since); payload = info.p; upto = info.upto; }
+      else { payload = buildSyncPayload(); upto = payload.upto; }
+      text = JSON.stringify(await buildEncryptedSyncFile(payload));
+      if (!delta) sentAll = await syHashAll(db);
+    } catch (err) { hideBusy(); return alert("Không tạo được file đồng bộ: " + err.message); }
+    hideBusy();
     const blob = new Blob([text], { type: "application/json" });
+    // ghi mốc sau khi gửi xong (chia sẻ hoàn tất / đã tải về)
+    const done = label => {
+      lsSet(SY_TX, upto); syKnownAdd(delta ? info.sent : sentAll);
+      markLastSync(label);
+      toast(`${delta ? `Gói thay đổi: ${info.p && Object.values(info.p.db).reduce((s, a) => s + a.length, 0)} hồ sơ` : "Gói toàn bộ"} · ${fmtMB(blob.size / 1048576)}` + (delta && info.nRef ? ` · ${info.nRef} tệp đính kèm không gửi lại` : ""));
+      if (currentTab === "dongbo") rerenderCurrentView();
+    };
 
     // Trên điện thoại: mở bảng chia sẻ (Zalo, Drive, Email...) nếu trình duyệt hỗ trợ
     try {
@@ -9091,7 +9468,7 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
       const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
       if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: "Dữ liệu KP2A (đã mã hóa)" });
-        markLastSync("Đã gửi dữ liệu");
+        done(delta ? "Đã gửi phần thay đổi" : "Đã gửi toàn bộ dữ liệu");
         return;
       }
     } catch (err) {
@@ -9103,7 +9480,7 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
     a.href = url; a.download = fileName;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    markLastSync("Đã xuất file đồng bộ");
+    done(delta ? "Đã xuất file phần thay đổi" : "Đã xuất file đồng bộ toàn bộ");
   }
 
   function importSyncFile(event) {
@@ -9116,6 +9493,19 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
       try { payload = await readSyncPayload(e.target.result, file.name); }
       catch (err) { return alert(err.message); }
       if (!payload) return;   // người dùng hủy nhập mật khẩu
+      if (payload.delta) {
+        const n = Object.values(payload.db || {}).reduce((s, a) => s + (a || []).length, 0), nd = Object.values(payload.tombstones || {}).reduce((s, o) => s + Object.keys(o || {}).length, 0);
+        const gap = syGapMsg(payload);
+        if (!confirm(`Nhận GÓI THAY ĐỔI từ "${file.name}"` + (payload.device ? ` (${payload.device})` : "") + `\nThay đổi từ ${syTime(payload.since)} đến ${syTime(payload.upto)}: ${n} hồ sơ thêm/sửa · ${nd} hồ sơ xóa.` + (gap ? "\n\n" + gap : "") + "\n\nGộp vào máy này?")) return;
+        try {
+          pushUndoSnapshot("Gộp gói thay đổi");
+          const r = await syMergeFlow(payload);
+          selectedRowIds.clear(); persist(); renderPage();
+          markLastSync("Đã gộp phần thay đổi");
+          syMergeToast(r);
+        } catch (err) { alert("Lỗi nhận dữ liệu: " + err.message); }
+        return;
+      }
       const replace = confirm(
         `Nhận dữ liệu từ "${file.name}"` + (payload.device ? ` (${payload.device})` : "") + `\n\n` +
         `• Bấm HỦY (khuyên dùng): GỘP dữ liệu — giữ cả dữ liệu trên máy này, bản nào sửa sau sẽ được dùng.\n` +
@@ -9125,16 +9515,17 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
         pushUndoSnapshot(replace ? "Thay thế dữ liệu từ file đồng bộ" : "Gộp dữ liệu từ file đồng bộ");
         if (replace) {
           applyLoadedState({ ...payload, schemaUpdatedAt: payload.schemaUpdatedAt || Date.now() });
+          syRxMark(payload); try { syKnownAdd(await syHashAll(payload.db)); } catch (e) {}
           selectedRowIds.clear();
           persist(); renderPage();
           markLastSync("Đã thay thế dữ liệu");
           toast("Đã thay thế toàn bộ dữ liệu bằng file đồng bộ");
         } else {
-          const r = mergeIncoming(payload);
+          const r = await syMergeFlow(payload);
           selectedRowIds.clear();
           persist(); renderPage();
           markLastSync("Đã gộp dữ liệu");
-          toast(`Đã gộp: thêm ${r.added} · cập nhật ${r.updated} · xóa theo máy kia ${r.removed}` + (r.schemaChanged ? " · cập nhật cấu trúc cột" : ""));
+          syMergeToast(r);
         }
       } catch (err) {
         alert("Lỗi nhận dữ liệu: " + err.message);
@@ -9226,7 +9617,8 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
   }
   async function decryptState(dek, data) {
     const ct = typeof data.ct === "string" ? fromB64(data.ct) : data.ct;
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(data.iv) }, dek, ct);
+    let plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(data.iv) }, dek, ct));
+    if (plain[0] === 0x1f && plain[1] === 0x8b) plain = await syGunzip(plain);   // v6.1: file đồng bộ đã nén
     return JSON.parse(TD.decode(plain));
   }
   function currentState() { return { schema, db, tombstones, schemaUpdatedAt, cfg: appCfg }; }
@@ -9295,11 +9687,15 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
 
   // ----- File đồng bộ (mã hóa) -----
   // File chứa: dữ liệu mã hóa bằng DEK + DEK được bọc bằng mật khẩu → máy khác mở bằng mật khẩu.
-  async function buildEncryptedSyncFile() {
+  // v6.1: nén gzip rồi mới mã hóa (file nhỏ hơn). Máy nhận nhận biết qua 2 byte đầu 1f 8b sau khi giải mã.
+  async function buildEncryptedSyncFile(payload) {
     if (!DEK || !vault) throw new Error("Phần mềm đang khóa.");
-    const enc = await encryptState(DEK, buildSyncPayload());
+    const raw = TE.encode(JSON.stringify(payload || buildSyncPayload()));
+    const gz = await syGzip(raw);
+    const iv = randBytes(12);
+    const enc = { iv: toB64(iv), ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, DEK, gz || raw) };
     return {
-      app: "KP2A", formatVersion: 4, encrypted: true,
+      app: "KP2A", formatVersion: gz ? 5 : 4, encrypted: true, gz: Boolean(gz), delta: Boolean(payload && payload.delta),
       exportedAt: new Date().toISOString(),
       device: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "Điện thoại" : "Máy tính",
       kdf: vault.kdf, pw: vault.pw,
@@ -9501,6 +9897,7 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
       try {
         const payload = await readSyncPayload(e.target.result, file.name);
         if (!payload) return;
+        if (payload.delta) throw new Error("Đây là file “phần thay đổi” – không dùng để cài máy mới. Hãy bảo máy kia bấm “📦 Gửi toàn bộ”.");
         if (payload.__fileVault) {
           _pendingFileVault = payload.__fileVault;
           delete payload.__fileVault;
@@ -9953,13 +10350,17 @@ const KP2A_DISK_DB = "KP2A_DiskSync_DB";
     henNotifyOnOpen();
     if (_pendingLockImport) {
       const p = _pendingLockImport; _pendingLockImport = null;
-      try {
-        pushUndoSnapshot("Gộp dữ liệu từ file đồng bộ");
-        const r = mergeIncoming(p);
-        persist(); renderPage();
-        markLastSync("Đã gộp dữ liệu");
-        toast(`Đã gộp: thêm ${r.added} · cập nhật ${r.updated} · xóa theo máy kia ${r.removed}`);
-      } catch (e) { alert("Lỗi gộp dữ liệu: " + e.message); }
+      (async () => {
+        try {
+          const gap = syGapMsg(p);
+          if (gap) alert(gap);
+          pushUndoSnapshot("Gộp dữ liệu từ file đồng bộ");
+          const r = await syMergeFlow(p);
+          persist(); renderPage();
+          markLastSync("Đã gộp dữ liệu");
+          syMergeToast(r);
+        } catch (e) { alert("Lỗi gộp dữ liệu: " + e.message); }
+      })();
     }
   }
 
