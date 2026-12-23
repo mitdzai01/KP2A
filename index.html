@@ -261,6 +261,19 @@
     .cu-d { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
     .cu-d label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
     .cu-d input { height: 36px; }
+    /* v6.3 */
+    .sd-new { display: flex; gap: 6px; margin: 4px 0 8px; } .sd-new input { flex: 1; min-width: 0; height: 36px; }
+    .sd-empty { border-style: dashed !important; }
+    .cb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .dtm { display: flex; flex-wrap: wrap; gap: 6px; } .dtm-i { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13px; }
+    .np-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+    .np-i { border: 1px solid var(--line); border-left: 4px solid #79a98a; border-radius: 10px; padding: 8px 10px; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+    .np-i.upd { border-left-color: #6b8fd6; } .np-i.old, .np-i.oldnew, .np-i.dup { border-left-color: #b9b0a2; opacity: .85; } .np-i.err { border-left-color: var(--red); }
+    .np-g { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+    .np-cb { display: flex; gap: 6px; align-items: center; } .np-cb select { flex: 1; min-width: 0; height: 34px; }
+    .np-f { font-size: 11px; }
+    .nn-ls { margin-top: 8px; border-top: 1px dashed #cfc6e6; padding-top: 6px; } .nn-ls summary { cursor: pointer; font-weight: 600; }
+    .nn-lsi { padding: 4px 0; border-bottom: 1px dotted #e3dcef; font-size: 13px; }
     /* v6.2 – người nước ngoài */
     .nn-box { border: 1px solid #cfc6e6; background: #f6f3fc; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; grid-column: 1 / -1; }
     .nn-h { font-weight: 700; margin-bottom: 6px; }
@@ -827,6 +840,18 @@
     </div>
   </div>
 
+  <!-- ===================== v6.3: NGÀY KẾT THÚC · NHẬP PDF NGƯỜI NƯỚC NGOÀI ===================== -->
+  <div class="modal-backdrop" id="endModal" style="z-index:120"><div class="modal" style="max-width:380px">
+    <div class="modal-header"><span>📅 Ngày kết thúc quản lý</span><button class="ib" onclick="endCancel()" aria-label="Đóng">✕</button></div>
+    <div class="modal-body"><div class="form-field"><label>NGÀY KẾT THÚC</label><input type="date" id="endDate" onkeydown="if (event.key === 'Enter') endOk()" /></div>
+      <div class="note" style="margin-top:6px">Mặc định lấy ngày kết thúc đã có, hoặc “Đến ngày” đã nhập trước đây, nếu không có thì là hôm nay. Sửa lại được trong hồ sơ.</div></div>
+    <div class="modal-footer"><button class="btn" onclick="endCancel()">Hủy</button><button class="btn pri" onclick="endOk()">Xác nhận</button></div>
+  </div></div>
+  <div class="modal-backdrop" id="npModal"><div class="modal">
+    <div class="modal-header"><span>📄 Nhập người nước ngoài từ PDF</span><button class="ib" onclick="closeNp()" aria-label="Đóng">✕</button></div>
+    <div class="modal-body"><div id="npHead"></div><div id="npBody" style="margin-top:10px"></div></div>
+    <div class="modal-footer"><button class="btn" onclick="closeNp()">Hủy</button><button class="btn pri" id="npOk" onclick="npSave()">Lưu</button></div>
+  </div></div>
   <!-- ===================== v6.1: GHI CHÚ ĐÃ LẬP ===================== -->
   <div class="modal-backdrop" id="vlModal"><div class="modal">
     <div class="modal-header"><span>📋 Ghi chú đã lập</span><button class="ib" onclick="closeVl()" aria-label="Đóng">✕</button></div>
@@ -1070,7 +1095,8 @@
       { key: "TIEN_AN_TIEN_SU", label: "THÔNG TIN TIỀN ÁN TIỀN SỰ", type: "multi_tien_an" },
       { key: "TAI_LIEU_LUU_TRU", label: "TÀI LIỆU LƯU TRỮ", type: "subject_docs" },
       { key: "TINH_TRANG_QUAN_LY", label: "TÌNH TRẠNG QUẢN LÝ", type: "select", options: ["Đang quản lý", "Đã kết thúc"] },
-      { key: "LY_DO_KET_THUC", label: "LÝ DO KẾT THÚC", type: "text" }
+      { key: "LY_DO_KET_THUC", label: "LÝ DO KẾT THÚC", type: "text" },
+      { key: "NGAY_KET_THUC", label: "NGÀY KẾT THÚC", type: "date" }
     ],
     cosokd: [
       { key: "TEN_CO_SO", label: "TÊN CƠ SỞ", type: "text", required: true },
@@ -1324,7 +1350,7 @@
       ${line("Hạn tạm trú tại VN", v("HAN_VN", "HAN_TAM_TRU") ? esc(isoVN(nnIso(v("HAN_VN", "HAN_TAM_TRU")))) + (mc("vn") ? " " + tag(mc("vn")) : "") : "")}
       ${line("Cơ sở lưu trú", esc(v("DIA_CHI_CSLT", "NOI_O_HIEN_TAI")))}${t === "nhankhau" ? line("Người nhập", esc(n.NGUOI_NHAP || "")) : ""}
       <div class="nn-host">🏠 Chủ nhà: <b>${esc(host) || "<span class='note'>chưa nhập</span>"}</b>${tel ? ` · <a class="tel" href="tel:${esc(tel)}">📞 ${esc(tel)}</a>${copyBtn(tel, "số điện thoại")}` : ""}</div>
-      ${acts ? `<div class="nn-a">${acts}</div>` : ""}</div>`;
+      ${acts ? `<div class="nn-a">${acts}</div>` : ""}${nnLsHtml(n)}</div>`;
   }
   // mật khẩu: hiện / ẩn / chép (không hiện mật khẩu trên thông báo)
   function secToggle(b) { const s = b.parentElement.querySelector(".pw-s"); if (!s) return; const on = s.dataset.on === "1"; s.textContent = on ? "••••••" : s.dataset.s; s.dataset.on = on ? "" : "1"; }
@@ -1343,6 +1369,375 @@
     (db.nuocngoai || []).forEach(r => push(r.CB_PT));
     return out;
   }
+  let PDF_GAP = false;
+  // ----- v6.3: bộ đọc chữ trong PDF (không cần Internet, không cần thư viện ngoài) -----
+  // Dành cho PDF có chữ (như phiếu "Thông tin khách khai báo tạm trú" xuất từ hệ thống): đọc các đối tượng,
+  // giải nén FlateDecode, dịch mã chữ qua bảng ToUnicode, lấy chữ theo thứ tự trong trang.
+  // PDF dạng ảnh scan sẽ không đọc được (trả về chuỗi rỗng).
+  async function pdfInflate(u8) {
+    try { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); }
+    catch (e) { try { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); } catch (e2) { return null; } }
+  }
+  async function pdfExtractText(buf) {
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));   // 1 byte = 1 ký tự
+    if (!s.startsWith("%PDF")) throw new Error("Không phải file PDF");
+    // 1. các đối tượng "n 0 obj … endobj"
+    const objs = new Map(), re = /(\d+)\s+(\d+)\s+obj\b/g; let m;
+    while ((m = re.exec(s))) {
+      const start = m.index + m[0].length, end = s.indexOf("endobj", start); if (end < 0) break;
+      const body = s.slice(start, end), si = body.indexOf("stream");
+      const o = { dict: si >= 0 ? body.slice(0, si) : body, raw: null };
+      if (si >= 0) {
+        let a = start + si + 6; if (s[a] === "\r") a++; if (s[a] === "\n") a++;
+        let b = s.lastIndexOf("endstream", end); if (b < a) b = end;
+        while (b > a && (s[b - 1] === "\n" || s[b - 1] === "\r")) b--;
+        o.raw = u8.subarray(a, b);
+      }
+      objs.set(+m[1], o); re.lastIndex = end;
+    }
+    const ref = (d, key) => { const x = new RegExp("/" + key + "\\s+(\\d+)\\s+\\d+\\s+R").exec(d); return x ? +x[1] : null; };
+    const streamOf = async n => { const o = objs.get(n); if (!o || !o.raw) return ""; if (o.txt != null) return o.txt;
+      let b = o.raw; if (/\/FlateDecode/.test(o.dict)) b = await pdfInflate(b); if (!b) return (o.txt = "");
+      let t = ""; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return (o.txt = t); };
+    // 2. bảng ToUnicode của từng phông
+    const cmaps = new Map();
+    const cmapOf = async n => {
+      if (cmaps.has(n)) return cmaps.get(n);
+      const map = new Map(); cmaps.set(n, map);
+      const f = objs.get(n); const tu = f && ref(f.dict, "ToUnicode"); if (tu == null) return map;
+      const t = await streamOf(tu);
+      const hexStr = h => { let r = ""; for (let i = 0; i + 3 < h.length; i += 4) r += String.fromCharCode(parseInt(h.slice(i, i + 4), 16)); return r; };
+      for (const blk of t.match(/beginbfchar([\s\S]*?)endbfchar/g) || []) for (const x of blk.matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>/g)) map.set(parseInt(x[1], 16), hexStr(x[2]));
+      for (const blk of t.match(/beginbfrange([\s\S]*?)endbfrange/g) || []) {
+        for (const x of blk.matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<([0-9a-fA-F]+)>|\[([^\]]*)\])/g)) {
+          const lo = parseInt(x[1], 16), hi = parseInt(x[2], 16);
+          if (x[4] != null) { const base = parseInt(x[4], 16); for (let c = lo; c <= hi && c - lo < 5000; c++) map.set(c, String.fromCharCode(base + c - lo)); }
+          else { const arr = [...x[5].matchAll(/<([0-9a-fA-F]+)>/g)]; arr.forEach((y, i) => map.set(lo + i, hexStr(y[1]))); }
+        }
+      }
+      map._two = /<[0-9a-fA-F]{4}>/.test(t);
+      return map;
+    };
+    // 3. các trang theo thứ tự
+    const pages = [...objs.entries()].filter(([, o]) => /\/Type\s*\/Page\b/.test(o.dict)).map(([n]) => n);
+    const fontDict = async d => {     // "/Font << /F1 5 0 R >>" hoặc "/Font 9 0 R"
+      let res = d; const rr = ref(d, "Resources"); if (rr != null) res = (objs.get(rr) || {}).dict || "";
+      let fd = /\/Font\s*<<([\s\S]*?)>>/.exec(res); let body = fd ? fd[1] : "";
+      if (!fd) { const fr = ref(res, "Font"); if (fr != null) body = (objs.get(fr) || {}).dict || ""; }
+      const out = {}; for (const x of body.matchAll(/\/([^\s/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g)) out[x[1]] = +x[2];
+      return out;
+    };
+    let text = "";
+    for (const pn of pages) {
+      const pd = objs.get(pn).dict, fonts = await fontDict(pd);
+      let cs = []; const ca = /\/Contents\s*\[([^\]]*)\]/.exec(pd);
+      if (ca) cs = [...ca[1].matchAll(/(\d+)\s+\d+\s+R/g)].map(x => +x[1]); else { const c1 = ref(pd, "Contents"); if (c1 != null) cs = [c1]; }
+      let content = ""; for (const c of cs) content += (await streamOf(c)) + "\n";
+      // 4. đọc lệnh vẽ chữ
+      let cmap = new Map(), lastY = null, lastX = null, line = "";
+      const flush = () => { if (line.trim()) text += line.replace(/\s+/g, " ").trim() + "\n"; line = ""; };
+      const dec = (str, hex) => {
+        let out = "";
+        if (hex) { const h = str.replace(/\s/g, ""); const step = cmap._two || h.length % 4 === 0 && cmap.size ? 4 : 2;
+          for (let i = 0; i + step <= h.length; i += step) { const c = parseInt(h.slice(i, i + step), 16); out += cmap.size ? (cmap.get(c) ?? "") : String.fromCharCode(c); } }
+        else { for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); out += cmap.size ? (cmap.get(c) ?? String.fromCharCode(c)) : String.fromCharCode(c); } }
+        return out;
+      };
+      const tokRe = /<<|>>|<([0-9a-fA-F\s]*)>|\((?:\\.|[^\\)])*\)|\[|\]|\/[^\s/<>\[\]()]+|-?\d*\.?\d+|[A-Za-z'"*]+/g;
+      const st = []; let t;
+      const unesc = x => x.slice(1, -1).replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (_, e) => ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", "(": "(", ")": ")", "\\": "\\" })[e] ?? String.fromCharCode(parseInt(e, 8)));
+      const moveTo = (x, y) => { if (lastY !== null && Math.abs(y - lastY) > 2) flush(); else if (PDF_GAP && lastX !== null && x - lastX > 1) line += " "; lastY = y; lastX = x; };
+      let tmX = 0, tmY = 0;
+      while ((t = tokRe.exec(content))) {
+        const v = t[0];
+        if (v === "[") { st.push("["); continue; }
+        if (v === "]") { const arr = []; while (st.length && st[st.length - 1] !== "[") arr.unshift(st.pop()); st.pop(); st.push({ arr }); continue; }
+        if (v[0] === "<" && v !== "<<") { st.push({ str: t[1] || "", hex: true }); continue; }
+        if (v[0] === "(") { st.push({ str: unesc(v), hex: false }); continue; }
+        if (v[0] === "/" || /^-?\d*\.?\d+$/.test(v)) { st.push(v); continue; }
+        if (v === "<<" || v === ">>") { st.length = 0; continue; }
+        // toán tử
+        if (v === "Tf") { const fn = String(st[st.length - 2] || "").slice(1); cmap = fonts[fn] != null ? await cmapOf(fonts[fn]) : new Map(); }
+        else if (v === "Tm") { tmX = +st[st.length - 2] || 0; tmY = +st[st.length - 1] || 0; moveTo(tmX, tmY); }
+        else if (v === "Td" || v === "TD") { tmX += +st[st.length - 2] || 0; tmY += +st[st.length - 1] || 0; moveTo(tmX, tmY); }
+        else if (v === "T*" || v === "'" || v === '"') { flush(); }
+        else if (v === "BT") { tmX = 0; tmY = 0; }
+        if (v === "Tj" || v === "'" || v === '"') { const x = st[st.length - 1]; if (x && x.str != null) line += dec(x.str, x.hex); }
+        else if (v === "TJ") { const x = st[st.length - 1]; if (x && x.arr) x.arr.forEach(e => { if (e && e.str != null) line += dec(e.str, e.hex); else if (+e < -250) line += " "; }); }
+        st.length = 0;
+      }
+      flush();
+    }
+    return text;
+  }
+
+  // =========================================================================
+  // v6.3 – ĐỐI TƯỢNG: NGÀY KẾT THÚC · TÀI LIỆU: TẠO MỤC KHÔNG CẦN FILE · NGƯỜI NƯỚC NGOÀI: NHẬP TỪ PDF
+  //        · BẢNG CHỌN CÁN BỘ PHỤ TRÁCH · GỢI Ý THEO LỊCH SỬ ĐIỀN
+  // =========================================================================
+
+  // ----- 1. Ngày kết thúc quản lý -----
+  // Chọn "Đã kết thúc" → hộp thoại chọn ngày. Mặc định: ngày kết thúc đã có → "Đến ngày" cũ (phần căn cứ đã bỏ) → hôm nay.
+  // Chuyển lại "Đang quản lý" → ô ngày kết thúc chỉ ẩn, KHÔNG xóa.
+  let _endPrev = "Đang quản lý";
+  function dtEndFocus(sel) { _endPrev = sel.value; }
+  function dtEndWrap() { const i = document.querySelector('#modalFormBody [data-key="NGAY_KET_THUC"]'); return i ? i.closest(".form-field") : null; }
+  function dtEndApply() {
+    const sel = document.querySelector('#modalFormBody select[data-key="TINH_TRANG_QUAN_LY"]'), w = dtEndWrap();
+    if (w) w.style.display = sel && sel.value === "Đã kết thúc" ? "" : "none";
+  }
+  function dtEndChange(sel) {
+    if (sel.value !== "Đã kết thúc") { dtEndApply(); _endPrev = sel.value; return; }
+    const inp = document.querySelector('#modalFormBody [data-key="NGAY_KET_THUC"]');
+    const def = (inp && inp.value) || vnToIso(String((draftDien && draftDien.den) || "")) || isoToday();
+    document.getElementById("endDate").value = def;
+    document.getElementById("endDate").max = isoToday();
+    document.getElementById("endModal").classList.add("open");
+    setTimeout(() => document.getElementById("endDate").focus(), 50);
+  }
+  function endOk() {
+    const v = document.getElementById("endDate").value;
+    if (!v) return toast("Hãy chọn ngày kết thúc");
+    const inp = document.querySelector('#modalFormBody [data-key="NGAY_KET_THUC"]'); if (inp) inp.value = v;
+    formDirty = true; _endPrev = "Đã kết thúc";
+    document.getElementById("endModal").classList.remove("open"); dtEndApply();
+  }
+  function endCancel() {
+    const sel = document.querySelector('#modalFormBody select[data-key="TINH_TRANG_QUAN_LY"]');
+    if (sel && sel.value === "Đã kết thúc" && !(document.querySelector('#modalFormBody [data-key="NGAY_KET_THUC"]') || {}).value) sel.value = _endPrev === "Đã kết thúc" ? "Đang quản lý" : _endPrev;
+    document.getElementById("endModal").classList.remove("open"); dtEndApply();
+  }
+
+  // ----- 2. Tài liệu lưu trữ: tạo mục không cần file, gắn file sau -----
+  const DOC_TITLE_DEF = ["Quyết định đưa vào diện quản lý", "Bản án", "Quyết định thi hành án", "Giấy chứng nhận chấp hành xong", "Bản cam kết", "Biên bản làm việc", "Bản tự kiểm điểm", "Phiếu nhận xét"];
+  function docTitleMem() { if (!Array.isArray(appCfg.docTitles)) appCfg.docTitles = DOC_TITLE_DEF.slice(); return appCfg.docTitles; }
+  function docTitleRemember(t) {
+    t = String(t || "").trim(); if (!t) return;
+    const L = docTitleMem(), k = foldVN(t);
+    const i = L.findIndex(x => foldVN(x) === k); if (i >= 0) L.splice(i, 1);
+    L.unshift(t); if (L.length > 80) L.length = 80; appCfg.updatedAt = Date.now();
+  }
+  // gợi ý: tên đã nhớ (mới dùng trước) + tên mục đã có trong dữ liệu, dùng nhiều trước
+  function docTitleSuggest() {
+    const cnt = new Map();
+    (db.doituong || []).forEach(r => (r.TAI_LIEU_LUU_TRU || []).forEach(d => { if (d && d.empty_at) { const t = String(d.title || "").trim(); if (t) cnt.set(t, (cnt.get(t) || 0) + 1); } }));
+    const seen = new Set(), out = [];
+    const push = t => { const k = foldVN(t); if (t && !seen.has(k)) { seen.add(k); out.push(t); } };
+    docTitleMem().forEach(push);
+    [...cnt.entries()].sort((a, b) => b[1] - a[1]).forEach(([t]) => push(t));
+    return out;
+  }
+  const docHasFile = d => Boolean(d) && docPages(d).length > 0;
+  let _sdNewOpen = false;
+  function sdNewToggle(on) { _sdNewOpen = on; renderSubjectDocsList(); if (on) setTimeout(() => { const i = document.getElementById("sdNewT"); if (i) i.focus(); }, 30); }
+  function sdNewSave() {
+    const i = document.getElementById("sdNewT"), t = String(i ? i.value : "").trim();
+    if (!t) { toast("Nhập tên mục, ví dụ: Quyết định đưa vào diện quản lý"); if (i) i.focus(); return; }
+    ensureDocUids();
+    draftSubjectDocs.push({ uid: "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: t, empty_at: getTodayStr() });
+    docTitleRemember(t); formDirty = true; _sdNewOpen = false;
+    renderSubjectDocsList(); renderTienAnRows(); toast(`Đã tạo mục “${t}” – gắn file khi có`);
+  }
+  function sdRename(idx) {
+    const d = draftSubjectDocs[idx]; if (!d) return;
+    const v = prompt("Đổi tên mục:", d.title || ""); if (v === null) return;
+    const t = v.trim(); if (!t) return;
+    d.title = t; docTitleRemember(t); formDirty = true; renderSubjectDocsList(); renderTienAnRows();
+  }
+  function sdDelete(idx) {
+    const d = draftSubjectDocs[idx]; if (!d) return;
+    const linked = draftTienAn.some(t => t.doc && t.doc === d.uid);
+    if (!confirm(`Xóa mục “${d.title || ""}”?${linked ? "\n(Mục này đang gắn với một dòng tiền án/tiền sự.)" : ""}`)) return;
+    draftSubjectDocs.splice(idx, 1); formDirty = true; renderSubjectDocsList(); renderTienAnRows();
+  }
+  // gắn file vào mục đã tạo: ảnh → thành các trang của mục; PDF / tệp khác → 1 tệp
+  async function sdAttach(event, idx) {
+    const files = Array.from(event.target.files || []); event.target.value = "";
+    const d = draftSubjectDocs[idx]; if (!d || !files.length) return;
+    const imgs = files.filter(f => isImgType(f.type));
+    if (imgs.length === files.length) return addPagesToDoc({ target: { files: imgs, value: "" } }, idx);
+    const f = files.find(x => !isImgType(x.type));
+    if (!attSizeOk(f)) return;
+    d.file_data = await readAsDataURL(f); d.file_type = f.type || "application/octet-stream"; d.file_name = f.name; delete d.pages; d.uploaded_at = getTodayStr();
+    formDirty = true; renderSubjectDocsList(); renderTienAnRows(); toast(`Đã gắn file vào “${d.title || ""}”`);
+  }
+  function sdNewHtml() {
+    return _sdNewOpen ? `<div class="sd-new"><datalist id="dlDocT">${docTitleSuggest().map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+      <input type="text" id="sdNewT" list="dlDocT" placeholder="Tên mục, vd Quyết định đưa vào diện quản lý" onkeydown="if (event.key === 'Enter') { event.preventDefault(); sdNewSave(); }" />
+      <button type="button" class="btn sm pri" onclick="sdNewSave()">Tạo</button><button type="button" class="btn sm" onclick="sdNewToggle(false)">Hủy</button></div>` : "";
+  }
+  function sdEmptyRowHtml(doc, idx) {
+    return `<div class="doc-row2 sd-empty">
+      <div class="dr-t"><b>📁 ${esc(doc.title || "Mục chưa đặt tên")}</b> <span class="tag tg-warn">Chưa có file</span></div>
+      <div class="dr-foot"><span></span><div class="action-group">
+        <label class="btn btn-sm pri" style="cursor:pointer">📎 Gắn file<input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" style="display:none" onchange="sdAttach(event, ${idx})" /></label>
+        <button type="button" class="btn btn-sm" onclick="sdRename(${idx})">✎ Đổi tên</button><button type="button" class="btn btn-sm" onclick="sdDelete(${idx})">🗑 Xóa</button></div></div></div>`;
+  }
+  // Tiện ích: xóa bớt tên mục đã nhớ
+  function docTitleMgrHtml() {
+    const L = docTitleMem();
+    return `<div class="box"><h3>📁 Tên mục tài liệu đã nhớ</h3><p class="note">Dùng để gợi ý khi bấm “＋ Tạo mục” trong Tài liệu lưu trữ. Bấm ✕ để bỏ tên không cần.</p>
+      <div class="dtm">${L.length ? L.map((t, i) => `<span class="dtm-i">${esc(t)}<button class="ib" title="Bỏ" onclick="docTitleDel(${i})">✕</button></span>`).join("") : `<span class="note">Chưa có tên nào.</span>`}</div>
+      <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" onclick="docTitleReset()">↺ Khôi phục danh sách mặc định</button></div></div>`;
+  }
+  function docTitleDel(i) { const L = docTitleMem(); L.splice(i, 1); appCfg.updatedAt = Date.now(); persist(); rerenderCurrentView(); }
+  function docTitleReset() { if (!confirm("Khôi phục danh sách tên mục mặc định? (Các tên anh/chị đã tạo vẫn giữ.)")) return; const L = docTitleMem(); DOC_TITLE_DEF.forEach(t => { if (!L.some(x => foldVN(x) === foldVN(t))) L.push(t); }); appCfg.updatedAt = Date.now(); persist(); rerenderCurrentView(); }
+
+  // ----- 3. Bảng chọn cán bộ phụ trách (ô Khu vực) -----
+  function cbChipsHtml(cur) {
+    const L = nnCanBoList(); if (!L.length) return "";
+    return `<div class="cb-chips">${L.map(n => `<button type="button" class="chipf ${nnFold(n) === nnFold(cur) ? "on" : ""}" onclick="cbPick(this, ${JSON.stringify(n).replace(/"/g, "&quot;")})">${nnFold(n) === nnFold(getProfile().name) ? "👤 " : ""}${esc(n)}</button>`).join("")}</div>`;
+  }
+  function cbPick(btn, n) {
+    const w = btn.closest(".form-field"), i = w && w.querySelector('input[data-key="CB_PT"]'); if (!i) return;
+    i.value = n; formDirty = true;
+    w.querySelectorAll(".cb-chips .chipf").forEach(b => b.classList.toggle("on", b === btn));
+  }
+
+  // ----- 4. Gợi ý theo lịch sử điền: dùng nhiều xếp trước; không gợi ý ô riêng tư -----
+  const NO_SUGGEST = new Set(["SO_HO_CHIEU", "TAI_KHOAN", "MAT_KHAU", "GHI_CHU", "SO_DIEN_THOAI", "DINH_DANH", "DINH_DANH_CHU_CS", "SDT_CHU_CS", "SO_HSCT"]);
+
+  // ----- 5. Người nước ngoài: nhập từ PDF "Thông tin khách khai báo tạm trú" -----
+  // Nhãn trong phiếu (theo mẫu anh gửi ngày 23/12/2026). Thứ tự không quan trọng: lấy chữ nằm giữa 2 nhãn.
+  const NNPDF_LABELS = [["ten", "Họ và tên:"], ["den", "Ngày đến:"], ["sinh", "Ngày sinh:"], ["di", "Ngày đi:"], ["gt", "Giới tính:"],
+    ["dk", "Thời gian dự kiến tạm trú tại CSLT:"], ["qt", "Quốc tịch:"], ["dc", "Địa chỉ tạm trú:"], ["hc", "Số hộ chiếu:"], ["phong", "Số phòng:"],
+    ["nhap", "Người nhập:"], ["cslt", "Cơ sở lưu trú:"], ["may", "Ngày nhập máy:"], ["px", "Phường/xã:"], ["tinh", "Tỉnh/thành:"],
+    ["han", "Thời hạn được phép tạm trú tại VN:"], ["co", "Người checkout:"], ["th", "Người thực hiện"], ["xn", "Ngày xác nhận:"], ["tt", "THÔNG TIN KHÁCH KHAI BÁO TẠM TRÚ"]];
+  // gấp chữ GIỮ NGUYÊN ĐỘ DÀI (1 ký tự → 1 ký tự) để vị trí trên chuỗi gấp khớp chuỗi gốc
+  const foldKeep = s => [...s].map(ch => ch === "đ" || ch === "Đ" ? "d" : ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() || " ").join("");
+  function nnPdfParse(text) {
+    const src = String(text || "").normalize("NFC").replace(/[\u0300-\u036f]/g, "").replace(/\r/g, "");
+    const flat = src.replace(/\n/g, " \n "), f = foldKeep(flat);
+    const hits = [];
+    NNPDF_LABELS.forEach(([k, lab]) => { const i = f.indexOf(foldKeep(lab)); if (i >= 0) hits.push({ k, i, e: i + lab.length }); });
+    hits.sort((a, b) => a.i - b.i);
+    const v = {};
+    hits.forEach((h, j) => { v[h.k] = flat.slice(h.e, j + 1 < hits.length ? hits[j + 1].i : flat.length).replace(/\s+/g, " ").trim(); });
+    if (!v.ten && !v.hc) return null;
+    const date = x => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x || ""); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : ""; };
+    const dob = x => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x || ""); return m ? `${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}/${m[3]}` : (/^\d{4}$/.test(String(x || "").trim()) ? String(x).trim() : ""); };
+    const may = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(v.may || "");
+    const gt = foldVN(v.gt || "");
+    return {
+      HO_TEN: v.ten || "", NGAY_SINH: dob(v.sinh), GIOI_TINH: /^nu|female/.test(gt) ? "Nữ" : /^nam|male/.test(gt) ? "Nam" : "",
+      QT_NN: v.qt || "", SO_HO_CHIEU: String(v.hc || "").replace(/\s+/g, "").toUpperCase(),
+      NGAY_DEN: date(v.den), DK_TU: date(v.den), DK_DEN: date(v.dk), HAN_VN: date(v.han),
+      DIA_CHI_CSLT: v.dc || "", NGUOI_NHAP: v.nhap || "", CHU_NHA: nnHostName(v.cslt), ROI_DI: date(v.di),
+      _may: may ? `${may[3]}-${may[2].padStart(2, "0")}-${may[1].padStart(2, "0")}T${(may[4] || "0").padStart(2, "0")}:${may[5] || "00"}:${may[6] || "00"}` : ""
+    };
+  }
+  // "NHÀ THUÊ, NGUYỄN VĂN A" → "NGUYỄN VĂN A"; "NHÀ RIÊNG" → ""
+  const NN_PLACE = /^(nha thue|nha rieng|nha o|nha tro|phong tro|nha nghi|nha khach|khach san|ks|can ho|chung cu|homestay|biet thu|co so luu tru|cslt|nha)\b/;
+  function nnHostName(s) {
+    const parts = String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+    const keep = parts.filter(p => !NN_PLACE.test(foldVN(p)));
+    return keep.join(", ").replace(/\s+/g, " ").trim();
+  }
+  // so sánh để biết lần khai báo nào mới hơn
+  const nnLsKey = e => (e.may || "") + "|" + (e.den || "");
+  const NN_LS_FIELDS = [["den", "NGAY_DEN"], ["dkTu", "DK_TU"], ["dkDen", "DK_DEN"], ["han", "HAN_VN"], ["dc", "DIA_CHI_CSLT"], ["nhap", "NGUOI_NHAP"], ["chu", "CHU_NHA"], ["di", "ROI_DI"]];
+  function nnLsEntry(p) { const e = { may: p._may || "", at: Date.now() }; NN_LS_FIELDS.forEach(([a, b]) => { if (p[b]) e[a] = p[b]; }); return e; }
+  let _np = null;   // { items: [{file, p, status, target, changes, cb}], cbAll }
+  async function nnPdfFiles(ev) {
+    const files = Array.from(ev.target.files || []); ev.target.value = "";
+    if (!files.length) return;
+    showBusy(`Đang đọc ${files.length} file PDF…`);
+    const items = [];
+    try {
+      for (const f of files) {
+        let p = null, err = "";
+        try { p = nnPdfParse(await pdfExtractText(await f.arrayBuffer())); if (!p) err = "Không thấy thông tin khai báo tạm trú trong file (có thể là PDF dạng ảnh scan)."; }
+        catch (e) { err = e.message || "Không đọc được file"; }
+        items.push({ name: f.name, p, err });
+      }
+    } finally { hideBusy(); }
+    _np = { items, cbAll: "" };
+    nnPdfClassify();
+    document.getElementById("npModal").classList.add("open");
+    renderNp();
+  }
+  function nnPdfClassify() {
+    const seenHc = new Map();
+    _np.items.forEach((it, i) => {
+      if (!it.p) { it.status = "err"; return; }
+      const hc = it.p.SO_HO_CHIEU;
+      const cur = hc ? (db.nuocngoai || []).find(r => String(r.SO_HO_CHIEU || "").replace(/\s+/g, "").toUpperCase() === hc) : null;
+      it.target = cur || null;
+      if (hc && seenHc.has(hc)) { const j = seenHc.get(hc); const a = _np.items[j]; // 2 file cùng hộ chiếu trong 1 lần: file mới hơn mới cập nhật
+        if ((it.p._may || "") >= (a.p._may || "")) { a.status = a.target ? "old" : "oldnew"; seenHc.set(hc, i); } else { it.status = "old"; return; } }
+      else if (hc) seenHc.set(hc, i);
+      if (!cur) { it.status = it.status || "new"; it.cb = ""; return; }
+      const e = nnLsEntry(it.p), ls = cur.NN_LS || [];
+      if (ls.some(x => nnLsKey(x) === nnLsKey(e))) { it.status = "dup"; return; }
+      const latest = ls.reduce((m, x) => (x.may || "") > m ? x.may || "" : m, "");
+      it.status = (it.p._may || "") >= latest ? "upd" : "old";
+      it.cb = cur.CB_PT || "";
+      it.changes = it.status === "upd" ? ["HO_TEN", "NGAY_SINH", "GIOI_TINH", "QT_NN", ...NN_LS_FIELDS.map(x => x[1])].filter(k => it.p[k] && String(it.p[k]) !== String(cur[k] || "")) : [];
+    });
+  }
+  const NP_ST = { new: ["tg-ok", "Thêm mới"], upd: ["tg-blue", "Cập nhật (lần khai báo mới nhất)"], old: ["tg-grey", "Bản cũ hơn – chỉ ghi vào lịch sử"], oldnew: ["tg-grey", "Bản cũ hơn – chỉ ghi vào lịch sử"], dup: ["tg-grey", "Đã có – bỏ qua"], err: ["tg-red", "Không đọc được"] };
+  function renderNp() {
+    const a = _np; if (!a) return;
+    const L = nnCanBoList();
+    const opt = (cur, blankLbl) => `<option value="">${blankLbl}</option>${L.map(n => `<option value="${esc(n)}" ${nnFold(n) === nnFold(cur) && cur ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__other">Tên khác…</option>`;
+    const cnt = k => a.items.filter(x => x.status === k).length;
+    document.getElementById("npHead").innerHTML = `<div class="note">${a.items.length} file · <b>${cnt("new")}</b> thêm mới · <b>${cnt("upd")}</b> cập nhật · ${cnt("old") + cnt("oldnew")} ghi lịch sử · ${cnt("dup")} đã có${cnt("err") ? ` · <b style="color:var(--red)">${cnt("err")} không đọc được</b>` : ""}</div>
+      <div class="form-field" style="margin-top:8px"><label>KHU VỰC (CÁN BỘ PHỤ TRÁCH) – áp dụng cho tất cả</label>
+        <select onchange="npCbAll(this)">${opt(a.cbAll, "— Không đổi / để trống —")}</select></div>`;
+    document.getElementById("npBody").innerHTML = a.items.map((it, i) => {
+      const [cls, lab] = NP_ST[it.status] || ["", ""];
+      if (!it.p) return `<div class="np-i err"><div><b>📄 ${esc(it.name)}</b> <span class="tag ${cls}">${lab}</span></div><div class="note">${esc(it.err)}</div></div>`;
+      const p = it.p, d = x => x ? isoVN(x) : "—";
+      return `<div class="np-i ${it.status}"><div><b>${esc(p.HO_TEN)}</b> <span class="note">· ${esc(p.QT_NN)} · HC ${esc(p.SO_HO_CHIEU)}</span> <span class="tag ${cls}">${lab}</span></div>
+        <div class="np-g"><span>Sinh <b>${esc(p.NGAY_SINH || "—")}</b></span><span>Giới tính <b>${esc(p.GIOI_TINH || "—")}</b></span><span>Ngày đến <b>${d(p.NGAY_DEN)}</b></span>
+          <span>Dự kiến tại CSLT đến <b>${d(p.DK_DEN)}</b></span><span>Hạn tại VN <b>${d(p.HAN_VN)}</b></span>${p.ROI_DI ? `<span>Ngày đi <b>${d(p.ROI_DI)}</b> → Đã rời đi</span>` : ""}</div>
+        <div class="note">🏠 ${esc(p.DIA_CHI_CSLT || "—")} · Chủ nhà: <b>${esc(p.CHU_NHA || "—")}</b> · Người nhập: ${esc(p.NGUOI_NHAP || "—")}</div>
+        ${it.status === "upd" ? `<div class="note">Thay đổi: ${it.changes.length ? it.changes.map(k => esc(shortLabel((colOf("nuocngoai", k) || {}).label || k))).join(", ") : "không có ô nào khác – chỉ ghi thêm lịch sử"}</div>` : ""}
+        ${["new", "upd"].includes(it.status) ? `<div class="np-cb"><span class="note">Khu vực:</span><select onchange="npCb(${i}, this)">${opt(it.cb, "— Để trống —")}</select></div>` : ""}
+        <div class="note np-f">📄 ${esc(it.name)}</div></div>`;
+    }).join("");
+    const n = a.items.filter(x => x.status !== "err" && x.status !== "dup").length;
+    const ok = document.getElementById("npOk"); ok.textContent = n ? `Lưu ${n} hồ sơ` : "Không có gì để lưu"; ok.disabled = !n;
+  }
+  function npAskName(sel) { const v = (prompt("Tên cán bộ phụ trách:") || "").trim(); if (!v) { sel.value = ""; return ""; } return v; }
+  function npCbAll(sel) { let v = sel.value; if (v === "__other") v = npAskName(sel); _np.cbAll = v; if (v) _np.items.forEach(it => { if (["new", "upd"].includes(it.status)) it.cb = v; }); renderNp(); }
+  function npCb(i, sel) { let v = sel.value; if (v === "__other") v = npAskName(sel); _np.items[i].cb = v; renderNp(); }
+  function closeNp() { document.getElementById("npModal").classList.remove("open"); _np = null; }
+  function npSave() {
+    const a = _np; if (!a) return;
+    pushUndoSnapshot("Nhập người nước ngoài từ PDF");
+    const now = Date.now(); let nNew = 0, nUpd = 0, nLs = 0;
+    db.nuocngoai = db.nuocngoai || [];
+    a.items.forEach(it => {
+      if (!it.p || it.status === "err" || it.status === "dup") return;
+      const p = it.p, e = nnLsEntry(p);
+      let r = it.target || (it.status === "oldnew" ? null : null);
+      if (!r && it.status !== "new") r = (db.nuocngoai || []).find(x => String(x.SO_HO_CHIEU || "").toUpperCase() === p.SO_HO_CHIEU) || null;
+      if (!r) {
+        r = { id: newId() }; db.nuocngoai.push(r); nNew++;
+        ["HO_TEN", "NGAY_SINH", "GIOI_TINH", "QT_NN", "SO_HO_CHIEU", ...NN_LS_FIELDS.map(x => x[1])].forEach(k => { if (p[k]) r[k] = p[k]; });
+      } else if (it.status === "upd" || it.status === "new") {
+        ["HO_TEN", "NGAY_SINH", "GIOI_TINH", "QT_NN"].forEach(k => { if (p[k]) r[k] = p[k]; });
+        NN_LS_FIELDS.forEach(([, k]) => { if (p[k]) r[k] = p[k]; else if (k === "ROI_DI") delete r.ROI_DI; });
+        nUpd++;
+      } else nLs++;
+      if (it.cb && ["new", "upd"].includes(it.status)) r.CB_PT = it.cb;
+      r.NN_LS = (r.NN_LS || []).concat([e]).sort((x, y) => nnLsKey(y).localeCompare(nnLsKey(x)));
+      r.updatedAt = now;
+    });
+    closeNp(); persist(); rerenderCurrentView();
+    toast(`Đã lưu: ${nNew} thêm mới · ${nUpd} cập nhật${nLs ? ` · ${nLs} ghi lịch sử` : ""}`);
+  }
+  // lịch sử khai báo trong khung người nước ngoài
+  function nnLsHtml(n) {
+    const L = (n && n.NN_LS) || []; if (!L.length) return "";
+    const d = x => x ? isoVN(x) : "…";
+    return `<details class="nn-ls" onclick="event.stopPropagation()"><summary>📜 Lịch sử khai báo (${L.length})</summary>${L.map(e => `<div class="nn-lsi">
+      <b>${e.may ? isoVN(e.may.slice(0, 10)) + (e.may.length > 10 ? " " + e.may.slice(11, 16) : "") : "—"}</b> · Đến ${d(e.den)} · CSLT đến ${d(e.dkDen)} · Hạn VN ${d(e.han)}${e.di ? ` · Đi ${d(e.di)}` : ""}
+      <div class="note">${esc(e.dc || "")}${e.chu ? ` · Chủ nhà ${esc(e.chu)}` : ""}${e.nhap ? ` · Người nhập ${esc(e.nhap)}` : ""}</div></div>`).join("")}</details>`;
+  }
+
   // nhập Excel: cột "Thời gian dự kiến tạm trú tại CSLT" ghi "dd/mm/yyyy - dd/mm/yyyy" → tách 2 ngày
   function nnSplitRange(raw) {
     const ds = String(raw ?? "").match(/\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g);
@@ -1396,6 +1791,11 @@
   function ensureSchemaUpgrades() {
     // v6.2: mục Người nước ngoài + loại cư trú "Người nước ngoài" bên Nhân khẩu
     if (!Array.isArray(schema.nuocngoai)) schema.nuocngoai = JSON.parse(JSON.stringify(DEFAULT_SCHEMA.nuocngoai));
+    // v6.3: cột Ngày kết thúc (đối tượng) đặt sau Lý do kết thúc
+    if (Array.isArray(schema.doituong) && !schema.doituong.some(c => c.key === "NGAY_KET_THUC")) {
+      const i = schema.doituong.findIndex(c => c.key === "LY_DO_KET_THUC");
+      schema.doituong.splice(i >= 0 ? i + 1 : schema.doituong.length, 0, { key: "NGAY_KET_THUC", label: "NGÀY KẾT THÚC", type: "date" });
+    }
     if (!Array.isArray(db.nuocngoai)) db.nuocngoai = [];
     if (!tombstones.nuocngoai || typeof tombstones.nuocngoai !== "object") tombstones.nuocngoai = {};
     { const lc = (schema.nhankhau || []).find(c => c.key === "LOAI_CU_TRU"); if (lc && Array.isArray(lc.options) && !lc.options.includes("Người nước ngoài")) lc.options.push("Người nước ngoài"); }
@@ -1825,10 +2225,17 @@
     const recs = (db[tableKey] || []).filter(r => selectedRowIds.has(r.id));
     if (!recs.length) return;
     if (!confirm(`Đổi "${field === "KP" ? "Khu phố" : shortLabel((colOf(tableKey, field) || {}).label || field)}" của ${recs.length} hồ sơ thành “${value}”?`)) { updateList(); return; }
+    let endIso = "";
+    if (field === "TINH_TRANG_QUAN_LY" && value === "Đã kết thúc") {   // v6.3: hỏi ngày kết thúc
+      const v = prompt(`Ngày kết thúc (dd/mm/yyyy) – áp dụng cho hồ sơ chưa có ngày kết thúc:`, isoVN(isoToday()));
+      if (v === null) { updateList(); return; }
+      endIso = vnToIso(String(v).trim()); if (!endIso) { alert("Ngày chưa đúng dạng dd/mm/yyyy."); updateList(); return; }
+    }
     pushUndoSnapshot(`Đổi hàng loạt ${recs.length} hồ sơ`);
     const now = Date.now();
     recs.forEach(r => {
       r[field] = value;
+      if (endIso && !r.NGAY_KET_THUC) r.NGAY_KET_THUC = endIso;
       if (field === "KP") r.KP = kpNorm(value);
       r.updatedAt = now;
     });
@@ -2009,9 +2416,9 @@
   const TAM_HIDE_RE = /\b(so hsct|hsct|cha|me|vo|chong|dan toc|ton giao|hon nhan)\b/;
   const lblFold = l => foldVN(String(l || "").replace(/\s*\(.*?\)\s*/g, " ")).replace(/[^a-z0-9]+/g, " ").trim();
   function defaultHideTam(c) { const f = lblFold(c.label); return TAM_HIDE_RE.test(f) && !/\b(mqh|quan he)\b/.test(f); }
-  const OPTIONAL_KEYS = ["NOI_DA_O", "MA_TUY", "NGAY_NHAP", "HAN_TAM_TRU", "NGAY_CAP_CCCD", "NGAY_DEN_O", "GHI_CHU", "LY_DO_KET_THUC", "SO_DIEN_THOAI", "KHU_VUC", "QUOC_TICH"];
+  const OPTIONAL_KEYS = ["NGAY_KET_THUC", "NOI_DA_O", "MA_TUY", "NGAY_NHAP", "HAN_TAM_TRU", "NGAY_CAP_CCCD", "NGAY_DEN_O", "GHI_CHU", "LY_DO_KET_THUC", "SO_DIEN_THOAI", "KHU_VUC", "QUOC_TICH"];
   function defaultOptional(c) { return OPTIONAL_KEYS.includes(c.key) || c.type === "phone" || /^COL_/.test(c.key) || ["auto_age", "auto_residency_status", "auto_area", "multi_tien_an"].includes(c.type); }
-  const isHiddenForRow = (tableKey, c, row) => tableKey === "nhankhau" && row && ((c.key === "NGAY_DEN_O" && row.LOAI_CU_TRU !== "Chưa đăng ký thường trú/tạm trú") || (c.key === "HAN_TAM_TRU" && row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") || ((row.LOAI_CU_TRU === "Tạm trú" || row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") && c.hideTam));
+  const isHiddenForRow = (tableKey, c, row) => (tableKey === "doituong" && row && c.key === "NGAY_KET_THUC" && row.TINH_TRANG_QUAN_LY !== "Đã kết thúc") || tableKey === "nhankhau" && row && ((c.key === "NGAY_DEN_O" && row.LOAI_CU_TRU !== "Chưa đăng ký thường trú/tạm trú") || (c.key === "HAN_TAM_TRU" && row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") || ((row.LOAI_CU_TRU === "Tạm trú" || row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") && c.hideTam));
 
   // ----- Sắp xếp ngẫu nhiên ổn định trong 1 lần vào mục -----
   function seededRank(id, seed) {
@@ -2414,7 +2821,7 @@
     renderHomeQuick();
     renderHomeToday();
     renderPcdCard();
-    document.getElementById("homeFoot").textContent = `Bản v6.2 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v6.3 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -2464,6 +2871,7 @@
         ${renderUndoButton()}
         <button class="btn sm" onclick="openTemplateModal('ACTIVE_CONTEXT')">📋 Biểu mẫu</button>
         <button class="btn sm" onclick="openAddColumnPrompt()">➕ Thêm cột</button>
+        ${currentTab === "nuocngoai" ? `<label class="btn sm" style="cursor:pointer">📄 Nhập từ PDF<input type="file" accept="application/pdf,.pdf" multiple hidden onchange="nnPdfFiles(event)" /></label>` : ""}
         <button class="btn sm" onclick="pickImportExcel()">📤 Nhập Excel</button>
         <button class="btn sm" onclick="exportCurrentFilteredExcel()">📥 Xuất Excel</button>
         ${currentTab !== "nhankhau" ? `<button class="btn sm" onclick="openNkSupplement()">👥 Bổ sung từ Nhân khẩu</button>` : ""}
@@ -2892,7 +3300,7 @@
     }
     if (col.type === "subject_docs") {
       const docs = Array.isArray(raw) ? raw : [];
-      return docs.length ? `<div class="att-list">${docs.map((d, i) => attButtons("doc", r.id, i, d, true)).join("")}</div>` : "Chưa có tài liệu";
+      return docs.length ? `<div class="att-list">${docs.map((d, i) => docHasFile(d) ? attButtons("doc", r.id, i, d, true) : `<span class="att"><span class="att-n">📁 ${esc(d.title || "Mục chưa đặt tên")}</span> <span class="tag tg-warn">Chưa có file</span></span>`).join("")}</div>` : "Chưa có tài liệu";
     }
     if (col.type === "noi_da_o") return ndoHtml(r);
     if (col.type === "secret") { const v = String(raw || ""); return v ? `<span class="sec-v"><span class="pw-s" data-s="${esc(v)}">••••••</span><button class="ib" title="Hiện / ẩn mật khẩu" onclick="event.stopPropagation(); secToggle(this)">👁</button><button class="ib" title="Chép mật khẩu" onclick="event.stopPropagation(); secCopy(this)">⧉</button></span>` : "—"; }
@@ -2981,6 +3389,7 @@
     container.innerHTML = `
       ${currentTab === "vanban" ? `<div class="flt-h"><b>Nhóm văn bản</b></div>` : `<div class="flt-h"><span><b>Lọc nhanh</b><span class="note"> · bấm để lọc, bấm lại để bỏ</span></span></div>`}
       <div class="stats" id="lvStats"></div>
+      ${tableKey === "nuocngoai" ? `<div class="np-bar"><label class="btn pri" style="cursor:pointer">📄 Nhập từ PDF (phiếu khai báo tạm trú)<input type="file" accept="application/pdf,.pdf" multiple hidden onchange="nnPdfFiles(event)" /></label><span class="note">Chọn được nhiều file một lần · đọc ngay trên máy, không cần mạng · không lưu kèm file PDF</span></div>` : ""}
       ${isNk ? `<div class="flt-h"><span><b>Lọc theo khu vực (người phụ trách)</b></span><button class="clear" id="lvClrKp" onclick="filters.kp.clear(); filters.area=''; listPage=1; updateList()" hidden>Bỏ lọc khu vực</button></div><div class="chips-row" id="lvPills"></div><div class="chips-row" id="lvPills2" style="margin-top:8px"></div>` : ""}
       <div class="tools sticky">
         <label class="search"><span>🔍</span><input type="search" id="lvQ" placeholder="${ph}" value="${esc(filters.search)}" autocomplete="off" /></label>
@@ -3403,8 +3812,11 @@
     if (key === "KHU_VUC") (appCfg.khuVuc || []).forEach(x => push(x.ten));
     if (key === "CB_PT") { nnCanBoList().forEach(push); return out; }
     if (key === "QT_NN") COUNTRIES.filter(c => !/viet/.test(foldVN(c))).forEach(push);
-    const tables = SHARED_SUGGEST[key] || [tableKey];
-    tables.forEach(t => (db[t] || []).slice().sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)).forEach(r => { if (out.length < 300) push(r[key]); }));
+    if (NO_SUGGEST.has(key)) return out;
+    // v6.3: giá trị đã từng điền – dùng nhiều xếp trước, cùng số lần thì mới hơn trước
+    const tables = SHARED_SUGGEST[key] || [tableKey], cnt = new Map();
+    tables.forEach(t => (db[t] || []).forEach(r => { const v = String(r[key] || "").trim(); if (!v) return; const k = foldVN(v); const e = cnt.get(k); if (e) { e.n++; if ((Number(r.id) || 0) > e.id) e.id = Number(r.id) || 0; } else cnt.set(k, { v, n: 1, id: Number(r.id) || 0 }); }));
+    [...cnt.values()].sort((a, b) => b.n - a.n || b.id - a.id).slice(0, 300).forEach(e => push(e.v));
     return out;
   }
 
@@ -3463,7 +3875,7 @@
       }
       if (c.type === "subject_docs") {
         return `<div class="sub-box"><div class="sub-box-header"><strong>📁 Tài liệu lưu trữ (quyết định, bản án, ảnh, PDF…)</strong>
-          <label class="btn sm pri" style="cursor:pointer;">＋ Tải lên<input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none" onchange="handleSubjectDocsUpload(event)" /></label></div>
+          <span class="row" style="gap:6px"><button type="button" class="btn sm" onclick="sdNewToggle(true)">＋ Tạo mục</button><label class="btn sm pri" style="cursor:pointer;">＋ Tải lên<input type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none" onchange="handleSubjectDocsUpload(event)" /></label></span></div>
           <div id="subjectDocsListContainer"></div></div>`;
       }
       if (c.type === "pccc") return pcccFormHtml();
@@ -3482,7 +3894,7 @@
       if (c.type === "select") {
         const opts = c.options || [];
         const cur = row[c.key] !== undefined && row[c.key] !== "" ? row[c.key] : opts[0];
-        const extra = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview(); applyTamHide(); updateHsctHint()"` : c.key === "LOAI_DOI_TUONG" ? `onchange="dienRefresh()"` : "";
+        const extra = c.key === "LOAI_CU_TRU" ? `onchange="updateResidencyPreview(); applyTamHide(); updateHsctHint()"` : c.key === "LOAI_DOI_TUONG" ? `onchange="dienRefresh()"` : c.key === "TINH_TRANG_QUAN_LY" ? `onfocus="dtEndFocus(this)" onchange="dtEndChange(this)"` : "";
         return `<div class="form-field"><label>${lab}</label><select data-key="${c.key}" ${extra}>${opts.map(o => `<option value="${esc(o)}" ${cur === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
       }
       if (c.type === "dob_ddmmyyyy") {
@@ -3507,6 +3919,9 @@
       const isTitle = c.key === "HO_TEN" || (tableKey === "cosokd" && c.key === "CHU_CO_SO");
       if (isTitle) extra = `onchange="onNameChange(this); updateNatHint()" oninput="updateNatHint()"`;
       const listId = "dl_" + c.key;
+      if (NO_SUGGEST.has(c.key)) return `<div class="form-field ${c.key === "GHI_CHU" ? "full" : ""}"><label>${lab}</label><input type="text" data-key="${c.key}" value="${esc(row[c.key] || "")}" autocomplete="off" ${extra} /></div>`;
+      if (c.key === "CB_PT") { if (!lists.includes(c.key)) lists.push(c.key);
+        return `<div class="form-field full"><label>${lab}</label><input type="text" data-key="CB_PT" value="${esc(row.CB_PT || "")}" list="${listId}" autocomplete="off" placeholder="Bấm chọn tên bên dưới hoặc gõ tên mới" oninput="this.closest('.form-field').querySelectorAll('.cb-chips .chipf').forEach(b => b.classList.toggle('on', nnFold(b.textContent.replace('👤 ', '')) === nnFold(this.value)))" />${cbChipsHtml(row.CB_PT || "")}<span class="form-hint">Chọn đúng tên anh/chị → người này tự có trong Nhân khẩu</span></div>`; }
       if (!lists.includes(c.key)) lists.push(c.key);
       const wide = ["DIA_CHI_CSLT", "HKTT", "NOI_O_HIEN_TAI", "DIA_CHI", "NOI_DKTT_CHU_CS", "NOI_O_HIEN_TAI_CHU_CS", "GHI_CHU", "LY_DO_KET_THUC", "HO_TEN", "TEN_CO_SO"].includes(c.key);
       return `<div class="form-field ${wide ? "full" : ""}"><label>${lab}</label><input type="text" data-key="${c.key}" value="${esc(row[c.key] || "")}" list="${listId}" autocomplete="off" ${extra} />${isTitle ? `<span class="form-hint" id="nameHint"></span>` : ""}</div>`;
@@ -3538,6 +3953,7 @@
     document.querySelectorAll('#modalFormBody input[data-key][oninput*="normalizeId12Input"]').forEach(el => { if (el.value) { el._nkDone = el.value; onIdInput(el, true); } });
     if (document.getElementById("pcccSuggest")) renderPcccSuggest();
     if (document.getElementById("dienBox")) dienRefresh();
+    if (tableKey === "doituong") dtEndApply();
     formDirty = false;
     cccdFormSync((fv(nkIdKey(tableKey)) || {}).value);
   }
@@ -3836,7 +4252,7 @@
       draftTienAn.map((it, idx) => {
         taNorm(it);
         const di = taDocIdx(it.doc);
-        const docBtn = di >= 0 ? `<button type="button" class="ib" title="Mở file để đối chiếu" onclick="openViewer('ddoc', null, ${di})">📄</button>` : `<span class="tag tg-warn">⚠️ Chưa có file</span>`;
+        const docBtn = di >= 0 && docHasFile(draftSubjectDocs[di]) ? `<button type="button" class="ib" title="Mở file để đối chiếu" onclick="openViewer('ddoc', null, ${di})">📄</button>` : `<span class="tag tg-warn">⚠️ Chưa có file</span>`;
         if (!it._open) {
           return `<div class="ta-card">
             <div class="ta-line"><b>⚖️ ${esc(it.loai)}</b> · ${esc(taSentence(it))}</div>
@@ -3862,7 +4278,7 @@
                 ${draftSubjectDocs.map(d => `<option value="${esc(d.uid)}" ${d.uid === it.doc ? "selected" : ""}>${esc((d.title || d.file_name || "").slice(0, 60))}</option>`).join("")}
               </select>
               <label class="btn sm" style="cursor:pointer">📎 Tải file mới<input type="file" accept="image/*,application/pdf" style="display:none" onchange="taAttachNew(event, ${idx})" /></label>
-              ${di >= 0 ? `<button type="button" class="ib" title="Mở file" onclick="openViewer('ddoc', null, ${di})">📄</button>` : ""}
+              ${di >= 0 && docHasFile(draftSubjectDocs[di]) ? `<button type="button" class="ib" title="Mở file" onclick="openViewer('ddoc', null, ${di})">📄</button>` : ""}
             </span></label>
           </div>
           <div class="ta-prev"><span class="note">Xem trước để đối chiếu:</span><div id="taPrev${idx}">${esc(taSentence(it))}</div></div>
@@ -4306,10 +4722,11 @@
     const wrap = document.getElementById("subjectDocsListContainer");
     if (!wrap) return;
     if (!draftSubjectDocs.length) {
-      wrap.innerHTML = `<div style="font-size:12px; color:#8a8378; padding:4px 0;">Chưa có tài liệu lưu trữ nào. Bấm "+ Tải tài liệu lên" để đính kèm hồ sơ.</div>`;
+      wrap.innerHTML = sdNewHtml() + `<div style="font-size:12px; color:#8a8378; padding:4px 0;">Chưa có tài liệu lưu trữ nào. Bấm “＋ Tạo mục” để tạo sẵn mục (chưa cần file) hoặc “＋ Tải lên” để đính kèm.</div>`;
       return;
     }
-    wrap.innerHTML = draftSubjectDocs.map((doc, idx) => {
+    wrap.innerHTML = sdNewHtml() + draftSubjectDocs.map((doc, idx) => {
+      if (!docHasFile(doc)) return sdEmptyRowHtml(doc, idx);
       const ps = docPages(doc), multi = ps.length > 1;
       return `<div class="doc-row2">
         <div class="dr-t"><b>📎 ${esc(doc.title || doc.file_name || "Tài liệu")}</b> <span class="note">${multi ? `${ps.length} trang · ` : ""}${fmtMB(docSizeMB(doc))}</span></div>
@@ -4853,6 +5270,7 @@
   }
   function dienSentence(d) {
     if (!d) return "";
+    return String(d.cu_the || "");   // v6.3: chỉ hiện diện cụ thể (phần căn cứ cũ không hiện nữa)
     const can = d.so || d.co_quan || d.ngay ? `${d.vb || "Quyết định"}${d.so ? " số " + d.so : ""}${d.co_quan ? " do " + d.co_quan : ""}${d.ngay ? " ngày " + d.ngay : ""}` : "";
     const th = d.tu || d.den ? `từ ${d.tu || "…"} đến ${d.den || "…"}` : "";
     return [d.cu_the, can, th].filter(Boolean).join(" · ");
@@ -4863,6 +5281,7 @@
     return s;
   }
   function dienStatusRaw(r) {   // { days, label, cls } theo ngày "đến"
+    return null;   // v6.3: đã bỏ cảnh báo thời hạn quản lý (anh yêu cầu ngày 23/12/2026)
     const d = r && r.DIEN; if (!d || !d.den || r.TINH_TRANG_QUAN_LY === "Đã kết thúc") return null;
     const iso = vnToIso(d.den); if (!iso) return null;
     const n = dayDiff(iso);
@@ -4873,7 +5292,7 @@
   function dienFormHtml() {
     const loai = (fv("LOAI_DOI_TUONG") || {}).value || draftDien._loai || "";
     const d = draftDien;
-    if (!loai) return `<div id="dienBox" class="form-field full"><span class="note">Chọn loại đối tượng để nhập diện cụ thể, căn cứ và thời hạn.</span></div>`;
+    if (!loai) return `<div id="dienBox" class="form-field full"><span class="note">Chọn loại đối tượng để nhập diện cụ thể.</span></div>`;
     const opts = dienOptions(loai);
     const dt = (k, ph) => `<input type="text" inputmode="numeric" maxlength="10" placeholder="${ph}" value="${esc(d[k] || "")}" oninput="dienDate(this, '${k}')" />`;
     const cq = [...new Set((db.doituong || []).map(r => r.DIEN && r.DIEN.co_quan).filter(Boolean))];
@@ -4882,14 +5301,7 @@
       <datalist id="dlDienCq">${cq.map(o => `<option value="${esc(o)}">`).join("")}</datalist>
       <div class="ta-grid">
         <label style="grid-column:1/-1">Diện cụ thể<input type="text" list="dlDien" value="${esc(d.cu_the || "")}" placeholder="${loai === "Quản lý theo diện pháp luật" ? "Chọn hoặc gõ, vd Án treo" : "Gõ diện cụ thể (lần sau có sẵn để chọn)"}" oninput="dienSet('cu_the', this.value)" /></label>
-        <label>Căn cứ<select onchange="dienSet('vb', this.value)">${DIEN_VB.map(v => `<option ${((d.vb || "Quyết định") === v) ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-        <label>Số<input type="text" value="${esc(d.so || "")}" placeholder="vd 125/2020/HS-ST" oninput="dienSet('so', this.value)" /></label>
-        <label>Do (cơ quan)<input type="text" list="dlDienCq" value="${esc(d.co_quan || "")}" placeholder="vd TAND Quận Gò Vấp" oninput="dienSet('co_quan', this.value)" /></label>
-        <label>Ngày${dt("ngay", "dd/mm/yyyy")}</label>
-        <label>Thời hạn từ ngày${dt("tu", "dd/mm/yyyy")}</label>
-        <label>Đến ngày${dt("den", "dd/mm/yyyy")}</label>
-      </div>
-      <div class="ta-prev"><span class="note">Xem trước:</span><div id="dienPrev">${esc(dienSentence(d)) || "—"}</div></div></div>`;
+      </div></div>`;   // v6.3: bỏ Căn cứ / Số / Do (cơ quan) / Ngày / Thời hạn từ – đến / Xem trước (dữ liệu cũ vẫn giữ, không hiện)
   }
   function dienStatsHtml(dt) {
     const m = new Map(); dt.forEach(r => { const v = r.DIEN && r.DIEN.cu_the; if (v) m.set(v, (m.get(v) || 0) + 1); });
@@ -8002,6 +8414,7 @@
         ${kpBoxHtml()}
       </div>
 
+      ${docTitleMgrHtml()}
       <div class="box">
         <h3>🧩 Quản lý cột</h3>
         <p class="d">Đổi tên, đổi thứ tự, xóa cột; chọn cột <b>bắt buộc nhập</b> (bỏ trống sẽ bị tính là thiếu thông tin) và cột <b>ẩn với người tạm trú</b>.</p>
@@ -9126,6 +9539,7 @@ ${qrMatrix.toString()}
     LOAI_DOI_TUONG: ["loai doi tuong", "dien quan ly", "dien doi tuong", "phan loai", "dien"],
     TINH_TRANG_QUAN_LY: ["tinh trang quan ly", "tinh trang", "trang thai"],
     LY_DO_KET_THUC: ["ly do ket thuc", "ly do"],
+    NGAY_KET_THUC: ["ngay ket thuc", "ket thuc ngay", "ngay ket thuc quan ly"],
     TEN_CO_SO: ["ten co so", "co so", "ten co so kinh doanh", "ten cua hang", "ten doanh nghiep", "ten ho kinh doanh", "ten cs", "ten quan"],
     CHU_CO_SO: ["chu co so", "ho ten chu co so", "chu ho kinh doanh", "nguoi dai dien", "nguoi dai dien phap luat", "chu cs", "chu"],
     NOI_DKTT_CHU_CS: ["noi dktt chu co so", "thuong tru chu co so", "noi thuong tru", "hktt", "noi dktt", "dktt"],
