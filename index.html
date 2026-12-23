@@ -261,6 +261,17 @@
     .cu-d { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
     .cu-d label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
     .cu-d input { height: 36px; }
+    /* v6.2 – người nước ngoài */
+    .nn-box { border: 1px solid #cfc6e6; background: #f6f3fc; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; grid-column: 1 / -1; }
+    .nn-h { font-weight: 700; margin-bottom: 6px; }
+    .nn-l { display: flex; gap: 8px; font-size: 14px; padding: 2px 0; }
+    .nn-l .k { color: var(--muted, #7a7368); min-width: 130px; }
+    .nn-host { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cfc6e6; }
+    .nn-a { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .nn-r { color: var(--red); font-weight: 700; } .nn-w { color: var(--t-doing, #b7791f); font-weight: 700; }
+    .sec-in { display: flex; gap: 6px; } .sec-in input { flex: 1; min-width: 0; }
+    .sec-v { display: inline-flex; gap: 4px; align-items: center; } .pw-s { font-family: monospace; letter-spacing: 1px; }
+    @media (max-width: 600px) { .nn-l { flex-direction: column; gap: 0; } .nn-l .k { min-width: 0; font-size: 12px; } }
     /* v6.1 */
     .db-act { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     @media (max-width: 600px) { .db-act { display: grid; grid-template-columns: 1fr 1fr; } .db-act .btn { justify-content: center; } }
@@ -936,13 +947,10 @@
           <label>2. Áp dụng vào mục nào?</label>
           <select id="templateTargetScope">
             <option value="ACTIVE_CONTEXT">Mục đang mở</option>
-            <option value="vb_ma_tuy">Văn bản — Người sử dụng ma túy</option>
-            <option value="vb_an_treo">Văn bản — Án treo</option>
-            <option value="vb_thncd">Văn bản — THNCĐ</option>
-            <option value="vb_sau_cai">Văn bản — Sau cai</option>
             <option value="nhankhau">Nhân khẩu</option>
             <option value="doituong">Đối tượng</option>
             <option value="cosokd">Cơ sở kinh doanh</option>
+            <option value="nuocngoai">Người nước ngoài</option>
           </select>
         </div>
         <div class="form-field">
@@ -1007,12 +1015,7 @@
   // =========================================================================
   // 1. CẤU HÌNH CẤU TRÚC CỘT
   // =========================================================================
-  const VAN_BAN_GROUPS = [
-    { key: "vb_ma_tuy", label: "1. Người sử dụng ma túy" },
-    { key: "vb_an_treo", label: "2. Án treo" },
-    { key: "vb_thncd", label: "3. THNCĐ" },
-    { key: "vb_sau_cai", label: "4. Sau cai" }
-  ];
+  const VAN_BAN_GROUPS = [];   // v6.2: đã bỏ mục Văn bản, biểu mẫu
 
   const DEFAULT_VB_COLS = [
     { key: "HO_TEN", label: "HỌ TÊN", type: "text", required: true },
@@ -1033,7 +1036,7 @@
   const DEFAULT_SCHEMA = {
     nhankhau: [
       { key: "HO_TEN", label: "HỌ TÊN", type: "text", required: true },
-      { key: "LOAI_CU_TRU", label: "LOẠI CƯ TRÚ", type: "select", options: ["Thường trú", "Tạm trú", "Chưa đăng ký thường trú/tạm trú"] },
+      { key: "LOAI_CU_TRU", label: "LOẠI CƯ TRÚ", type: "select", options: ["Thường trú", "Tạm trú", "Chưa đăng ký thường trú/tạm trú", "Người nước ngoài"] },
       { key: "NGAY_SINH", label: "NGÀY SINH (dd/MM/yyyy)", type: "dob_ddmmyyyy" },
       { key: "DINH_DANH", label: "ĐỊNH DANH (12 số)", type: "id12" },
       { key: "NGAY_CAP_CCCD", label: "NGÀY CẤP CCCD", type: "date", optional: true },
@@ -1083,10 +1086,26 @@
       { key: "NGAY_KIEM_TRA", label: "NGÀY KIỂM TRA", type: "date" },
       { key: "GHI_CHU", label: "GHI CHÚ", type: "text" }
     ],
-    vb_ma_tuy: JSON.parse(JSON.stringify(DEFAULT_VB_COLS)),
-    vb_an_treo: JSON.parse(JSON.stringify(DEFAULT_VB_COLS)),
-    vb_thncd: JSON.parse(JSON.stringify(DEFAULT_VB_COLS)),
-    vb_sau_cai: JSON.parse(JSON.stringify(DEFAULT_VB_COLS))
+    // v6.2: Người nước ngoài (thay 4 nhóm Văn bản, biểu mẫu)
+    nuocngoai: [
+      { key: "HO_TEN", label: "HỌ VÀ TÊN", type: "text", required: true },
+      { key: "NGAY_SINH", label: "NGÀY SINH (dd/MM/yyyy)", type: "dob_ddmmyyyy" },
+      { key: "GIOI_TINH", label: "GIỚI TÍNH", type: "select", options: ["Nam", "Nữ"] },
+      { key: "QT_NN", label: "QUỐC TỊCH", type: "text" },
+      { key: "SO_HO_CHIEU", label: "SỐ HỘ CHIẾU", type: "text" },
+      { key: "NGAY_DEN", label: "NGÀY ĐẾN", type: "date" },
+      { key: "DK_TU", label: "DỰ KIẾN TẠM TRÚ TẠI CSLT – TỪ NGÀY", type: "date" },
+      { key: "DK_DEN", label: "DỰ KIẾN TẠM TRÚ TẠI CSLT – ĐẾN NGÀY", type: "date" },
+      { key: "HAN_VN", label: "THỜI HẠN ĐƯỢC PHÉP TẠM TRÚ TẠI VIỆT NAM", type: "date" },
+      { key: "DIA_CHI_CSLT", label: "ĐỊA CHỈ CƠ SỞ LƯU TRÚ", type: "text" },
+      { key: "CB_PT", label: "KHU VỰC (CÁN BỘ PHỤ TRÁCH)", type: "text" },
+      { key: "CHU_NHA", label: "CHỦ NHÀ (NGƯỜI VIỆT)", type: "text" },
+      { key: "SO_DIEN_THOAI", label: "SĐT CHỦ NHÀ", type: "phone" },
+      { key: "NGUOI_NHAP", label: "NGƯỜI NHẬP", type: "text", optional: true },
+      { key: "TAI_KHOAN", label: "TÀI KHOẢN", type: "text", optional: true },
+      { key: "MAT_KHAU", label: "MẬT KHẨU", type: "secret", optional: true },
+      { key: "GHI_CHU", label: "GHI CHÚ", type: "text", optional: true }
+    ]
   };
 
   const SAMPLE_DATA = {
@@ -1126,13 +1145,210 @@
         NGAY_KIEM_TRA: "2026-10-15", GHI_CHU: ""
       }
     ],
-    vb_ma_tuy: [],
-    vb_an_treo: [],
-    vb_thncd: [],
-    vb_sau_cai: []
+    nuocngoai: []
   };
 
-  const ALL_DATA_KEYS = ["nhankhau", "doituong", "cosokd", "vb_ma_tuy", "vb_an_treo", "vb_thncd", "vb_sau_cai"];
+  const ALL_DATA_KEYS = ["nhankhau", "doituong", "cosokd", "nuocngoai"];   // v6.2: bỏ 4 nhóm Văn bản, thêm Người nước ngoài
+
+  // =========================================================================
+  // v6.2 – QUẢN LÝ NGƯỜI NƯỚC NGOÀI (thay mục "Văn bản, biểu mẫu")
+  // - Bảng db.nuocngoai: thông tin khai báo tạm trú của người nước ngoài.
+  // - Nhắc hạn theo 2 mốc: hết thời gian tạm trú tại cơ sở lưu trú (DK_DEN) và hết thời hạn được phép
+  //   tạm trú tại Việt Nam (HAN_VN): trước NN_SOON ngày và đúng ngày; quá hạn → ô lọc riêng.
+  // - "Khu vực (cán bộ phụ trách)" trùng tên cán bộ ở Tiện ích → Thông tin cán bộ ⇒ tự tạo 1 người trong
+  //   Nhân khẩu (loại "Người nước ngoài", đang thực tế cư trú), liên kết 2 chiều qua NK_ID ⇄ NNN_ID.
+  // - Mật khẩu (kiểu "secret"): ẩn mặc định, không đưa vào file Excel xuất ra.
+  // Căn cứ tham khảo (cần đối chiếu văn bản hợp nhất mới nhất): Luật Nhập cảnh, xuất cảnh, quá cảnh,
+  // cư trú của người nước ngoài tại Việt Nam số 47/2014/QH13 (sửa đổi, bổ sung 2019, 2023) – Điều 33
+  // về khai báo tạm trú.
+  // =========================================================================
+  const NNN = "Người nước ngoài";
+  const NN_SOON = 7;                                     // nhắc trước 7 ngày
+  const isNNN = r => Boolean(r) && r.LOAI_CU_TRU === NNN;
+  const nnIso = v => { if (!v) return ""; const s = String(v); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : (vnToIso(formatDateDDMMYYYY(s)) || ""); };
+  // các mốc hạn của 1 người (đã rời đi thì không còn mốc)
+  function nnMoc(r) {
+    const out = []; if (!r || r.ROI_DI) return out;
+    const a = nnIso(r.DK_DEN), b = nnIso(r.HAN_VN);
+    if (a) out.push({ k: "cslt", t: "Hết thời gian tạm trú tại cơ sở lưu trú", s: "Hết tạm trú tại CSLT", iso: a, d: dayDiff(a) });
+    if (b) out.push({ k: "vn", t: "Hết thời hạn được phép tạm trú tại Việt Nam", s: "Hết hạn tạm trú tại VN", iso: b, d: dayDiff(b) });
+    return out;
+  }
+  const nnSoon = r => nnMoc(r).some(m => m.d >= 0 && m.d <= NN_SOON);
+  const nnOver = r => nnMoc(r).some(m => m.d < 0);
+  const nnWhy = r => nnMoc(r).filter(m => m.d <= NN_SOON).map(m => `${m.t}: ${isoVN(m.iso)} (${m.d < 0 ? `quá ${-m.d} ngày` : m.d === 0 ? "hôm nay" : `còn ${m.d} ngày`})`).join("; ");
+  const nnFold = s => foldVN(s || "").trim().replace(/\s+/g, " ");
+  const nnMine = r => { const me = nnFold(getProfile().name); return Boolean(me) && nnFold(r.CB_PT) === me; };
+  // chỉ mục nhanh: người nước ngoài → dòng Nhân khẩu liên kết
+  let _nnIdx = { v: -1, m: new Map() };
+  function nnIdx() {
+    if (_nnIdx.v !== _searchCacheVersion) { const m = new Map(); (db.nhankhau || []).forEach(r => { if (r.NNN_ID != null) m.set(String(r.NNN_ID), r); }); _nnIdx = { v: _searchCacheVersion, m }; }
+    return _nnIdx.m;
+  }
+  const nkOfNN = r => (r ? nnIdx().get(String(r.id)) : null) || null;
+  const nnOfNk = r => r && r.NNN_ID != null ? (db.nuocngoai || []).find(x => String(x.id) === String(r.NNN_ID)) || null : null;
+  // các trường dùng chung 2 bên [trường người nước ngoài, trường nhân khẩu] – CHU_HO đặt cuối để khi sửa
+  // "Chủ hộ" bên Nhân khẩu thì "Chủ nhà" bên Người nước ngoài theo đúng giá trị đó
+  // các ô đã hiện trong khung "Người nước ngoài" → không lặp lại ở phần Chi tiết
+  const NN_BOX_KEYS = new Set(["QT_NN", "SO_HO_CHIEU", "NGAY_DEN", "DK_TU", "DK_DEN", "HAN_VN", "DIA_CHI_CSLT", "CHU_NHA", "SO_DIEN_THOAI"]);
+  const NN_PAIRS = [["HO_TEN", "HO_TEN"], ["NGAY_SINH", "NGAY_SINH"], ["GIOI_TINH", "GIOI_TINH"], ["QT_NN", "QUOC_TICH"], ["SO_HO_CHIEU", "SO_HO_CHIEU"],
+    ["DIA_CHI_CSLT", "NOI_O_HIEN_TAI"], ["HAN_VN", "HAN_TAM_TRU"], ["NGAY_DEN", "NGAY_NHAP"], ["SO_DIEN_THOAI", "SDT_CHU_NHA"], ["CHU_NHA", "CHU_NHA"], ["CHU_NHA", "CHU_HO"]];
+  function nnSyncPair(n, nk) {
+    const fromNk = (nk.updatedAt || 0) > (n.updatedAt || 0);
+    let ch = false;
+    NN_PAIRS.forEach(([a, b]) => {
+      if (fromNk) { if ((n[a] || "") !== (nk[b] || "")) { if (nk[b]) n[a] = nk[b]; else delete n[a]; ch = true; } }
+      else if ((nk[b] || "") !== (n[a] || "")) { if (n[a]) nk[b] = n[a]; else delete nk[b]; ch = true; }
+    });
+    if (nk.LOAI_CU_TRU !== NNN && !fromNk) { nk.LOAI_CU_TRU = NNN; ch = true; }
+    if (ch) { const t = Math.max(n.updatedAt || 0, nk.updatedAt || 0, 1); n.updatedAt = nk.updatedAt = t; }
+  }
+  function nnNewNk(n) {
+    let kp = "";
+    try { const pr = pcdPredict(pcdParse(n.DIA_CHI_CSLT)); if (pr && pr.kp) kp = kpNorm(String(pr.kp)); } catch (e) {}
+    const nk = { id: newId(), LOAI_CU_TRU: NNN, TT_THUC_TE: "co_o", NNN_ID: n.id, updatedAt: n.updatedAt || Date.now() };
+    if (kp) nk.KP = kp;
+    NN_PAIRS.forEach(([a, b]) => { if (n[a]) nk[b] = n[a]; });
+    (db.nhankhau = db.nhankhau || []).push(nk);
+    n.NK_ID = nk.id;
+    return nk;
+  }
+  function nnRestoreNk(cu) {
+    const L = nkcuList(), j = L.findIndex(x => x.id === cu.id); if (j < 0) return null;
+    const back = Object.assign({}, cu, { updatedAt: Date.now() });
+    delete back.MOVE; delete back.NGAY_CHUYEN_DI;
+    if (back.NOI_DA_O && cu.MOVE) back.NOI_DA_O = back.NOI_DA_O.filter(e => !(e.den === cu.MOVE.d && !addrDiff(e.dc, cu.MOVE.dc)));
+    L.splice(j, 1); addTombstones("nkcu", [cu.id]);
+    if (tombstones.nhankhau) delete tombstones.nhankhau[String(cu.id)];
+    (db.nhankhau = db.nhankhau || []).push(back);
+    return back;
+  }
+  // gọi trong persist(): tự chuyển / đồng bộ 2 chiều / rời đi
+  let _nnBusy = false;
+  function nnReconcile() {
+    if (_nnBusy || !Array.isArray(db.nuocngoai) || !db.nuocngoai.length) return;
+    _nnBusy = true; let created = 0, moved = 0;
+    try {
+      const nkBy = new Map(), cuBy = new Map();
+      (db.nhankhau || []).forEach(r => { if (r.NNN_ID != null) nkBy.set(String(r.NNN_ID), r); });
+      (db.nkcu || []).forEach(r => { if (r.NNN_ID != null) cuBy.set(String(r.NNN_ID), r); });
+      db.nuocngoai.forEach(n => {
+        const k = String(n.id), nk = nkBy.get(k), cu = cuBy.get(k), mine = nnMine(n);
+        if (nk) {
+          if (n.ROI_DI || !mine) {          // rời đi / giao cán bộ khác → sang "Đã từng cư trú"
+            nnSyncPair(n, nk);
+            nkMoveOut([nk.id], n.ROI_DI || isoToday(), true);
+            const mv = (db.nkcu || []).find(x => x.id === nk.id);
+            if (mv && mv.MOVE && !n.ROI_DI) mv.MOVE.kv = true;   // kv = chuyển khu vực, không phải rời đi
+            moved++; return;
+          }
+          nnSyncPair(n, nk); return;
+        }
+        if (cu) {
+          const mv = cu.MOVE || {};
+          // bấm "Chuyển đi" bên Nhân khẩu → ghi ngày rời đi bên Người nước ngoài
+          if (!n.ROI_DI && !mv.kv && (n.updatedAt || 0) <= (mv.at || 0)) { n.ROI_DI = mv.d || isoToday(); n.updatedAt = Math.max(Date.now(), (mv.at || 0) + 1); return; }
+          if (mine && !n.ROI_DI) { const b = nnRestoreNk(cu); if (b) { nnSyncPair(n, b); created++; } }
+          return;
+        }
+        if (mine && !n.ROI_DI && n.NK_ID == null) { nnNewNk(n); created++; }
+      });
+    } finally { _nnBusy = false; }
+    if (created || moved) setTimeout(() => toast(`🌏 ${created ? `Đã chuyển ${created} người nước ngoài sang Nhân khẩu (thuộc địa bàn)` : ""}${created && moved ? " · " : ""}${moved ? `${moved} người chuyển vào “Đã từng cư trú”` : ""}`), 60);
+  }
+  // nút thao tác
+  function nnLeave(id) {
+    const r = (db.nuocngoai || []).find(x => x.id === id); if (!r) return;
+    const v = prompt(`Ngày “${r.HO_TEN || ""}” rời đi (dd/mm/yyyy):${nkOfNN(r) ? "\nNgười này sẽ chuyển sang danh sách “Đã từng cư trú” bên Nhân khẩu." : ""}`, isoVN(isoToday()));
+    if (v === null) return;
+    const iso = vnToIso(String(v).trim()); if (!iso) return alert("Ngày chưa đúng dạng dd/mm/yyyy.");
+    if (iso > isoToday()) return alert("Ngày rời đi không được sau hôm nay.");
+    pushUndoSnapshot("Người nước ngoài rời đi");
+    r.ROI_DI = iso; r.updatedAt = Date.now();
+    persist(); rerenderCurrentView(); toast("✓ Đã ghi nhận rời đi");
+  }
+  function nnBack(id) {
+    const r = (db.nuocngoai || []).find(x => x.id === id); if (!r) return;
+    if (!confirm(`Bỏ đánh dấu rời đi của “${r.HO_TEN || ""}”?${nnMine(r) ? "\nNgười này sẽ trở lại danh sách Nhân khẩu." : ""}`)) return;
+    pushUndoSnapshot("Bỏ đánh dấu rời đi");
+    delete r.ROI_DI; r.updatedAt = Date.now();
+    persist(); rerenderCurrentView(); toast("✓ Đã bỏ đánh dấu rời đi");
+  }
+  function nnToNk(id) {   // đã xóa bên Nhân khẩu, muốn đưa lại
+    const r = (db.nuocngoai || []).find(x => x.id === id); if (!r) return;
+    if (!nnMine(r)) return alert(`Ô “Khu vực (cán bộ phụ trách)” phải là tên anh/chị (${getProfile().name || "chưa nhập ở Tiện ích → Thông tin cán bộ"}).`);
+    pushUndoSnapshot("Đưa người nước ngoài vào Nhân khẩu");
+    delete r.NK_ID; r.updatedAt = Date.now();
+    persist(); rerenderCurrentView();
+  }
+  function nnOpenHost(nkId) {
+    const nk = (db.nhankhau || []).find(x => x.id === nkId); if (!nk) return;
+    const n = nnOfNk(nk) || nk;
+    const host = nnHostRow(n.CHU_NHA || nk.CHU_HO, n.DIA_CHI_CSLT || nk.NOI_O_HIEN_TAI);
+    if (host) henOpenRef("nhankhau", host.id); else toast("Chưa có hồ sơ chủ nhà trong Nhân khẩu");
+  }
+  // tìm hồ sơ chủ nhà (người Việt) trong Nhân khẩu: trùng họ tên, ưu tiên cùng địa chỉ
+  function nnHostRow(name, addr) {
+    const f = nnFold(name); if (!f) return null;
+    const L = (db.nhankhau || []).filter(r => !isNNN(r) && nnFold(r.HO_TEN) === f);
+    if (L.length <= 1) return L[0] || null;
+    const a = addrNorm(addr || "");
+    return L.find(r => addrNorm(r.NOI_O_HIEN_TAI || r.HKTT || "") === a) || L[0];
+  }
+  // khung thông tin người nước ngoài + chủ nhà (phần Chi tiết)
+  function nnBoxHtml(t, r) {
+    if (t === "nhankhau" && !isNNN(r)) return "";
+    if (t !== "nhankhau" && t !== "nuocngoai") return "";
+    const n = t === "nuocngoai" ? r : (nnOfNk(r) || {});
+    const v = (a, b) => n[a] || (t === "nhankhau" && b ? r[b] : "") || "";
+    const host = v("CHU_NHA", "CHU_HO"), tel = v("SO_DIEN_THOAI", "SDT_CHU_NHA");
+    const hostRow = nnHostRow(host, v("DIA_CHI_CSLT", "NOI_O_HIEN_TAI"));
+    const mocs = nnMoc(n.id ? n : { HAN_VN: r.HAN_TAM_TRU });
+    const tag = m => `<span class="tag ${m.d < 0 ? "tg-red" : m.d <= NN_SOON ? "tg-warn" : "tg-grey"}">${m.d < 0 ? `Quá ${-m.d} ngày` : m.d === 0 ? "Hôm nay" : `Còn ${m.d} ngày`}</span>`;
+    const dk = n.DK_TU || n.DK_DEN ? `${isoVN(nnIso(n.DK_TU)) || "…"} – ${isoVN(nnIso(n.DK_DEN)) || "…"}` : "";
+    const mc = k => mocs.find(m => m.k === k);
+    const line = (k, val) => val ? `<div class="nn-l"><span class="k">${k}</span><span>${val}</span></div>` : "";
+    const linked = t === "nuocngoai" ? nkOfNN(r) : null;
+    let acts = "";
+    if (t === "nhankhau") acts = `${n.id ? `<button class="btn sm" onclick="henOpenRef('nuocngoai', ${n.id})">🌏 Mở hồ sơ người nước ngoài</button>` : ""}${hostRow ? `<button class="btn sm" onclick="nnOpenHost(${r.id})">🏠 Hồ sơ chủ nhà</button>` : ""}`;
+    else {
+      acts = linked ? `<button class="btn sm" onclick="henOpenRef('nhankhau', ${linked.id})">👥 Mở bên Nhân khẩu</button>`
+        : !r.ROI_DI && nnMine(r) && r.NK_ID != null ? `<button class="btn sm" onclick="nnToNk(${r.id})">➡ Đưa lại vào Nhân khẩu</button>` : "";
+      acts += r.ROI_DI ? `<button class="btn sm" onclick="nnBack(${r.id})">↩ Bỏ đánh dấu rời đi</button>` : `<button class="btn sm" onclick="nnLeave(${r.id})">🚚 Đã rời đi</button>`;
+      if (hostRow) acts += `<button class="btn sm" onclick="henOpenRef('nhankhau', ${hostRow.id})">🏠 Hồ sơ chủ nhà</button>`;
+    }
+    return `<div class="nn-box">
+      <div class="nn-h">🌏 Người nước ngoài${n.ROI_DI ? ` <span class="tag tg-grey">Đã rời đi ${isoVN(n.ROI_DI)}</span>` : ""}${t === "nuocngoai" ? (linked ? ` <span class="tag tg-ok">Đã có trong Nhân khẩu</span>` : nnMine(r) ? "" : r.CB_PT ? ` <span class="tag tg-grey">Cán bộ khác phụ trách</span>` : "") : ""}</div>
+      ${line("Quốc tịch", esc(v("QT_NN", "QUOC_TICH")))}${line("Số hộ chiếu", esc(v("SO_HO_CHIEU", "SO_HO_CHIEU")))}${line("Ngày đến", esc(isoVN(nnIso(v("NGAY_DEN", "NGAY_NHAP")))))}
+      ${line("Tạm trú tại CSLT", dk ? esc(dk) + (mc("cslt") ? " " + tag(mc("cslt")) : "") : "")}
+      ${line("Hạn tạm trú tại VN", v("HAN_VN", "HAN_TAM_TRU") ? esc(isoVN(nnIso(v("HAN_VN", "HAN_TAM_TRU")))) + (mc("vn") ? " " + tag(mc("vn")) : "") : "")}
+      ${line("Cơ sở lưu trú", esc(v("DIA_CHI_CSLT", "NOI_O_HIEN_TAI")))}${t === "nhankhau" ? line("Người nhập", esc(n.NGUOI_NHAP || "")) : ""}
+      <div class="nn-host">🏠 Chủ nhà: <b>${esc(host) || "<span class='note'>chưa nhập</span>"}</b>${tel ? ` · <a class="tel" href="tel:${esc(tel)}">📞 ${esc(tel)}</a>${copyBtn(tel, "số điện thoại")}` : ""}</div>
+      ${acts ? `<div class="nn-a">${acts}</div>` : ""}</div>`;
+  }
+  // mật khẩu: hiện / ẩn / chép (không hiện mật khẩu trên thông báo)
+  function secToggle(b) { const s = b.parentElement.querySelector(".pw-s"); if (!s) return; const on = s.dataset.on === "1"; s.textContent = on ? "••••••" : s.dataset.s; s.dataset.on = on ? "" : "1"; }
+  async function secCopy(b) {
+    const s = b.parentElement.querySelector(".pw-s"); if (!s) return;
+    try { await navigator.clipboard.writeText(s.dataset.s); }
+    catch (e) { const ta = document.createElement("textarea"); ta.value = s.dataset.s; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (_) {} ta.remove(); }
+    toast("Đã chép mật khẩu");
+  }
+  // gợi ý tên cán bộ phụ trách
+  function nnCanBoList() {
+    const s = new Set(), out = [], push = v => { const t = String(v || "").trim(); if (t && !s.has(nnFold(t))) { s.add(nnFold(t)); out.push(t); } };
+    push(getProfile().name);
+    (appCfg.khuVuc || []).forEach(x => push(x.ten));
+    try { Object.values(pcdCfg().can || {}).forEach(push); } catch (e) {}
+    (db.nuocngoai || []).forEach(r => push(r.CB_PT));
+    return out;
+  }
+  // nhập Excel: cột "Thời gian dự kiến tạm trú tại CSLT" ghi "dd/mm/yyyy - dd/mm/yyyy" → tách 2 ngày
+  function nnSplitRange(raw) {
+    const ds = String(raw ?? "").match(/\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4}/g);
+    return ds && ds.length >= 2 ? [ds[0], ds[1]] : null;
+  }
+
   const DEFAULT_SCHEDULE = { enabled: true, time: "08:30", lastDismissedDate: "", lastNotifiedDate: "" };
 
   // =========================================================================
@@ -1178,6 +1394,11 @@
 
   // v4.0: cột Số điện thoại (chỉ nhập số) ở mục 1-2-3, cột Khu vực ở Nhân khẩu
   function ensureSchemaUpgrades() {
+    // v6.2: mục Người nước ngoài + loại cư trú "Người nước ngoài" bên Nhân khẩu
+    if (!Array.isArray(schema.nuocngoai)) schema.nuocngoai = JSON.parse(JSON.stringify(DEFAULT_SCHEMA.nuocngoai));
+    if (!Array.isArray(db.nuocngoai)) db.nuocngoai = [];
+    if (!tombstones.nuocngoai || typeof tombstones.nuocngoai !== "object") tombstones.nuocngoai = {};
+    { const lc = (schema.nhankhau || []).find(c => c.key === "LOAI_CU_TRU"); if (lc && Array.isArray(lc.options) && !lc.options.includes("Người nước ngoài")) lc.options.push("Người nước ngoài"); }
     const addPhone = (k, afterKey) => {
       const cols = schema[k]; if (!Array.isArray(cols)) return;
       const ex = cols.find(c => c.key === "SO_DIEN_THOAI" || /ĐIỆN THOẠI|SĐT/i.test(c.label || ""));
@@ -1379,7 +1600,7 @@
   }
   let currentTab = null;           // null = trang chủ
   let appCfg = { khuVuc: [], updatedAt: 0 };   // cấu hình dùng chung (đồng bộ theo dữ liệu)
-  let activeVbGroup = "vb_ma_tuy";
+  let activeVbGroup = "nhankhau";
   let activeModalTableKey = "nhankhau";
   let residencySubTab = "ALL";
   let editingId = null;
@@ -1426,6 +1647,7 @@
   }
 
   function persist() {
+    try { nnReconcile(); } catch (e) { console.error("nnReconcile", e); }
     _searchCacheVersion++;
     const schemaStr = JSON.stringify(schema);
     if (schemaStr !== _lastSchemaStr) {
@@ -1549,7 +1771,7 @@
   }
 
   function isTempResidencyOverdue(row) {
-    if (row.LOAI_CU_TRU !== "Tạm trú") return false;
+    if (row.LOAI_CU_TRU !== "Tạm trú" && row.LOAI_CU_TRU !== "Người nước ngoài") return false;
     const expDate = parseDateToMidnight(row.HAN_TAM_TRU);
     if (!expDate) return false;
     const today = new Date();
@@ -1620,7 +1842,7 @@
   // =========================================================================
   function getActiveDataKey() {
     if (currentTab === "vanban") return activeVbGroup;
-    if (["nhankhau", "doituong", "cosokd"].includes(currentTab)) return currentTab;
+    if (DATA_TABS.includes(currentTab)) return currentTab;
     return activeVbGroup;
   }
 
@@ -1958,6 +2180,7 @@
     if (col.type === "dien") return dienSentence(row[col.key]);
     if (col.type === "noi_da_o") return ndoText(row[col.key]);
     if (col.type === "yesno") return row[col.key] === "Có" ? "Có" : "";
+    if (col.type === "secret") return row[col.key] ? "••••••" : "";
     if (col.type === "dob_ddmmyyyy" || col.type === "date") return formatDateDDMMYYYY(row[col.key]);
     if (col.type === "id12") return String(row[col.key] ?? "").trim();
     return row[col.key] ?? "";
@@ -1979,7 +2202,7 @@
       { key: "nhankhau", name: "1. Nhân khẩu", labelField: "HO_TEN" },
       { key: "doituong", name: "2. Đối tượng", labelField: "HO_TEN" },
       { key: "cosokd", name: "3. Cơ sở kinh doanh", labelField: "TEN_CO_SO" },
-      ...VAN_BAN_GROUPS.map(g => ({ key: g.key, name: `5. Văn bản, biểu mẫu (${g.label})`, labelField: "HO_TEN" }))
+      { key: "nuocngoai", name: "4. Người nước ngoài", labelField: "HO_TEN" }
     ];
 
     tables.forEach(t => {
@@ -1988,6 +2211,8 @@
       );
       (db[t.key] || []).forEach((row, idx) => {
         if (t.key === "doituong" && row.TINH_TRANG_QUAN_LY === "Đã kết thúc") return;
+        if (t.key === "nhankhau" && isNNN(row)) return;          // v6.2: người nước ngoài – quản lý ở mục riêng
+        if (t.key === "nuocngoai" && row.ROI_DI) return;
         const missingCols = [];
         cols.forEach(c => {
           if (t.key === "nhankhau" && (row.LOAI_CU_TRU === "Tạm trú" || row.LOAI_CU_TRU === "Chưa đăng ký thường trú/tạm trú") && (c.key === "HKTT" || c.hideTam)) return;
@@ -2077,12 +2302,12 @@
     cosokd: { title: "Cơ sở kinh doanh", icon: "🏪", ic: "ic-3" },
     nhachen: { title: "Nhắc hẹn", icon: "📅", ic: "ic-2" },
     thongke: { title: "Thống kê", icon: "📊", ic: "ic-4" },
-    vanban: { title: "Văn bản, biểu mẫu", icon: "📄", ic: "ic-5" },
+    nuocngoai: { title: "Người nước ngoài", icon: "🌏", ic: "ic-5" },
     tienich: { title: "Tiện ích khác", icon: "🧰", ic: "ic-6" },
     dongbo: { title: "Đồng bộ & sao lưu", icon: "🔄", ic: "ic-7" },
     baomat: { title: "Bảo mật", icon: "🔐", ic: "ic-8" }
   };
-  const DATA_TABS = ["nhankhau", "doituong", "cosokd"];
+  const DATA_TABS = ["nhankhau", "doituong", "cosokd", "nuocngoai"];
 
   function emptyFilters() { return { search: "", quick: "", qbase: "", kp: new Set(), area: "", ageMin: "", ageMax: "", sort: "random", seed: Math.floor(Math.random() * 2147483647) + 1 }; }
   let filters = emptyFilters();
@@ -2154,7 +2379,9 @@
     const overdue = getOverdueTempRows().length;
     const dtDang = dt.filter(r => r.TINH_TRANG_QUAN_LY !== "Đã kết thúc").length;
     const csThieu = cs.filter(r => !isCosoProfileComplete(r)).length;
-    const vbTotal = VAN_BAN_GROUPS.reduce((s, g) => s + (db[g.key] || []).length, 0);
+    const nn = db.nuocngoai || [], vbTotal = nn.length;
+    const nnDang = nn.filter(r => !r.ROI_DI).length, nnSap = nn.filter(nnSoon).length, nnHet = nn.filter(nnOver).length, nnViec = nn.filter(r => wActive(warnByKey("nnhan"), "nuocngoai", r)).length;
+    const nnNk = nk.filter(isNNN).length;
     const missing = findMissingFieldsReport().length;
     const hasBio = Boolean(vault && vault.bio);
     const lastSync = localStorage.getItem("app_last_sync_v3");
@@ -2170,7 +2397,7 @@
       </button>`;
     };
     document.getElementById("homeTiles").innerHTML =
-      tile("nhankhau", n(nk.length), `Thường trú ${n(tt)} · Tạm trú ${n(tam)}${cdk ? ` · Chưa ĐK ${n(cdk)}` : ""}${overdue ? ` · <span style="color:var(--red)">${overdue} trễ hạn</span>` : ""}`, overdue || "") +
+      tile("nhankhau", n(nk.length), `Thường trú ${n(tt)} · Tạm trú ${n(tam)}${nnNk ? ` · NNN ${n(nnNk)}` : ""}${cdk ? ` · Chưa ĐK ${n(cdk)}` : ""}${overdue ? ` · <span style="color:var(--red)">${overdue} trễ hạn</span>` : ""}`, overdue || "") +
       tile("doituong", n(dt.length), `Đang quản lý ${n(dtDang)}`, "") +
       (() => { const r = cs.filter(x => pcState(x).muc === "do").length, o = cs.filter(x => pcState(x).muc === "cam").length;
         const pc = r || o ? `<br><span style="color:var(--red)">${r ? `🔴 ${r} nguy cơ rất cao` : ""}${r && o ? " · " : ""}${o ? `🟠 ${o} nguy cơ cao` : ""}</span>` : "";
@@ -2179,7 +2406,7 @@
         return tile("nhachen", "", urgent ? `<span style="color:var(--red)">${c.qua ? `${c.qua} quá hạn · ` : ""}${c.nay} hôm nay</span>${c.tuan ? ` · ${c.tuan} tuần này` : ""}` : (c.tuan ? `${c.tuan} hẹn trong 7 ngày tới` : "Chưa có hẹn sắp tới"), urgent || ""); })() +
       tile("thongke", "", "Biểu đồ & số liệu tổng hợp", "") +
       `<button class="tile" onclick="pcdOpen()"><div class="ic" style="background:#e6eef8">🗺</div><b>Phân chia địa bàn</b><div class="sub">${Object.keys(pcdCfg().L).length ? `Đã xác định ${Object.values(pcdCfg().L).filter(v => !v.alias).length} địa chỉ` : "Nạp danh sách tổng, xác định khu phố"}</div></button>` +
-      tile("vanban", n(vbTotal), "Ma túy · Án treo · THNCĐ · Sau cai", "") +
+      tile("nuocngoai", n(nn.length), nn.length ? `Đang tạm trú ${n(nnDang)}${nnSap ? ` · <span style="color:var(--t-doing)">⏳ ${nnSap} sắp hết hạn</span>` : ""}${nnHet ? ` · <span style="color:var(--red)">${nnHet} đã hết hạn</span>` : ""}` : "Hộ chiếu · Hạn tạm trú · Chủ nhà", nnViec || "") +
       tile("tienich", "", missing ? `<span style="color:var(--t-doing)">${missing} hồ sơ thiếu thông tin</span>` : "Biểu mẫu · Khu vực · Mã QR", missing || "") +
       tile("dongbo", "", lastSync ? esc(lastSync) : "Gửi / nhận dữ liệu giữa các máy", "") +
       tile("baomat", "", `Face ID: ${hasBio ? "đang bật" : "chưa bật"} · Tự khóa ${getAutoLockMin() ? getAutoLockMin() + " phút" : "tắt"}`, "");
@@ -2187,7 +2414,7 @@
     renderHomeQuick();
     renderHomeToday();
     renderPcdCard();
-    document.getElementById("homeFoot").textContent = `Bản v6.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v6.2 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   function updateBadges() {
@@ -2223,6 +2450,7 @@
       nhankhau: "Thường trú · Tạm trú · Hạn tạm trú · Định danh 12 số",
       doituong: "Diện quản lý · Tiền án tiền sự · Tài liệu lưu trữ",
       cosokd: "Chủ cơ sở · Giấy phép kinh doanh",
+      nuocngoai: "Hộ chiếu · Hạn tạm trú · Chủ nhà",
       thongke: "Biểu đồ tròn & số liệu: Nhân khẩu · Đối tượng · Cơ sở kinh doanh",
       vanban: "Người sử dụng ma túy · Án treo · THNCĐ · Sau cai",
       tienich: "Trường còn thiếu · Khu vực → Khu phố · Mã QR · Biểu mẫu",
@@ -2316,6 +2544,7 @@
       { key: "tt", label: "Thường trú", n: c(r => r.LOAI_CU_TRU === "Thường trú"), color: "#6b8fd6", keep: true },
       { key: "tam", label: "Tạm trú", n: c(r => r.LOAI_CU_TRU === "Tạm trú"), color: "#79a98a", keep: true },
       { key: "chuadk", label: "🆕 Chưa đăng ký TT/TT", n: c(isCdk), color: "#c98a1c", keep: true },
+      { key: "nnn", label: "🌏 Người nước ngoài", n: c(isNNN), color: "#8a7fb8", keep: true, hide0: true },
       { key: "dk30", label: "⚠️ Quá 30 ngày chưa ĐK tạm trú", n: c(r => wActive(warnByKey("dk30"), "nhankhau", r)), color: "#d27d72", hide0: true },
       { key: "overdue", label: "Trễ hạn tạm trú", n: c(isTempResidencyOverdue), color: "#d27d72" },
       { key: "res:co_o", label: "Có ở", n: c(r => getResidenceCode(r) === "co_o"), color: "#79a98a" },
@@ -2363,6 +2592,16 @@
       { key: "idflag", label: "⚠️ Kiểm tra định danh", n: c(r => idFlag(tableKey, r)), color: "#d27d72", hide0: true },
       { key: "yobflag", label: "⚠️ Năm sinh ≠ CCCD", n: c(r => yobFlag(tableKey, r)), color: "#d27d72", hide0: true }
     ].concat(xnQuickDef(tableKey, c));
+    if (tableKey === "nuocngoai") return [
+      { key: "", label: "Tất cả", n: all.length, color: "#b9b0a2" },
+      { key: "nndang", label: "Đang tạm trú", n: c(r => !r.ROI_DI), color: "#79a98a" },
+      { key: "nnmine", label: "📍 Thuộc địa bàn (có trong Nhân khẩu)", n: c(r => Boolean(nkOfNN(r))), color: "#6b8fd6" },
+      { key: "nnroi", label: "Đã rời đi", n: c(r => Boolean(r.ROI_DI)), color: "#b9b0a2", hide0: true },
+      { key: "nnviec", label: "⚠️ Hạn tạm trú chưa xử lý", n: c(r => wActive(warnByKey("nnhan"), "nuocngoai", r)), color: "#d27d72", hide0: true },
+      { key: "nnsap", label: `⏳ Sắp hết hạn (≤${NN_SOON} ngày)`, n: c(nnSoon), color: "#e0b35a", hide0: true },
+      { key: "nnhet", label: "⚠️ Đã hết hạn", n: c(nnOver), color: "#c0392b", hide0: true },
+      ...[...new Set(all.map(r => String(r.QT_NN || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")).map(v => ({ key: "qt:" + v, label: v, n: c(r => String(r.QT_NN || "").trim() === v), color: "#8a7fb8", hide0: true }))
+    ].concat(xnQuickDef(tableKey, c));
     return [];
   }
   // v5.6: ô lọc theo lần kiểm tra + "Đã xác nhận"
@@ -2383,6 +2622,14 @@
     if (!q) return true;
     if (q.startsWith("g:")) { const g = qGroup(tableKey, q.slice(2)); return g ? qSubs(tableKey, g).some(k => quickMatch(tableKey, k, r)) : true; }
     if (q === "doithe") return wActive(warnByKey("doithe"), tableKey, r);
+    if (q === "nnn") return isNNN(r);
+    if (q === "nndang") return !r.ROI_DI;
+    if (q === "nnmine") return Boolean(nkOfNN(r));
+    if (q === "nnroi") return Boolean(r.ROI_DI);
+    if (q === "nnviec") return wActive(warnByKey("nnhan"), tableKey, r);
+    if (q === "nnsap") return nnSoon(r);
+    if (q === "nnhet") return nnOver(r);
+    if (q.startsWith("qt:")) return String(r.QT_NN || "").trim() === q.slice(3);
     if (q.startsWith("res:")) return getResidenceCode(r) === q.slice(4);
     if (q === "natflag") return natFlag(r);
     if (q === "nohsct") return missingHsct(r);
@@ -2490,6 +2737,16 @@
     const idCol = cols.find(c => c.type === "id12");
     const dobCol = cols.find(c => c.type === "dob_ddmmyyyy");
     const phoneCol = cols.find(c => c.type === "phone");
+    if (tableKey === "nuocngoai" && has("HO_TEN")) {
+      return {
+        title: "HO_TEN",
+        subs: [has("SO_HO_CHIEU") ? { k: "SO_HO_CHIEU", pre: "HC ", copy: true, cl: "số hộ chiếu" } : null, dobCol ? { k: dobCol.key, pre: "Sinh ", age: true } : null].filter(Boolean),
+        c1: has("QT_NN") ? "QT_NN" : null, c1l: "Quốc tịch",
+        c2: has("DIA_CHI_CSLT") ? "DIA_CHI_CSLT" : null, c2l: "Cơ sở lưu trú",
+        c3: "__NN_HAN", c3l: "Hạn tạm trú",
+        mob: [has("QT_NN") ? ["QT_NN", "Quốc tịch"] : null, has("DIA_CHI_CSLT") ? ["DIA_CHI_CSLT", "Cơ sở lưu trú"] : null].filter(Boolean)
+      };
+    }
     if (tableKey === "cosokd" && has("TEN_CO_SO")) {
       return {
         title: "TEN_CO_SO",
@@ -2557,7 +2814,7 @@
       if (rc === "chua_ro") t.push(`<span class="tag tg-grey" title="${CHUA_RO_NOTE}">⚠️ Chưa rõ nơi ở</span>`);
       else if (rc !== "co_o") t.push(`<span class="tag ${RES[rc].cls}" title="${RES[rc].note || ""}">${RES[rc].label}</span>`);
       if (natFlag(r)) t.push(`<span class="tag tg-warn" title="Họ tên/định danh có ký tự lạ — kiểm tra quốc tịch">⚠️ Kiểm tra quốc tịch</span>`);
-      else if (!isVNNationality(r.QUOC_TICH)) t.push(`<span class="tag tg-grey">${esc(r.QUOC_TICH)}</span>`);
+      else if (!isVNNationality(r.QUOC_TICH) && r.QUOC_TICH) t.push(`<span class="tag tg-grey">${esc(r.QUOC_TICH)}</span>`);
     } else if (tableKey === "doituong") {
       if (natFlag(r)) t.push(`<span class="tag tg-warn">⚠️ Kiểm tra quốc tịch</span>`);
       if (r.TINH_TRANG_QUAN_LY === "Đã kết thúc") t.push(`<span class="tag tg-grey">Đã kết thúc</span>`);
@@ -2566,7 +2823,15 @@
       if (n) t.push(`<span class="tag tg-red">${n} tiền án/sự</span>`);
     } else if (tableKey === "cosokd") {
       if (!isCosoProfileComplete(r)) t.push(`<span class="tag tg-warn">Thiếu hồ sơ</span>`);
+    } else if (tableKey === "nuocngoai") {
+      if (r.ROI_DI) t.push(`<span class="tag tg-grey">Đã rời đi</span>`);
+      else {
+        nnMoc(r).forEach(m => { if (m.d < 0) t.push(`<span class="tag tg-red" title="${esc(m.t)}">⚠️ ${m.s} – quá ${-m.d} ngày</span>`); else if (m.d <= NN_SOON) t.push(`<span class="tag tg-warn" title="${esc(m.t)}">⏳ ${m.s}${m.d === 0 ? " hôm nay" : ` – còn ${m.d} ngày`}</span>`); });
+        if (wRaw(warnByKey("nnhan"), "nuocngoai", r) && wConf(warnByKey("nnhan"), "nuocngoai", r)) t.push(`<span class="tag tg-grey">✓ Đã xử lý hạn</span>`);
+      }
+      if (nkOfNN(r)) t.push(`<span class="tag tg-ok">📍 Thuộc địa bàn</span>`);
     }
+    if (tableKey === "nhankhau" && isNNN(r)) t.push(`<span class="tag tg-blue">🌏 Người nước ngoài</span>`);
     return t.join("");
   }
 
@@ -2577,6 +2842,11 @@
       const kp = kpNorm(r.KP);
       const kv = areaOf(r);
       return [kp ? esc(kp) + (kv ? ` <span class="note">(${esc(kv)})</span>` : "") : "", ph].filter(Boolean).join("<br>") || "—";
+    }
+    if (key === "__NN_HAN") {
+      const m = nnMoc(r);
+      if (r.ROI_DI) return `<span class="note">Đã rời đi ${isoVN(r.ROI_DI)}</span>`;
+      return m.length ? m.map(x => `<span class="${x.d < 0 ? "nn-r" : x.d <= NN_SOON ? "nn-w" : ""}">${x.k === "vn" ? "VN" : "CSLT"}: ${isoVN(x.iso)}</span>`).join("<br>") : "—";
     }
     if (key === "__DIEN") {
       return esc(String(r.LOAI_DOI_TUONG || "Quản lý khác").replace("Quản lý theo diện ", "Diện ").replace("Quản lý khác", "Diện khác"));
@@ -2625,6 +2895,7 @@
       return docs.length ? `<div class="att-list">${docs.map((d, i) => attButtons("doc", r.id, i, d, true)).join("")}</div>` : "Chưa có tài liệu";
     }
     if (col.type === "noi_da_o") return ndoHtml(r);
+    if (col.type === "secret") { const v = String(raw || ""); return v ? `<span class="sec-v"><span class="pw-s" data-s="${esc(v)}">••••••</span><button class="ib" title="Hiện / ẩn mật khẩu" onclick="event.stopPropagation(); secToggle(this)">👁</button><button class="ib" title="Chép mật khẩu" onclick="event.stopPropagation(); secCopy(this)">⧉</button></span>` : "—"; }
     if (col.type === "yesno") return r[col.key] === "Có" ? `<span class="tag tg-red">💊 Có</span>` : `<span class="note">Không</span>`;
     if (col.type === "dien") {
       const d = r[col.key]; if (!d) return `<span class="note">Chưa nhập</span>`;
@@ -2670,7 +2941,7 @@
         return v === undefined || v === null || String(v).trim() === "";
       };
       const cell = c => `<div class="f"><div class="k">${esc(shortLabel(c.label))}</div><div class="v">${fieldHtml(tableKey, r, c)}</div></div>`;
-      const cols = (schema[tableKey] || []).filter(c => c.key !== sp.title && !isHiddenForRow(tableKey, c, r));
+      const cols = (schema[tableKey] || []).filter(c => c.key !== sp.title && !isHiddenForRow(tableKey, c, r) && !(tableKey === "nuocngoai" && NN_BOX_KEYS.has(c.key)));
       const full = cols.filter(c => !isEmpty(c)), empty = cols.filter(isEmpty);
       const hhBar = tableKey === "nhankhau" && isThuongTru(r) ? (hsctOf(r)
         ? `<div class="hh-bar"><button class="btn sm pri" onclick="openHousehold(${r.id})">🏠 Xem cả hộ (${householdMembers(hsctOf(r)).length} người)</button>${relSuggest(r).length ? `<button class="btn sm" onclick="openRelModal([${r.id}])">🔗 ${relSuggest(r).length} gợi ý quan hệ</button>` : ""}</div>`
@@ -2680,7 +2951,7 @@
       const henBar = DATA_TABS.includes(tableKey) ? `<div class="hh-bar"><button class="btn sm" onclick="henForRecord('${tableKey}', ${r.id})">⏰ Đặt hẹn</button>${henN.length ? `<span class="note">📅 ${henN.map(h => isoVN(h.when) + " – " + esc(h.text)).slice(0, 2).join(" · ")}</span>` : ""}</div>` : "";
       const wBar = warnBarHtml(tableKey, r);
       const ktB = tableKey === "nhankhau" || tableKey === "doituong" ? ktBarHtml(tableKey, r) : "";
-      detail = `<div class="detail">${wBar}${hhBar}${dsBar}${ktB}${henBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
+      detail = `<div class="detail">${nnBoxHtml(tableKey, r)}${wBar}${hhBar}${dsBar}${ktB}${henBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
     }
     return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
       <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
@@ -2706,7 +2977,7 @@
     const ageOK = tableKey === "nhankhau" || tableKey === "doituong";
     const sortOpts = [["random", tableKey === "cosokd" ? "🔥 Nguy cơ cao trước" : "🔀 Ngẫu nhiên"], ["new", "Mới nhất"], ["old", "Cũ nhất"], ["ten", "Tên A→Z"]]
       .concat(isNk ? [["ho", "Theo chủ hộ"], ["kp", "Theo KP"], ["han", "Hạn tạm trú"]] : []);
-    const ph = tableKey === "cosokd" ? "Tìm tên cơ sở, chủ, địa chỉ, SĐT…" : "Tìm họ tên, định danh, địa chỉ, SĐT…";
+    const ph = tableKey === "cosokd" ? "Tìm tên cơ sở, chủ, địa chỉ, SĐT…" : tableKey === "nuocngoai" ? "Tìm họ tên, hộ chiếu, quốc tịch, chủ nhà…" : "Tìm họ tên, định danh, địa chỉ, SĐT…";
     container.innerHTML = `
       ${currentTab === "vanban" ? `<div class="flt-h"><b>Nhóm văn bản</b></div>` : `<div class="flt-h"><span><b>Lọc nhanh</b><span class="note"> · bấm để lọc, bấm lại để bỏ</span></span></div>`}
       <div class="stats" id="lvStats"></div>
@@ -3123,13 +3394,15 @@
   }
 
   // gợi ý khi gõ: lấy từ dữ liệu đã nhập (mới nhất trước)
-  const SHARED_SUGGEST = { HKTT: ["nhankhau", "doituong"], NOI_O_HIEN_TAI: ["nhankhau", "doituong", "vb_ma_tuy", "vb_an_treo", "vb_thncd", "vb_sau_cai"], NOI_DKTT_CHU_CS: ["cosokd", "nhankhau"] };
+  const SHARED_SUGGEST = { HKTT: ["nhankhau", "doituong"], NOI_O_HIEN_TAI: ["nhankhau", "doituong"], NOI_DKTT_CHU_CS: ["cosokd", "nhankhau"], DIA_CHI_CSLT: ["nuocngoai", "nhankhau"], CHU_NHA: ["nuocngoai"] };
   function suggestValues(tableKey, key) {
     const seen = new Set(), out = [];
     const push = v => { const t = String(v || "").trim(); const k = foldVN(t); if (t && !seen.has(k)) { seen.add(k); out.push(t); } };
     if (key === "__QT") { COUNTRIES.forEach(push); return out; }
     if (key === "KP") (appCfg.khuVuc || []).forEach(x => push(x.kp));
     if (key === "KHU_VUC") (appCfg.khuVuc || []).forEach(x => push(x.ten));
+    if (key === "CB_PT") { nnCanBoList().forEach(push); return out; }
+    if (key === "QT_NN") COUNTRIES.filter(c => !/viet/.test(foldVN(c))).forEach(push);
     const tables = SHARED_SUGGEST[key] || [tableKey];
     tables.forEach(t => (db[t] || []).slice().sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)).forEach(r => { if (out.length < 300) push(r[key]); }));
     return out;
@@ -3225,6 +3498,9 @@
       if (c.type === "date") {
         return `<div class="form-field"><label>${lab}</label><input type="date" data-key="${c.key}" value="${esc(row[c.key] || "")}" /></div>`;
       }
+      if (c.type === "secret") {
+        return `<div class="form-field"><label>${lab}</label><div class="sec-in"><input type="password" data-key="${c.key}" value="${esc(row[c.key] || "")}" autocomplete="new-password" /><button type="button" class="ib" title="Hiện / ẩn" onclick="const i = this.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'">👁</button></div><span class="form-hint">Lưu trong dữ liệu đã mã hóa · không đưa vào file Excel xuất ra</span></div>`;
+      }
       let extra = "";
       if (c.key === "HKTT" || c.key === "NOI_O_HIEN_TAI") extra = `oninput="updateResidencyPreview()"`;
       if (c.key === "KHU_VUC" || c.key === "KP") extra = `oninput="onAreaInput(this)"`;
@@ -3232,7 +3508,7 @@
       if (isTitle) extra = `onchange="onNameChange(this); updateNatHint()" oninput="updateNatHint()"`;
       const listId = "dl_" + c.key;
       if (!lists.includes(c.key)) lists.push(c.key);
-      const wide = ["HKTT", "NOI_O_HIEN_TAI", "DIA_CHI", "NOI_DKTT_CHU_CS", "NOI_O_HIEN_TAI_CHU_CS", "GHI_CHU", "LY_DO_KET_THUC", "HO_TEN", "TEN_CO_SO"].includes(c.key);
+      const wide = ["DIA_CHI_CSLT", "HKTT", "NOI_O_HIEN_TAI", "DIA_CHI", "NOI_DKTT_CHU_CS", "NOI_O_HIEN_TAI_CHU_CS", "GHI_CHU", "LY_DO_KET_THUC", "HO_TEN", "TEN_CO_SO"].includes(c.key);
       return `<div class="form-field ${wide ? "full" : ""}"><label>${lab}</label><input type="text" data-key="${c.key}" value="${esc(row[c.key] || "")}" list="${listId}" autocomplete="off" ${extra} />${isTitle ? `<span class="form-hint" id="nameHint"></span>` : ""}</div>`;
   }
 
@@ -3328,7 +3604,7 @@
     }));
     return hits;
   }
-  const TABLE_NAME = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở kinh doanh", vb_ma_tuy: "VB · Ma túy", vb_an_treo: "VB · Án treo", vb_thncd: "VB · THNCĐ", vb_sau_cai: "VB · Sau cai" };
+  const TABLE_NAME = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở kinh doanh", nuocngoai: "Người nước ngoài" };
   const personName = (t, r) => r.HO_TEN || r.CHU_CO_SO || r.TEN_CO_SO || "(không tên)";
 
   function onIdInput(el, noAuto) {
@@ -4374,7 +4650,7 @@
   const isoVN = iso => iso ? iso.split("-").reverse().join("/") : "";
   const vnToIso = v => { const m = String(v || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ""); };
   const dayDiff = iso => Math.round((new Date(iso + "T00:00:00") - new Date(isoToday() + "T00:00:00")) / 86400000);
-  const TBL_LABEL = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở KD" };
+  const TBL_LABEL = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở KD", nuocngoai: "Người nước ngoài" };
   function refName(ref) {
     if (!ref || !ref.t) return "";
     const r = (db[ref.t] || []).find(x => x.id === ref.id); if (!r) return "(hồ sơ đã xóa)";
@@ -4399,6 +4675,11 @@
       if (!isCdk(r) || !r.NGAY_DEN_O) return;
       const iso = isoAdd(vnToIso(formatDateDDMMYYYY(r.NGAY_DEN_O)) || r.NGAY_DEN_O, 30); const dd = dayDiff(iso); if (dd > 7 || isNaN(dd)) return;
       out.push({ auto: true, when: iso, time: "", text: dd < 0 ? `Đã quá 30 ngày chưa đăng ký tạm trú (${-dd} ngày)` : `Đủ 30 ngày phải đăng ký tạm trú${dd === 0 ? " hôm nay" : ` sau ${dd} ngày`}`, ref: { t: "nhankhau", id: r.id }, kind: "Đăng ký tạm trú" });
+    });
+    (db.nuocngoai || []).forEach(r => {   // v6.2: người nước ngoài – trước 7 ngày và đúng ngày hết hạn (chưa xác nhận xử lý)
+      if (!wActive(warnByKey("nnhan"), "nuocngoai", r)) return;
+      nnMoc(r).forEach(m => { if (m.d < 0 || m.d > NN_SOON) return;
+        out.push({ auto: true, when: m.iso, time: "", text: `${m.t}${m.d === 0 ? " hôm nay" : ` sau ${m.d} ngày`}`, ref: { t: "nuocngoai", id: r.id }, kind: "Người nước ngoài" }); });
     });
     (db.doituong || []).forEach(r => {
       const s = dienStatus(r); if (!s || s.days > 30) return;
@@ -4444,7 +4725,7 @@
   function henOpenRef(t, id) {
     goSection(t);
     const r = (db[t] || []).find(x => x.id === id); if (!r) return;
-    filters.search = String(r.DINH_DANH || r.HO_TEN || r.TEN_CO_SO || ""); const si = document.getElementById("lvQ"); if (si) si.value = filters.search;
+    filters.search = String(r.DINH_DANH || r.SO_HO_CHIEU || r.HO_TEN || r.TEN_CO_SO || ""); const si = document.getElementById("lvQ"); if (si) si.value = filters.search;
     expandedIds.add(id); listPage = 1; updateList();
   }
   // ----- tạo / sửa hẹn -----
@@ -4692,6 +4973,9 @@
     { key: "doithe", q: "doithe", label: "Đến tuổi đổi thẻ căn cước", tables: ["nhankhau"], mode: "track",
       raw: (t, r) => Boolean(doiTheInfo(r)), sig: (t, r) => { const x = doiTheInfo(r); return x ? String(x.age) : ""; },
       why: (t, r) => (doiTheInfo(r) || {}).text || "", btn: "✓ Đã nhắc đổi thẻ", done: "Đã nhắc đổi thẻ" },
+    { key: "nnhan", q: "nnviec", label: "Hạn tạm trú người nước ngoài", tables: ["nuocngoai"], mode: "hide",
+      raw: (t, r) => nnSoon(r) || nnOver(r), sig: (t, r) => [r.DK_DEN || "", r.HAN_VN || ""].join("|"),
+      why: (t, r) => nnWhy(r), btn: "✓ Đã xử lý (đã nhắc / đã gia hạn)", done: "Đã xử lý hạn tạm trú" },
     { key: "ktqh", q: "ktqh", label: "Quá hạn kiểm tra", tables: ["nhankhau", "doituong"], mode: "action", noBulk: true,
       raw: (t, r) => ktState(t, r).over, isConf: () => false,
       why: (t, r) => { const s = ktState(t, r); return `Lần gần nhất ${isoVN(s.last)} · đã ${s.ago} ngày (mốc ${s.limit} ngày)`; },
@@ -5590,7 +5874,7 @@
   const QG = {
     nhankhau: {
       main: [
-        { id: "loai", label: "🏠 Loại cư trú", subs: ["tt", "tam", "chuadk"], color: "#6b8fd6" },
+        { id: "loai", label: "🏠 Loại cư trú", subs: ["tt", "tam", "chuadk", "nnn"], color: "#6b8fd6" },
         { id: "thucte", label: "📍 Thực tế cư trú", subs: ["res:co_o", "res:trong_xa", "res:ngoai_xa", "res:di_tinh", "res:xuat_canh", "res:cha_cnbb", "res:chua_ro"], color: "#79a98a" },
         { id: "lqdt", label: "🔴 Liên quan đối tượng", subs: ["isdt", "hhdt"], color: "#d27d72", hide0: true },
         { id: "kt", label: "📋 Kiểm tra", subs: ["kthn", "ktqh", "ktchua"], color: "#2f6f6b" },
@@ -5617,12 +5901,20 @@
         { id: "pc", label: "🔥 PCCC", subs: ["pc:do", "pc:cam", "pc:vang", "pc:none", "pc:unconf"], color: "#e09a4a" },
         { id: "viec", label: "⚠️ Việc cần làm", subs: ["idflag", "yobflag"], color: "#d27d72", xn: true }
       ]
+    },
+    nuocngoai: {
+      main: [
+        { id: "tt", label: "🌏 Tình trạng", subs: ["nndang", "nnmine", "nnroi"], color: "#79a98a" },
+        { id: "qt", label: "🏳 Quốc tịch", qt: true, color: "#8a7fb8", hide0: true },
+        { id: "viec", label: "⚠️ Hạn tạm trú", subs: ["nnviec", "nnsap", "nnhet"], color: "#d27d72", xn: true }
+      ]
     }
   };
   const qKey = g => g.key || "g:" + g.id;
   function qGroup(t, id) { const L = QG[t]; return L ? (L.main || []).concat(L.low || []).find(g => g.id === id) : null; }
   function qSubs(t, g) {
     if (!g) return [];
+    if (g.qt) return [...new Set((db[t] || []).map(r => String(r.QT_NN || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")).map(v => "qt:" + v);
     if (g.dien) {   // các diện cụ thể đang có trong loại này
       const set = new Set();
       (db[t] || []).forEach(r => { if (quickMatch(t, g.key, r) && r.DIEN && r.DIEN.cu_the) set.add(r.DIEN.cu_the); });
@@ -6017,7 +6309,7 @@
     if (document.getElementById("dbModal").classList.contains("open")) renderDb();
     toast(`✓ Đã chuyển ${n} người sang “Đã từng cư trú” · bấm ↩ Hoàn tác nếu nhầm`);
   }
-  function nkMoveOut(ids, d) {
+  function nkMoveOut(ids, d, noPersist) {
     const now = Date.now(); let n = 0;
     ids.forEach(id => {
       const i = (db.nhankhau || []).findIndex(r => r.id === id); if (i < 0) return;
@@ -6033,7 +6325,7 @@
       if (tombstones.nkcu) delete tombstones.nkcu[String(id)];
       n++;
     });
-    persist();
+    if (!noPersist) persist();
     return n;
   }
   function nkcuRestore(id) {
@@ -7260,7 +7552,10 @@
     const r = (db[tKey] || []).find(x => x.id === id);
     if (!r) return;
     if (!confirm(`Xóa hồ sơ “${personName(tKey, r)}”?`)) return;
+    const nnLink = tKey === "nuocngoai" ? nkOfNN(r) : null;
+    const nnAlso = nnLink ? confirm(`“${r.HO_TEN || ""}” đang có trong Nhân khẩu.\n\nOK = xóa luôn bên Nhân khẩu\nHủy = giữ lại bên Nhân khẩu`) : false;
     pushUndoSnapshot("Xóa 1 hồ sơ");
+    if (nnLink) { if (nnAlso) { addTombstones("nhankhau", [nnLink.id]); db.nhankhau = db.nhankhau.filter(x => x.id !== nnLink.id); } else { delete nnLink.NNN_ID; nnLink.updatedAt = Date.now(); } }
     addTombstones(tKey, [id]);
     db[tKey] = db[tKey].filter(x => x.id !== id);
     selectedRowIds.delete(id);
@@ -7809,7 +8104,7 @@
     Notification.requestPermission().then(perm => toast(perm === "granted" ? "Đã bật thông báo trình duyệt" : "Thông báo chưa được cấp quyền"));
   }
   function openMissingRecord(tableKey, recordId) {
-    if (tableKey.startsWith("vb_")) { activeVbGroup = tableKey; goSection("vanban"); }
+    if (String(tableKey).startsWith("vb_")) return;
     else goSection(tableKey);
     openEditModal(recordId, tableKey);
   }
@@ -7877,7 +8172,7 @@
 
   // ----- Tiện ích: Quản lý cột -----
   let colMgrTable = "nhankhau";
-  const COL_TABLES = [["nhankhau", "Nhân khẩu"], ["doituong", "Đối tượng"], ["cosokd", "Cơ sở kinh doanh"], ["vb_ma_tuy", "VB · Ma túy"], ["vb_an_treo", "VB · Án treo"], ["vb_thncd", "VB · THNCĐ"], ["vb_sau_cai", "VB · Sau cai"]];
+  const COL_TABLES = [["nhankhau", "Nhân khẩu"], ["doituong", "Đối tượng"], ["cosokd", "Cơ sở kinh doanh"], ["nuocngoai", "Người nước ngoài"]];
   const LOCKED_KEYS = ["HO_TEN", "LOAI_CU_TRU", "TEN_CO_SO"];
   const TYPE_NAME = { text: "Chữ", select: "Chọn", dob_ddmmyyyy: "Ngày sinh", date: "Ngày", id12: "Định danh 12 số", phone: "Số điện thoại", auto_age: "Tự tính", auto_residency_status: "Tự tính", auto_area: "Tự tính", multi_tien_an: "Danh sách", subject_docs: "Tài liệu", license_doc: "Giấy phép", noi_da_o: "Danh sách", yesno: "Có / Không", dien: "Diện quản lý", pccc: "PCCC" };
   function colMgrHtml() {
@@ -8372,7 +8667,7 @@ ${qrMatrix.toString()}
 
   function normalizeAllNames() {
     pushUndoSnapshot("Chuẩn hóa toàn bộ Họ Tên");
-    ["nhankhau", "doituong", ...VAN_BAN_GROUPS.map(g => g.key)].forEach(tbl => {
+    ["nhankhau", "doituong", "nuocngoai"].forEach(tbl => {
       (db[tbl] || []).forEach(r => {
         const before = (r.HO_TEN || "") + "|" + (r.CHU_HO || "");
         if (r.HO_TEN) r.HO_TEN = normalizeTitleCase(r.HO_TEN);
@@ -8763,7 +9058,7 @@ ${qrMatrix.toString()}
 
   // dữ liệu 1 mục → 1 trang tính
   function buildSheet(tableKey, rows, name) {
-    const cols = (schema[tableKey] || []);
+    const cols = (schema[tableKey] || []).filter(c => c.type !== "secret");   // v6.2: không xuất mật khẩu
     const spec = [{ h: "STT", w: 6, t: "n" }].concat(cols.map(c => {
       const h = c.label.replace(" (Tự động)", "");
       const t = c.type === "dob_ddmmyyyy" || c.type === "date" ? "d" : (c.type === "id12" || c.type === "phone" || c.type === "select" || c.type === "yesno") ? "c" : c.type === "auto_age" ? "n" : "s";
@@ -8783,7 +9078,7 @@ ${qrMatrix.toString()}
     ktExportCols(tableKey, rows, spec, data);
     return { name, cols: spec, rows: data };
   }
-  const SHEET_NAME = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở kinh doanh", vb_ma_tuy: "VB - Ma túy", vb_an_treo: "VB - Án treo", vb_thncd: "VB - THNCĐ", vb_sau_cai: "VB - Sau cai" };
+  const SHEET_NAME = { nhankhau: "Nhân khẩu", doituong: "Đối tượng", cosokd: "Cơ sở kinh doanh", nuocngoai: "Người nước ngoài" };
 
   function exportCurrentFilteredExcel() {
     const tKey = getActiveDataKey();
@@ -8803,6 +9098,7 @@ ${qrMatrix.toString()}
     if (/^tam( tru)?$/.test(s)) return "Tạm trú";
     if (/^chua (dang ky|dk)/.test(s)) return CDK;
     if (/^thuong( tru)?$/.test(s)) return "Thường trú";
+    if (/nuoc ngoai|^nnn$/.test(s)) return "Người nước ngoài";
     return "";
   }
 
@@ -8839,7 +9135,20 @@ ${qrMatrix.toString()}
     NGAY_KIEM_TRA: ["ngay kiem tra", "kiem tra"],
     GHI_CHU: ["ghi chu", "note", "luu y"],
     SO_VAN_BAN: ["so van ban", "so quyet dinh", "so qd", "quyet dinh so", "so ban an", "van ban"],
-    NGAY_BAN_HANH: ["ngay ban hanh", "ngay ky", "ngay quyet dinh", "ngay qd"]
+    NGAY_BAN_HANH: ["ngay ban hanh", "ngay ky", "ngay quyet dinh", "ngay qd"],
+    // v6.2: người nước ngoài (theo danh sách tải từ trang khai báo tạm trú)
+    QT_NN: ["quoc tich"],
+    SO_HO_CHIEU: ["so ho chieu", "ho chieu", "so hc", "passport", "so giay to"],
+    NGAY_DEN: ["ngay den", "ngay nhap canh", "nhap canh"],
+    DK_TU: ["thoi gian du kien tam tru tai cslt", "thoi gian du kien tam tru tai co so luu tru", "thoi gian du kien tam tru", "du kien tam tru", "tam tru tu ngay"],
+    DK_DEN: ["tam tru den ngay", "du kien den ngay"],
+    HAN_VN: ["thoi han duoc phep tam tru tai viet nam", "thoi han duoc phep tam tru", "han tam tru tai viet nam"],
+    DIA_CHI_CSLT: ["dia chi co so luu tru", "dia chi cslt", "co so luu tru", "cslt"],
+    CB_PT: ["khu vuc", "can bo phu trach", "phu trach", "nguoi phu trach"],
+    CHU_NHA: ["chu nha", "chu co so luu tru", "chu cslt", "chu ho"],
+    NGUOI_NHAP: ["nguoi nhap", "nguoi khai bao", "nguoi khai"],
+    TAI_KHOAN: ["tai khoan", "ten dang nhap", "tai khoan dang nhap"],
+    MAT_KHAU: ["mat khau", "password"]
   };
   const TYPE_SYN = {
     id12: ["so dinh danh", "dinh danh", "so dinh danh ca nhan", "ma dinh danh", "ddcn", "so ddcn", "cccd", "so cccd", "can cuoc", "can cuoc cong dan", "so can cuoc", "so the can cuoc", "cmnd", "so cmnd", "cmnd cccd", "cccd cmnd", "so cmnd cccd", "so cccd cmnd", "so giay to tuy than", "giay to tuy than", "so cc"],
@@ -8999,6 +9308,10 @@ ${qrMatrix.toString()}
       let any = false;
       Object.entries(a.map).forEach(([ci, key]) => {
         const c = byKey[key]; if (!c) return;
+        if (tableKey === "nuocngoai" && key === "DK_TU" && byKey.DK_DEN) {   // "dd/mm/yyyy - dd/mm/yyyy" → 2 ngày
+          const two = nnSplitRange(cells[ci]);
+          if (two) { item.DK_TU = convertValue(c, two[0]); if (!item.DK_DEN) item.DK_DEN = convertValue(byKey.DK_DEN, two[1]); any = true; return; }
+        }
         const v = convertValue(c, cells[ci]);
         if (v) { any = true; if (!item[key]) item[key] = v; }
       });
