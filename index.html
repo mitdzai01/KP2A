@@ -847,6 +847,7 @@
   <div id="appBg" class="app-bg" hidden></div>
 
   <!-- ===================== v6.4: MENU ===================== -->
+  <datalist id="dlDocT"></datalist>
   <div class="nv-ov" onclick="navClose()"></div>
   <nav id="nav" class="nav" aria-label="Menu chính"></nav>
   <div id="navTip" class="nv-tip" role="tooltip" hidden></div>
@@ -1615,16 +1616,17 @@
     const i = L.findIndex(x => foldVN(x) === k); if (i >= 0) L.splice(i, 1);
     L.unshift(t); if (L.length > 80) L.length = 80; appCfg.updatedAt = Date.now();
   }
-  // gợi ý: tên đã nhớ (mới dùng trước) + tên mục đã có trong dữ liệu, dùng nhiều trước
+  // v6.4.1: gợi ý = tên của MỌI tài liệu / mục đã có (kể cả đang nhập, chưa lưu), dùng nhiều xếp trước, rồi tới tên đã nhớ.
+  // Các cách viết chỉ khác hoa thường / dấu / khoảng trắng → chỉ hiện cách viết được dùng nhiều nhất.
   function docTitleSuggest() {
-    const cnt = new Map();
-    (db.doituong || []).forEach(r => (r.TAI_LIEU_LUU_TRU || []).forEach(d => { if (d && d.empty_at) { const t = String(d.title || "").trim(); if (t) cnt.set(t, (cnt.get(t) || 0) + 1); } }));
-    const seen = new Set(), out = [];
-    const push = t => { const k = foldVN(t); if (t && !seen.has(k)) { seen.add(k); out.push(t); } };
-    docTitleMem().forEach(push);
-    [...cnt.entries()].sort((a, b) => b[1] - a[1]).forEach(([t]) => push(t));
-    return out;
+    const m = new Map(), key = t => foldVN(t).replace(/\s+/g, " ").trim();
+    const add = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); if (!t) return; const k = key(t); let e = m.get(k); if (!e) m.set(k, e = { n: 0, f: new Map() }); e.n += n; e.f.set(t, (e.f.get(t) || 0) + n); };
+    (db.doituong || []).forEach(r => (r.TAI_LIEU_LUU_TRU || []).forEach(d => d && add(d.title, 1)));
+    (draftSubjectDocs || []).forEach(d => d && add(d.title, 0.01));
+    docTitleMem().forEach(t => add(t, 0));
+    return [...m.values()].sort((x, y) => y.n - x.n).map(e => [...e.f.entries()].sort((x, y) => y[1] - x[1])[0][0]);
   }
+  function docTitleDl() { document.getElementById("dlDocT").innerHTML = docTitleSuggest().map(t => `<option value="${esc(t)}">`).join(""); }
   const docHasFile = d => Boolean(d) && docPages(d).length > 0;
   let _sdNewOpen = false;
   function sdNewToggle(on) { _sdNewOpen = on; renderSubjectDocsList(); if (on) setTimeout(() => { const i = document.getElementById("sdNewT"); if (i) i.focus(); }, 30); }
@@ -1636,11 +1638,15 @@
     docTitleRemember(t); formDirty = true; _sdNewOpen = false;
     renderSubjectDocsList(); renderTienAnRows(); toast(`Đã tạo mục “${t}” – gắn file khi có`);
   }
+  let _sdRen = "";    // uid của mục đang đổi tên
   function sdRename(idx) {
-    const d = draftSubjectDocs[idx]; if (!d) return;
-    const v = prompt("Đổi tên mục:", d.title || ""); if (v === null) return;
-    const t = v.trim(); if (!t) return;
-    d.title = t; docTitleRemember(t); formDirty = true; renderSubjectDocsList(); renderTienAnRows();
+    ensureDocUids(); const d = draftSubjectDocs[idx]; if (!d) return;
+    _sdRen = d.uid; renderSubjectDocsList(); setTimeout(() => { const i = document.getElementById("sdRenT"); if (i) i.focus(); }, 30);
+  }
+  function sdRenEnd(ok) {
+    const d = draftSubjectDocs.find(x => x.uid === _sdRen), t = String((document.getElementById("sdRenT") || {}).value || "").trim(); _sdRen = "";
+    if (ok && d && t) { d.title = t; docTitleRemember(t); formDirty = true; }
+    renderSubjectDocsList(); renderTienAnRows();
   }
   function sdDelete(idx) {
     const d = draftSubjectDocs[idx]; if (!d) return;
@@ -1660,11 +1666,15 @@
     formDirty = true; renderSubjectDocsList(); renderTienAnRows(); toast(`Đã gắn file vào “${d.title || ""}”`);
   }
   function sdNewHtml() {
-    return _sdNewOpen ? `<div class="sd-new"><datalist id="dlDocT">${docTitleSuggest().map(t => `<option value="${esc(t)}">`).join("")}</datalist>
+    if (_sdNewOpen || _sdRen) docTitleDl();
+    return _sdNewOpen ? `<div class="sd-new">
       <input type="text" id="sdNewT" list="dlDocT" placeholder="Tên mục, vd Quyết định đưa vào diện quản lý" onkeydown="if (event.key === 'Enter') { event.preventDefault(); sdNewSave(); }" />
       <button type="button" class="btn sm pri" onclick="sdNewSave()">Tạo</button><button type="button" class="btn sm" onclick="sdNewToggle(false)">Hủy</button></div>` : "";
   }
   function sdEmptyRowHtml(doc, idx) {
+    if (_sdRen && doc.uid === _sdRen) return `<div class="doc-row2 sd-empty"><div class="note">Đổi tên mục “${esc(doc.title || "")}”</div><div class="sd-new">
+      <input type="text" id="sdRenT" list="dlDocT" placeholder="Chọn tên có sẵn hoặc gõ tên mới" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); sdRenEnd(true); }" />
+      <button type="button" class="btn sm pri" onclick="sdRenEnd(true)">Lưu tên</button><button type="button" class="btn sm" onclick="sdRenEnd(false)">Hủy</button></div></div>`;
     return `<div class="doc-row2 sd-empty">
       <div class="dr-t"><b>📁 ${esc(doc.title || "Mục chưa đặt tên")}</b> <span class="tag tg-warn">Chưa có file</span></div>
       <div class="dr-foot"><span></span><div class="action-group">
@@ -1674,7 +1684,7 @@
   // Tiện ích: xóa bớt tên mục đã nhớ
   function docTitleMgrHtml() {
     const L = docTitleMem();
-    return `<div class="box"><h3>📁 Tên mục tài liệu đã nhớ</h3><p class="note">Dùng để gợi ý khi bấm “＋ Tạo mục” trong Tài liệu lưu trữ. Bấm ✕ để bỏ tên không cần.</p>
+    return `<div class="box"><h3>📁 Tên mục tài liệu đã nhớ</h3><p class="note">Dùng để gợi ý khi bấm “＋ Tạo mục” trong Tài liệu lưu trữ. Tên của các tài liệu đang có trong hồ sơ luôn được gợi ý. Bấm ✕ để bỏ tên không cần.</p>
       <div class="dtm">${L.length ? L.map((t, i) => `<span class="dtm-i">${esc(t)}<button class="ib" title="Bỏ" onclick="docTitleDel(${i})">✕</button></span>`).join("") : `<span class="note">Chưa có tên nào.</span>`}</div>
       <div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" onclick="docTitleReset()">↺ Khôi phục danh sách mặc định</button></div></div>`;
   }
@@ -2960,7 +2970,7 @@
     renderHomeQuick();
     renderHomeToday();
     renderPcdCard();
-    document.getElementById("homeFoot").textContent = `Bản v6.4 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v6.4.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   let _homeT = 0;
@@ -4344,7 +4354,7 @@
       if (!it.chx && it.ngay_chap_hanh_xong) it.chx = isoToVN(it.ngay_chap_hanh_xong);
       delete it.ban_an; delete it.ngay_chap_hanh; delete it.ngay_chap_hanh_xong;
     }
-    if (!it.loai) it.loai = "Tiền án";
+    if (!it.loai && !it._lk) it.loai = "Tiền án";
     return it;
   }
   function taSentence(it) {
@@ -4352,7 +4362,28 @@
     const tail = [it.toi_danh, it.hinh_phat, it.tu ? "chấp hành từ " + it.tu : "", it.chx ? "chấp hành xong " + it.chx : ""].filter(Boolean);
     return head + (tail.length ? " · " + tail.join(" · ") : "");
   }
-  const taEmpty = it => !["so", "co_quan", "ngay", "toi_danh", "hinh_phat", "tu", "chx", "doc"].some(k => String(it[k] || "").trim());
+  const TA_LOAI = ["Tiền án", "Tiền sự"];
+  const taKhac = it => Boolean(it._lk) || !TA_LOAI.includes(it.loai);
+  function taLoaiSet(idx, v) {
+    const it = draftTienAn[idx]; formDirty = true;
+    if (v === "__khac") { it._lk = true; it.loai = ""; } else { delete it._lk; it.loai = v; }
+    renderTienAnRows();
+    if (v === "__khac") { const i = document.querySelector(`[data-ta="lkt"][data-i="${idx}"]`); if (i) i.focus(); }
+  }
+  // tên loại đã nhập ở mọi hồ sơ, dùng nhiều xếp trước
+  function taLoaiList() {
+    const m = new Map(), add = it => { const t = String(it && it.loai || "").trim(); if (!t || TA_LOAI.includes(t)) return; const k = foldVN(t), e = m.get(k); if (e) e.n++; else m.set(k, { t, n: 1 }); };
+    (db.doituong || []).forEach(r => { if (r.id !== editingId) (r.TIEN_AN_TIEN_SU || []).forEach(add); }); draftTienAn.forEach(add);
+    return [...m.values()].sort((a, b) => b.n - a.n).map(e => e.t);
+  }
+  // chọn "Khác…" mà chưa nhập tên → mở lại dòng đó, báo và dừng
+  function taLoaiMissing() {
+    const i = draftTienAn.findIndex(it => !taEmpty(it) && taKhac(it) && !String(it.loai || "").trim()); if (i < 0) return false;
+    draftTienAn[i]._open = true; renderTienAnRows();
+    const el = document.querySelector(`[data-ta="lkt"][data-i="${i}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); }
+    toast("Hãy nhập tên loại (đã chọn “Khác…”)"); return true;
+  }
+  const taEmpty = it => !(taKhac(it) && String(it.loai || "").trim()) && !["so", "co_quan", "ngay", "toi_danh", "hinh_phat", "tu", "chx", "doc"].some(k => String(it[k] || "").trim());
   const taDateKey = it => { const m = String(it.ngay || it.tu || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + m[2].padStart(2, "0") + m[1].padStart(2, "0") : "99999999"; };
   function taCoQuanList() {
     const set = new Set();
@@ -4372,6 +4403,7 @@
     taSet(idx, k, el.value);
   }
   function taToggle(idx, open) {
+    if (!open && !taEmpty(draftTienAn[idx]) && taLoaiMissing()) return;
     if (!open && taEmpty(draftTienAn[idx])) { draftTienAn.splice(idx, 1); }
     else draftTienAn[idx]._open = open;
     renderTienAnRows();
@@ -4400,9 +4432,9 @@
       return;
     }
     const cq = taCoQuanList();
-    wrap.innerHTML = `<datalist id="dlTaVb">${TA_VB.map(v => `<option value="${esc(v)}">`).join("")}</datalist><datalist id="dlTaCq">${cq.map(v => `<option value="${esc(v)}">`).join("")}</datalist>` +
+    wrap.innerHTML = `<datalist id="dlTaVb">${TA_VB.map(v => `<option value="${esc(v)}">`).join("")}</datalist><datalist id="dlTaLoai">${taLoaiList().map(v => `<option value="${esc(v)}">`).join("")}</datalist><datalist id="dlTaCq">${cq.map(v => `<option value="${esc(v)}">`).join("")}</datalist>` +
       draftTienAn.map((it, idx) => {
-        taNorm(it);
+        taNorm(it); if (taKhac(it)) it._lk = true;
         const di = taDocIdx(it.doc);
         const docBtn = di >= 0 && docHasFile(draftSubjectDocs[di]) ? `<button type="button" class="ib" title="Mở file để đối chiếu" onclick="openViewer('ddoc', null, ${di})">📄</button>` : `<span class="tag tg-warn">⚠️ Chưa có file</span>`;
         if (!it._open) {
@@ -4415,7 +4447,8 @@
         const dt = (k, ph) => `<input type="text" inputmode="numeric" placeholder="${ph}" value="${esc(it[k] || "")}" oninput="taDateInput(this, ${idx}, '${k}')" maxlength="10" />`;
         return `<div class="ta-card open">
           <div class="ta-grid">
-            <label>Loại<select onchange="taSet(${idx}, 'loai', this.value)"><option ${it.loai === "Tiền án" ? "selected" : ""}>Tiền án</option><option ${it.loai === "Tiền sự" ? "selected" : ""}>Tiền sự</option></select></label>
+            <label>Loại<select data-ta="loai" onchange="taLoaiSet(${idx}, this.value)">${TA_LOAI.map(v => `<option value="${v}" ${!taKhac(it) && it.loai === v ? "selected" : ""}>${v}</option>`).join("")}<option value="__khac" ${taKhac(it) ? "selected" : ""}>Khác…</option></select></label>
+            ${taKhac(it) ? `<label>Tên loại${inp("loai", "vd Khởi tố bị can", `list="dlTaLoai" data-ta="lkt" data-i="${idx}" autocomplete="off" maxlength="80"`)}</label>` : ""}
             <label>Văn bản${inp("vb", "Bản án / Quyết định / Giấy chứng nhận…", 'list="dlTaVb"')}</label>
             <label>Số${inp("so", "vd 125/2020/HS-ST")}</label>
             <label>Do (cơ quan)${inp("co_quan", "vd TAND Quận Gò Vấp", 'list="dlTaCq"')}</label>
@@ -4439,6 +4472,7 @@
       }).join("");
   }
   function addTienAnRow() {
+    if (taLoaiMissing()) return;
     draftTienAn.forEach(it => { if (!taEmpty(it)) it._open = false; });
     draftTienAn = draftTienAn.filter(it => !taEmpty(it));
     draftTienAn.push({ loai: "Tiền án", vb: "Bản án", so: "", co_quan: "", ngay: "", toi_danh: "", hinh_phat: "", chx: "", doc: "", _open: true });
@@ -4453,7 +4487,7 @@
     ensureDocUids();
     const list = draftTienAn.map(it => taNorm(Object.assign({}, it))).filter(it => !taEmpty(it));
     list.forEach(it => {
-      delete it._open;
+      delete it._open; delete it._lk; it.loai = String(it.loai).trim();
       if (it.doc && taDocIdx(it.doc) < 0) it.doc = "";
       const d = it.doc ? draftSubjectDocs[taDocIdx(it.doc)] : null;
       if (d && d._autoTitle) d.title = taDocTitle(it);
@@ -4811,7 +4845,7 @@
     docAdd = { items, merge: true, mergeTitle: draftSubjectDocs[idx].title || "", target: idx };
     openDocAdd();
   }
-  function openDocAdd() { renderDocAdd(); document.getElementById("docAddModal").classList.add("open"); }
+  function openDocAdd() { docTitleDl(); renderDocAdd(); document.getElementById("docAddModal").classList.add("open"); }
   function closeDocAdd() { document.getElementById("docAddModal").classList.remove("open"); docAdd = null; }
   function renderDocAdd() {
     const a = docAdd; if (!a) return;
@@ -4826,14 +4860,14 @@
       return `<div class="da-row">
         <div class="da-th">${isImgType(x.type) ? `<img src="${x.data}" alt="" />` : `<span>📄</span>`}</div>
         <div class="da-main">
-          ${inMerge ? `<b>Trang ${a.items.slice(0, i + 1).filter(y => isImgType(y.type)).length + (a.target !== null ? docPages(draftSubjectDocs[a.target]).length : 0)}</b>` : `<input type="text" value="${esc(x.title)}" placeholder="Tên tài liệu" oninput="docAdd.items[${i}].title = this.value" />`}
+          ${inMerge ? `<b>Trang ${a.items.slice(0, i + 1).filter(y => isImgType(y.type)).length + (a.target !== null ? docPages(draftSubjectDocs[a.target]).length : 0)}</b>` : `<input type="text" value="${esc(x.title)}" placeholder="Tên tài liệu" list="dlDocT" autocomplete="off" onfocus="this.select()" oninput="docAdd.items[${i}].title = this.value" />`}
           <div class="note">${esc(x.name)} · ${fmtMB(attSizeMB({ file_data: x.data }))}</div>
         </div>
         <div class="da-b"><button type="button" class="ib" onclick="docAddMove(${i},-1)" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="ib" onclick="docAddMove(${i},1)" ${i === a.items.length - 1 ? "disabled" : ""}>↓</button><button type="button" class="ib del" onclick="docAdd.items.splice(${i},1); docAdd.items.length ? renderDocAdd() : closeDocAdd()">✕</button></div>
       </div>`;
     }).join("");
     document.getElementById("docAddBody").innerHTML = head +
-      (merged && a.target === null ? `<div class="form-field" style="margin-bottom:8px"><label>Tên tài liệu</label><input type="text" id="daMergeTitle" value="${esc(a.mergeTitle)}" placeholder="vd Bản án 1" oninput="docAdd.mergeTitle = this.value" /></div>` : "") +
+      (merged && a.target === null ? `<div class="form-field" style="margin-bottom:8px"><label>Tên tài liệu</label><input type="text" id="daMergeTitle" value="${esc(a.mergeTitle)}" placeholder="vd Bản án 1" list="dlDocT" autocomplete="off" onfocus="this.select()" oninput="docAdd.mergeTitle = this.value" /></div>` : "") +
       `<div class="da-list">${rows}</div>`;
     const others = a.items.length - imgs.length;
     document.getElementById("docAddOk").textContent = a.target !== null ? `Thêm ${a.items.length} trang` : merged ? (others ? `Thêm ${1 + others} tài liệu (1 bản ${imgs.length} trang)` : `Thêm 1 tài liệu (${imgs.length} trang)`) : `Thêm ${a.items.length} tài liệu`;
@@ -5110,14 +5144,14 @@
     const d = draftSubjectDocs[idx]; if (!d) return;
     docEd = { idx, title: d.title || "", isImg: docIsImages(d), pages: docPages(d).map(p => Object.assign({}, p)), sel: new Set(), splits: [], file: null };
     if (!docEd.isImg) docEd.file = { file_data: d.file_data, file_type: d.file_type, file_name: d.file_name };
-    renderDocEdit();
+    docTitleDl(); renderDocEdit();
     document.getElementById("docEditModal").classList.add("open");
   }
   function closeDocEdit() { document.getElementById("docEditModal").classList.remove("open"); docEd = null; }
   function renderDocEdit() {
     const e = docEd; if (!e) return;
     const body = document.getElementById("docEditBody");
-    let html = `<div class="form-field" style="margin-bottom:10px"><label>Tên tài liệu</label><input type="text" id="deTitle" value="${esc(e.title)}" oninput="docEd.title = this.value" /></div>`;
+    let html = `<div class="form-field" style="margin-bottom:10px"><label>Tên tài liệu</label><input type="text" id="deTitle" value="${esc(e.title)}" list="dlDocT" autocomplete="off" onfocus="this.select()" oninput="docEd.title = this.value" /></div>`;
     if (e.isImg) {
       html += `<div class="note" style="margin-bottom:6px">${e.pages.length} trang${e.splits.length ? ` · sẽ tách ra ${e.splits.length} tài liệu mới khi lưu` : ""}</div><div class="da-list">` +
         e.pages.map((p, i) => `<div class="da-row">
@@ -8161,6 +8195,7 @@
   function saveRecord() {
     const tKey = activeModalTableKey;
     const cols = schema[tKey] || [];
+    if (tKey === "doituong" && taLoaiMissing()) return;
     const inputs = document.querySelectorAll("#modalFormBody [data-key]");
     const record = editingId ? { ...(db[tKey] || []).find(r => r.id === editingId) } : { id: newId() };
     inputs.forEach(inp => { record[inp.dataset.key] = inp.type === "checkbox" ? (inp.checked ? "Có" : "") : inp.value.trim(); });
