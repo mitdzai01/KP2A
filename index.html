@@ -828,6 +828,26 @@
     .tiles { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
     .tile { border-radius: 20px; min-height: 138px; } .tile .ic { width: auto; height: auto; background: none; color: var(--pri); place-items: start; margin-bottom: 6px; } .tile .ic .nv-i { width: 27px; height: 27px; }
     .btn { border-radius: 12px; } .modal { border-radius: 22px; } .reminder-banner { border-radius: 18px; }
+    /* v6.5: chủ hộ + bảng thông tin nổi (dưới biểu mẫu Sửa z-index 30, trên danh sách) */
+    .ch-s { color: #c07f0a; font-size: 1.15em; line-height: 1; margin-right: 5px; }
+    .nm-b { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; } .nm-b:hover { color: var(--pri); text-decoration: underline; text-underline-offset: 3px; }
+    .hh-tags .tag { white-space: nowrap; } .hh-tags { flex: none; }
+    .tg-btn { font: inherit; font-size: 12px; border: 0; cursor: pointer; }
+    .hh-m { flex-wrap: wrap; } .hh-m .hh-tags, .hh-m .hh-tags .tag { max-width: none; } .hh-m .hh-mn { flex: 1 1 0; } .qh { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; } .qh select { width: 190px; max-width: 100%; height: 38px; padding: 0 8px; } .qh select.qh-e { color: var(--muted); border-style: dashed; } .qh input { flex: 1 1 130px; min-width: 0; height: 38px; } .qh-ok { border-style: dashed; }
+    .qh-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 10px 0; padding: 8px 12px; border-radius: 12px; background: var(--pri-soft); }
+    .hh-mh { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; background: #fbe9e6; border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; } .hh-mh > b { color: #a12a1e; } .hh-mh.ok { background: var(--pri-soft); } .hh-mh.ok > b { color: var(--pri); }
+    .peek { position: fixed; inset: 0; z-index: 27; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(16,40,40,.38); }
+    .peek.open { display: flex; } body.nav-on .peek { padding-left: calc(24px + var(--nw, 0px)); }
+    .pk { width: 780px; max-width: 100%; max-height: min(86vh, 860px); display: flex; flex-direction: column; background: var(--card); border-radius: 22px; box-shadow: 0 24px 60px rgba(12,44,46,.3); outline: none; }
+    .pk-h { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px 12px; border-bottom: 1px solid var(--line); } .pk-h .who { flex: 1; min-width: 0; } .pk-h .nm b { font-size: 18px; } .pk-h .cprow { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+    .pk-a { display: flex; gap: 6px; align-items: center; flex: none; } .pk-a .ib { width: 38px; height: 38px; }
+    .pk-b { overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px 20px; } .pk-b > .detail { border-top: 0; padding-top: 0; }
+    @media (max-width: 760px) {
+      .peek, body.nav-on .peek { align-items: flex-end; padding: 0; } .pk { width: 100%; max-height: 84dvh; border-radius: 22px 22px 0 0; } .pk-b { padding: 12px 16px calc(18px + var(--safe-b)); }
+      .pk-h { flex-wrap: wrap; padding: 14px 16px 10px; gap: 10px; } .pk-h .av { display: none; } .pk-h .av.av-img { display: block; width: 48px; height: 48px; }
+      .pk { position: relative; } .pk-h .who { flex: 1 1 100%; padding-right: 44px; } .pk-a { flex: 1 1 100%; justify-content: space-between; } .pk-h:has(.av-img) .who { flex: 1 1 0; } .pk-a .pk-x { position: absolute; right: 12px; top: 10px; width: 42px; height: 42px; }
+    }
+    @media print { .peek { display: none !important; } }
     /* tìm hồ sơ */
     #gsModal { align-items: flex-start; padding-top: max(8vh, var(--safe-t)); } .modal.gs { width: 620px; max-height: 76vh; } .gs .modal-header { gap: 8px; padding: 16px 18px 8px; } #gsQ { flex: 1; height: 48px; font-size: 16px; border-radius: 14px; }
     #gsList { gap: 4px; padding: 6px 18px 18px; align-content: start; }
@@ -934,6 +954,8 @@
     </div>
   </div>
 
+  <!-- ===================== v6.5: BẢNG THÔNG TIN NỔI ===================== -->
+  <div class="peek" id="peek"><div class="pk" role="dialog" aria-modal="true" aria-labelledby="pkName" tabindex="-1"><div class="pk-h" id="pkHead"></div><div class="pk-b" id="pkBody"></div></div></div>
   <div class="modal-backdrop" id="gsModal"><div class="modal gs" role="dialog" aria-label="Tìm hồ sơ">
     <div class="modal-header"><input type="search" id="gsQ" placeholder="Tìm họ tên, định danh, hộ chiếu, SĐT, địa chỉ" autocomplete="off" oninput="gsInput()" onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); gsRun(); gsPick(0); }" /><button class="ib" onclick="gsClose()" aria-label="Đóng">✕</button></div>
     <div class="modal-body" id="gsList"></div>
@@ -2566,9 +2588,13 @@
     h = Math.imul(h ^ (h >>> 16), 0xc2b2ae35);
     return (h ^ (h >>> 16)) >>> 0;
   }
+  const _mqhMemo = {};   // nhớ kết quả tới khi dữ liệu / cột thay đổi (gọi cho từng hồ sơ)
   function mqhKey(tableKey) {
-    const c = (schema[tableKey] || []).find(c => /\b(mqh|quan he)\b/.test(lblFold(c.label)));
-    return c ? c.key : null;
+    const m = _mqhMemo[tableKey]; if (m && m.ver === _searchCacheVersion && m.cols === schema[tableKey] && m.n === (schema[tableKey] || []).length) return m.v;
+    const L = (schema[tableKey] || []).filter(c => { const f = lblFold(c.label); return /\b(mqh|quan he)\b/.test(f) && !/\b(hon nhan|tinh trang)\b/.test(f); });
+    const c = L.find(c => /\bchu ho\b/.test(lblFold(c.label))) || L[0];
+    const v = c ? c.key : null; _mqhMemo[tableKey] = { ver: _searchCacheVersion, cols: schema[tableKey], n: (schema[tableKey] || []).length, v };
+    return v;
   }
   function householdKey(r) {
     const hs = String(r.SO_HSCT || "").trim();
@@ -2576,8 +2602,33 @@
     return (hs ? hs + "|" : "") + ch;
   }
   function isHouseHead(r, mk) {
-    if (mk && /chu ho/.test(foldVN(r[mk] || ""))) return true;
-    return foldVN(r.HO_TEN || "").trim() === foldVN(r.CHU_HO || "").trim() && Boolean(String(r.CHU_HO || "").trim());
+    if (mk && /^(la )?chu ho$/.test(nameKey(r[mk]))) return true;   // v6.5: "Con chủ hộ" không phải chủ hộ
+    return Boolean(nameKey(r.CHU_HO)) && nameKey(r.HO_TEN) === nameKey(r.CHU_HO);
+  }
+  function nameKey(v) { return foldVN(v || "").replace(/\s+/g, " ").trim(); }
+
+  // ----- v6.5: chỉ mục hộ (thường trú, cùng số HSCT) → ai là chủ hộ, ghi mấy tên chủ hộ -----
+  function hhIndex() {
+    return aggMemo("hhHeads", () => {
+      const mk = mqhKey("nhankhau"), m = new Map();
+      (db.nhankhau || []).forEach(r => {
+        const hs = isThuongTru(r) ? hsctOf(r) : ""; if (!hs) return;
+        let e = m.get(hs); if (!e) m.set(hs, e = { heads: [], names: new Map(), mem: [] });
+        e.mem.push(r); if (isHouseHead(r, mk)) e.heads.push(r);
+        const k = nameKey(r.CHU_HO); if (k) { const x = e.names.get(k) || { t: String(r.CHU_HO).trim(), n: 0 }; x.n++; e.names.set(k, x); }
+      });
+      m.forEach(e => { e.set = new Set(e.heads.map(r => r.id)); });
+      return m;
+    });
+  }
+  const hhOf = r => isThuongTru(r) && hsctOf(r) ? hhIndex().get(hsctOf(r)) || null : null;
+  const isHead = r => { const e = hhOf(r); return Boolean(e && e.set.has(r.id)); };
+  const headStar = r => isHead(r) ? `<span class="ch-s" role="img" aria-label="Chủ hộ" title="Chủ hộ">★</span>` : "";
+  const multiHead = r => { const e = hhOf(r); return Boolean(e && (e.heads.length > 1 || e.names.size > 1)); };
+  function multiHeadWhy(r) {
+    const e = hhOf(r); if (!e) return "";
+    if (e.heads.length > 1) return `${e.heads.length} người cùng ghi là chủ hộ: ${e.heads.map(x => x.HO_TEN).join(", ")}`;
+    return `Ghi tên chủ hộ khác nhau: ${[...e.names.values()].map(x => `${x.t} (${x.n} người)`).join(", ")}`;
   }
 
   // =========================================================================
@@ -2875,7 +2926,7 @@
     filters = emptyFilters();
     listPage = 1;
     selectedRowIds.clear();
-    expandedIds.clear();
+    expandedIds.clear(); document.getElementById("peek").classList.remove("open");
   }
 
   function goSection(tab, opts) {
@@ -2886,7 +2937,7 @@
     if (opts.area !== undefined) filters.area = opts.area;
     if (opts.kp) filters.kp = new Set([opts.kp]);
     if (!opts.noPush) {
-      try { history.pushState({ kp2a: "sec", tab }, ""); } catch (e) {}
+      try { history[history.state && history.state.kp2a === "peek" ? "replaceState" : "pushState"]({ kp2a: "sec", tab }, ""); } catch (e) {}
     }
     renderPage();
     window.scrollTo(0, 0);
@@ -2911,7 +2962,9 @@
     if (dvIsOpen()) { closeViewer(true); return; }
     if (isDrawerOpen()) { hideDrawer(); return; }
     if (document.getElementById("sheet").classList.contains("show")) { closeSheet(true); return; }
+    if (peekIsOpen()) { closePeek(true); return; }
     const st = e.state;
+    if (st && st.kp2a === "peek") return;
     if (st && st.kp2a === "sec" && SECTIONS[st.tab]) {
       currentTab = st.tab; resetSectionState(); renderPage(); window.scrollTo(0, 0);
     } else {
@@ -2970,7 +3023,7 @@
     renderHomeQuick();
     renderHomeToday();
     renderPcdCard();
-    document.getElementById("homeFoot").textContent = `Bản v6.4.1 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
+    document.getElementById("homeFoot").textContent = `Bản v6.5 · ${n(nk.length + dt.length + cs.length + vbTotal)} hồ sơ · 🔐 Dữ liệu được mã hóa và chỉ lưu trên máy này`;
   }
 
   let _homeT = 0;
@@ -3125,9 +3178,11 @@
       { key: "res:cha_cnbb", label: "Đang CHA/CNBB", n: c(r => getResidenceCode(r) === "cha_cnbb"), color: "#7a7368", hide0: true },
       { key: "doithe", label: "🪪 Đến tuổi đổi thẻ", n: c(r => wActive(warnByKey("doithe"), "nhankhau", r)), color: "#6b8fd6", hide0: true },
       { key: "nohsct", label: "⚠️ Thiếu số HSCT", n: c(missingHsct), color: "#e0b35a", hide0: true },
+      { key: "nhieuch", label: "⚠️ Hộ nhiều chủ hộ", n: c(r => wActive(warnByKey("nhieuch"), "nhankhau", r)), color: "#d27d72", hide0: true },
       { key: "cmnd9", label: "⚠️ CMND 9 số", n: c(r => cmndFlag("nhankhau", r)), color: "#d27d72", hide0: true },
       { key: "hhdt", label: "Hộ đối tượng", n: c(r => hhDtCount(r) > 0), color: "#e09a4a", hide0: true },
       { key: "isdt", label: "Là đối tượng", n: c(r => Boolean(dtOf(r))), color: "#d27d72", hide0: true },
+      { key: "noqh", label: "👪 Chưa có quan hệ với chủ hộ", n: c(qhMissing), color: "#8a7fb8", hide0: true },
       { key: "relflag", label: "🔗 Gợi ý quan hệ gia đình", n: c(r => relSuggest(r).length > 0), color: "#6b8fd6", hide0: true },
       { key: "res:chua_ro", label: "⚠️ Chưa rõ nơi ở", n: c(r => getResidenceCode(r) === "chua_ro"), color: "#b9b0a2" },
       { key: "natflag", label: "⚠️ Kiểm tra quốc tịch", n: c(natFlag), color: "#e0b35a", hide0: true },
@@ -3191,6 +3246,8 @@
   function quickMatch(tableKey, q, r) {
     if (!q) return true;
     if (q.startsWith("g:")) { const g = qGroup(tableKey, q.slice(2)); return g ? qSubs(tableKey, g).some(k => quickMatch(tableKey, k, r)) : true; }
+    if (q === "noqh") return tableKey === "nhankhau" && qhMissing(r);
+    if (q === "nhieuch") return wActive(warnByKey("nhieuch"), tableKey, r);
     if (q === "doithe") return wActive(warnByKey("doithe"), tableKey, r);
     if (q === "nnn") return isNNN(r);
     if (q === "nndang") return !r.ROI_DI;
@@ -3401,6 +3458,8 @@
       }
       if (nkOfNN(r)) t.push(`<span class="tag tg-ok">📍 Thuộc địa bàn</span>`);
     }
+    if (tableKey === "nhankhau" && wActive(warnByKey("nhieuch"), tableKey, r)) t.push(`<button class="tag tg-red tg-btn" title="${esc(multiHeadWhy(r))}" onclick="event.stopPropagation(); openHousehold(${r.id})">⚠️ Hộ nhiều chủ hộ</button>`);
+    if (tableKey === "nhankhau" && filters.quick === "noqh" && qhMissing(r)) t.push(`<button class="tag tg-blue tg-btn" data-qhopen onclick="event.stopPropagation(); ${hsctOf(r) ? `openHousehold(${r.id})` : `openEditModal(${r.id}, 'nhankhau')`}">👪 Chọn quan hệ</button>`);
     if (tableKey === "nhankhau" && isNNN(r)) t.push(`<span class="tag tg-blue">🌏 Người nước ngoài</span>`);
     return t.join("");
   }
@@ -3490,18 +3549,35 @@
 
   function renderItem(tableKey, r, sp) {
     const sel = selectedRowIds.has(r.id);
-    const open = expandedIds.has(r.id);
     const name = r[sp.title] || "(Chưa có tên)";
-    const subs = sp.subs.map(s => {
+    const subs = itemSubs(tableKey, r, sp);
+    const colsHtml = (cls, key, label) => key ? `<div class="${cls}"><div class="k">${esc(label)}</div><div class="v">${cellText(tableKey, r, key)}</div></div>` : `<div class="${cls}"></div>`;
+    return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
+      <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
+      ${avatarHtml(tableKey, r, name)}
+      <div class="who"><div class="nm"><b><button class="nm-b" data-act="detail" data-id="${r.id}" title="Xem thông tin">${tableKey === "nhankhau" ? headStar(r) : ""}${esc(name)}</button></b>${rowTags(tableKey, r)}</div>${subs ? `<div class="cprow">${subs}</div>` : ""}</div>
+      ${colsHtml("c1", sp.c1, sp.c1l)}
+      ${colsHtml("c2", sp.c2, sp.c2l)}
+      ${colsHtml("c3", sp.c3, sp.c3l)}
+      <div class="acts">
+        <button class="dt-btn" data-act="detail" data-id="${r.id}">Chi tiết</button>
+        <button class="ib dt-ic" data-act="detail" data-id="${r.id}" title="Xem chi tiết">▾</button>
+        <button class="ib" data-act="edit" data-id="${r.id}" title="Sửa">✎</button>
+        <button class="ib del" data-act="del" data-id="${r.id}" title="Xóa">🗑</button>
+      </div>
+    </div>`;
+  }
+  function itemSubs(tableKey, r, sp) {
+    return sp.subs.map(s => {
       const raw = r[s.k];
       let v = s.k && colOf(tableKey, s.k) && colOf(tableKey, s.k).type === "dob_ddmmyyyy" ? formatDateDDMMYYYY(raw) : String(raw || "").trim();
       if (!v) return "";
       const age = s.age ? calculateAge(raw) : "";
       return `<span>${s.pre || ""}${esc(v)}${age !== "" ? ` (${age}t)` : ""}</span>${s.copy ? copyBtn(v, s.cl || "") : ""}`;
     }).filter(Boolean).join(`<span style="opacity:.5">·</span>`);
-    const colsHtml = (cls, key, label) => key ? `<div class="${cls}"><div class="k">${esc(label)}</div><div class="v">${cellText(tableKey, r, key)}</div></div>` : `<div class="${cls}"></div>`;
-    let detail = "";
-    if (open) {
+  }
+  // nội dung chi tiết 1 hồ sơ (dùng cho bảng thông tin nổi)
+  function detailHtml(tableKey, r, sp) {
       const isEmpty = c => {
         if (["auto_age", "auto_residency_status"].includes(c.type)) return false;
         if (c.type === "auto_area") return !areaOf(r);
@@ -3521,24 +3597,39 @@
       const henBar = DATA_TABS.includes(tableKey) ? `<div class="hh-bar"><button class="btn sm" onclick="henForRecord('${tableKey}', ${r.id})">⏰ Đặt hẹn</button>${henN.length ? `<span class="note">📅 ${henN.map(h => isoVN(h.when) + " – " + esc(h.text)).slice(0, 2).join(" · ")}</span>` : ""}</div>` : "";
       const wBar = warnBarHtml(tableKey, r);
       const ktB = tableKey === "nhankhau" || tableKey === "doituong" ? ktBarHtml(tableKey, r) : "";
-      detail = `<div class="detail">${nnBoxHtml(tableKey, r)}${wBar}${hhBar}${dsBar}${ktB}${henBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
-    }
-    return `<div class="item ${sel ? "picked" : ""}" data-row="${r.id}">
-      <input type="checkbox" class="chk" ${sel ? "checked" : ""} data-pick="${r.id}" aria-label="Chọn hồ sơ" />
-      ${avatarHtml(tableKey, r, name)}
-      <div class="who"><div class="nm"><b>${esc(name)}</b>${rowTags(tableKey, r)}</div>${subs ? `<div class="cprow">${subs}</div>` : ""}</div>
-      ${colsHtml("c1", sp.c1, sp.c1l)}
-      ${colsHtml("c2", sp.c2, sp.c2l)}
-      ${colsHtml("c3", sp.c3, sp.c3l)}
-      <div class="acts">
-        <button class="dt-btn" data-act="detail" data-id="${r.id}">${open ? "Thu gọn ▴" : "Chi tiết ▾"}</button>
-        <button class="ib dt-ic" data-act="detail" data-id="${r.id}" title="${open ? "Thu gọn" : "Xem chi tiết"}">${open ? "▴" : "▾"}</button>
-        <button class="ib" data-act="edit" data-id="${r.id}" title="Sửa">✎</button>
-        <button class="ib del" data-act="del" data-id="${r.id}" title="Xóa">🗑</button>
-      </div>
-      ${detail}
-    </div>`;
+      return `<div class="detail">${nnBoxHtml(tableKey, r)}${wBar}${hhBar}${dsBar}${ktB}${henBar}${full.map(cell).join("")}${empty.length ? `<details class="empties"><summary>Xem cả ${empty.length} mục trống ▾</summary><div class="detail" style="border:none;padding-top:8px">${empty.map(cell).join("")}</div></details>` : ""}</div>`;
   }
+
+  // ----- v6.5: BẢNG THÔNG TIN NỔI – bấm tên / Chi tiết để mở; bấm ra ngoài, ✕, Esc hoặc Lùi để đóng.
+  // expandedIds giữ tối đa 1 id = hồ sơ đang mở. Đóng bảng KHÔNG dựng lại danh sách nên chỗ đang xem đứng nguyên.
+  const peekIsOpen = () => document.getElementById("peek").classList.contains("open");
+  let _pkFocus = null;
+  function renderPeek() {
+    const el = document.getElementById("peek"), t = getActiveDataKey(), id = [...expandedIds].pop();
+    const r = id === undefined || !DATA_TABS.includes(currentTab) ? null : (db[t] || []).find(x => x.id === id);
+    if (!r) { if (peekIsOpen()) closePeek(); expandedIds.clear(); return; }
+    expandedIds = new Set([id]);
+    const sp = specFor(t), name = r[sp.title] || "(Chưa có tên)", box = document.getElementById("pkBody"), was = el.dataset.k === t + id ? box.scrollTop : 0;
+    document.getElementById("pkHead").innerHTML = `${avatarHtml(t, r, name)}<div class="who"><div class="nm"><b id="pkName">${t === "nhankhau" ? headStar(r) : ""}${esc(name)}</b>${rowTags(t, r)}</div><div class="cprow">${itemSubs(t, r, sp)}</div></div>
+      <div class="pk-a"><button class="btn sm pk-e" onclick="openEditModal(${id}, '${t}')">✎ Sửa</button><button class="ib del pk-d" title="Xóa hồ sơ" aria-label="Xóa hồ sơ" onclick="deleteRecord(${id}, '${t}')">🗑</button><button class="ib pk-x" title="Đóng" aria-label="Đóng" onclick="closePeek()">✕</button></div>`;
+    box.innerHTML = detailHtml(t, r, sp);
+    el.dataset.k = t + id; box.scrollTop = was;
+    if (!peekIsOpen()) {
+      _pkFocus = document.activeElement; el.classList.add("open");
+      if (!(history.state && history.state.kp2a === "peek")) try { history.pushState({ kp2a: "peek" }, ""); } catch (e) {}
+      el.querySelector(".pk").focus({ preventScroll: true });
+    }
+  }
+  function closePeek(fromPop) {
+    if (!peekIsOpen()) return;
+    expandedIds.clear(); document.getElementById("peek").classList.remove("open");
+    if (_pkFocus && _pkFocus.isConnected) _pkFocus.focus({ preventScroll: true }); _pkFocus = null;
+    if (!fromPop && history.state && history.state.kp2a === "peek") { dvSkipPop = true; history.back(); }
+  }
+  // lăn / vuốt ở ngoài bảng (hoặc khi bảng không có gì để cuộn) không làm danh sách phía sau chạy
+  { const el = document.getElementById("peek"), stop = e => { const b = document.getElementById("pkBody"); if (!b.contains(e.target) || b.scrollHeight <= b.clientHeight) e.preventDefault(); };
+    el.addEventListener("wheel", stop, { passive: false }); el.addEventListener("touchmove", stop, { passive: false });
+    el.addEventListener("click", e => { if (e.target === el) closePeek(); }); }
 
   // ----- Khung danh sách -----
   function renderListView(container) {
@@ -3667,6 +3758,7 @@
     allBox.checked = rows.length > 0 && rows.every(r => selectedRowIds.has(r.id));
     document.getElementById("lvAllTxt").textContent = `Chọn tất cả hồ sơ đang hiện (${rows.length.toLocaleString("vi-VN")})`;
     renderSelBar(tableKey);
+    if (expandedIds.size || peekIsOpen()) renderPeek();
   }
 
   function renderSelBar(tableKey) {
@@ -3739,8 +3831,8 @@
   }
 
   function toggleDetail(id) {
-    expandedIds.has(id) ? expandedIds.delete(id) : expandedIds.add(id);
-    const y = window.scrollY; updateList(); window.scrollTo(0, y);
+    if (peekIsOpen() && expandedIds.has(id)) return closePeek();
+    expandedIds = new Set([id]); renderPeek();
   }
 
   function rerenderCurrentView() {
@@ -3917,7 +4009,8 @@
       return;
     }
     if (document.getElementById("sheet").classList.contains("show")) return closeSheet();
-    if (isDrawerOpen()) { e.preventDefault(); closeModal(true); }
+    if (isDrawerOpen()) { e.preventDefault(); return closeModal(true); }
+    if (peekIsOpen()) { e.preventDefault(); closePeek(); }
   });
 
   function openAddModal(forcedCuTruType) {
@@ -4020,6 +4113,7 @@
         return `<div class="form-field"><label>${lab}</label><input type="text" data-key="QUOC_TICH" value="${esc(row.QUOC_TICH || "Việt Nam")}" list="dl___QT" autocomplete="off" oninput="updateNatHint()" /><span class="form-hint" id="natHint"></span></div>
           <div class="form-field" id="natOkWrap"><label>Kiểm tra quốc tịch</label><select data-key="QT_OK" onchange="updateNatHint()"><option value="" ${!row.QT_OK ? "selected" : ""}>Chưa kiểm tra</option><option value="1" ${row.QT_OK ? "selected" : ""}>Đã kiểm tra – đúng</option></select></div>`;
       }
+      if (tableKey === "nhankhau" && c.key === mqhKey("nhankhau")) return qhFieldHtml(c, row);
       if (c.type === "auto_age") {
         const ageVal = calculateAge(row[c.source || "NGAY_SINH"]);
         return `<div class="form-field"><label>${lab}</label><input type="text" id="preview_age" value="${ageVal !== "" ? ageVal + " tuổi" : "Tự tính theo năm sinh"}" disabled /></div>`;
@@ -5587,6 +5681,9 @@
     { key: "nnhan", q: "nnviec", label: "Hạn tạm trú người nước ngoài", tables: ["nuocngoai"], mode: "hide",
       raw: (t, r) => nnSoon(r) || nnOver(r), sig: (t, r) => [r.DK_DEN || "", r.HAN_VN || ""].join("|"),
       why: (t, r) => nnWhy(r), btn: "✓ Đã xử lý (đã nhắc / đã gia hạn)", done: "Đã xử lý hạn tạm trú" },
+    { key: "nhieuch", q: "nhieuch", label: "Hộ nhiều chủ hộ", tables: ["nhankhau"], mode: "hide",
+      raw: (t, r) => multiHead(r), sig: (t, r) => { const e = hhOf(r); return e ? e.heads.map(x => x.id).sort().join(",") + "|" + [...e.names.keys()].sort().join(",") : ""; },
+      why: (t, r) => multiHeadWhy(r), btn: "✓ Đã kiểm tra hộ này", done: "Đã kiểm tra chủ hộ", group: (t, r) => (hhOf(r) || { mem: [r] }).mem },   // xác nhận 1 lần cho cả hộ
     { key: "ktqh", q: "ktqh", label: "Quá hạn kiểm tra", tables: ["nhankhau", "doituong"], mode: "action", noBulk: true,
       raw: (t, r) => ktState(t, r).over, isConf: () => false,
       why: (t, r) => { const s = ktState(t, r); return `Lần gần nhất ${isoVN(s.last)} · đã ${s.ago} ngày (mốc ${s.limit} ngày)`; },
@@ -5612,16 +5709,15 @@
     let note = "";
     if (w.askNote) { note = prompt(w.askNote, ""); if (note === null) return; }
     pushUndoSnapshot("Xác nhận: " + w.label);
-    wSet(w, t, r, String(note || "").trim());
-    persist(); rerenderCurrentView(); toast("✓ " + w.done);
+    (w.group ? w.group(t, r) : [r]).forEach(x => wSet(w, t, x, String(note || "").trim()));
+    persist(); rerenderCurrentView(); if (document.getElementById("hhModal").classList.contains("open")) renderHousehold(); toast("✓ " + w.done);
   }
   function wUnconfirm(key, t, id) {
     const w = warnByKey(key), r = (db[t] || []).find(x => x.id === id); if (!w || !r) return;
     if (!confirm(`Hủy xác nhận “${w.done}”? Cảnh báo sẽ hiện lại.`)) return;
     pushUndoSnapshot("Hủy xác nhận: " + w.label);
     if (w.undoConf) w.undoConf(t, r);
-    if (r.XN) { delete r.XN[w.key]; if (!Object.keys(r.XN).length) delete r.XN; }
-    r.updatedAt = Date.now();
+    (w.group ? w.group(t, r) : [r]).forEach(x => { if (x.XN) { delete x.XN[w.key]; if (!Object.keys(x.XN).length) delete x.XN; } x.updatedAt = Date.now(); });
     persist(); rerenderCurrentView(); toast("Đã hủy xác nhận");
   }
   function wBulk(key, t) {
@@ -6494,7 +6590,8 @@
         { id: "thucte", label: "📍 Thực tế cư trú", subs: ["res:co_o", "res:trong_xa", "res:ngoai_xa", "res:di_tinh", "res:xuat_canh", "res:cha_cnbb", "res:chua_ro"], color: "#79a98a" },
         { id: "lqdt", label: "🔴 Liên quan đối tượng", subs: ["isdt", "hhdt"], color: "#d27d72", hide0: true },
         { id: "kt", label: "📋 Kiểm tra", subs: ["kthn", "ktqh", "ktchua"], color: "#2f6f6b" },
-        { id: "viec", label: "⚠️ Việc cần làm", subs: ["dk30", "overdue", "doithe", "nohsct", "cmnd9", "idflag", "yobflag", "qrten", "natflag", "relflag"], color: "#d27d72", xn: true }
+        { id: "viec", label: "⚠️ Việc cần làm", subs: ["dk30", "overdue", "doithe", "nohsct", "nhieuch", "cmnd9", "idflag", "yobflag", "qrten", "natflag", "relflag"], color: "#d27d72", xn: true },
+        { id: "noqh", key: "noqh", label: "👪 Chưa có quan hệ với chủ hộ", subs: [], color: "#8a7fb8", hide0: true }
       ]
     },
     doituong: {
@@ -7452,6 +7549,9 @@
   }
   function navGo(k) {
     navClose();
+    if (peekIsOpen() && history.state && history.state.kp2a === "peek") {   // đóng bảng (lùi 1 bước lịch sử) rồi mới chuyển mục
+      window.addEventListener("popstate", () => navGo(k), { once: true }); return closePeek();
+    }
     if (k === "diaban") return dbOpen();
     if (k === "phanchia") return pcdOpen();
     if (k === "home") return currentTab === null ? window.scrollTo(0, 0) : showHome();
@@ -7853,7 +7953,7 @@
     const head = mem.find(b => isHouseHead(b, idx.mk));
     const isSpouseOfHead = b => /^(vo|chong)\b/.test(foldVN(b[idx.mk] || "").trim());
     let cands = [];
-    if (R.parent && /^con\b/.test(mq) && !/^con (dau|re)\b/.test(mq)) cands = [head, ...mem.filter(isSpouseOfHead)].filter(Boolean);
+    if (R.parent && /^con\b/.test(mq) && !/^con (dau|re|nuoi|rieng)\b/.test(mq)) cands = [head, ...mem.filter(isSpouseOfHead)].filter(Boolean);
     else if (!R.parent && /^(vo|chong)\b/.test(mq)) cands = [head].filter(Boolean);
     else if (!R.parent && isHouseHead(a, idx.mk)) cands = mem.filter(isSpouseOfHead);
     cands = cands.filter(b => gOk(b) && ageOk(b));
@@ -7946,6 +8046,152 @@
     document.getElementById("relTitle").textContent = `🔗 Quan hệ gia đình · ${rows.length} người`;
   }
 
+  // =========================================================================
+  // v6.5: QUAN HỆ VỚI CHỦ HỘ – chỉ GỢI Ý khi hồ sơ có căn cứ, chỉ GHI khi người dùng xác nhận.
+  // Không đoán theo họ hay chênh lệch tuổi; không ghi đè ô đã có chữ.
+  // Danh mục để chọn: sửa / thêm tại QH_LIST.
+  // =========================================================================
+  const QH_LIST = [
+    ["Trong hộ", ["Chủ hộ", "Vợ", "Chồng"]],
+    ["Con, cháu", ["Con", "Con đẻ", "Con nuôi", "Con dâu", "Con rể", "Cháu nội", "Cháu ngoại", "Cháu", "Chắt"]],
+    ["Cha mẹ, ông bà", ["Cha", "Mẹ", "Cha vợ", "Mẹ vợ", "Cha chồng", "Mẹ chồng", "Ông", "Bà"]],
+    ["Anh chị em", ["Anh", "Chị", "Em", "Anh rể", "Em rể", "Chị dâu", "Em dâu"]],
+    ["Họ hàng", ["Cô", "Dì", "Chú", "Bác", "Cậu", "Mợ", "Cháu họ hàng"]],
+    ["Không phải người thân", ["Ở nhờ", "Ở mượn", "Ở thuê"]]
+  ];
+  const QH_ALL = QH_LIST.flatMap(g => g[1]);
+  const QH_COL = () => ({ key: "QH_CHU_HO", label: "QUAN HỆ VỚI CHỦ HỘ", type: "text", optional: true, hideTam: true });
+  const qhVal = r => { const k = mqhKey("nhankhau"); return k ? String(r[k] || "").trim() : ""; };
+  const qhMissing = r => isThuongTru(r) && !qhVal(r);
+  // các chữ đã từng nhập, ngoài danh mục – dùng nhiều xếp trước
+  function qhUsed() {
+    return aggMemo("qhUsed", () => {
+      const m = new Map(), has = new Set(QH_ALL);
+      (db.nhankhau || []).forEach(r => { const v = qhVal(r); if (v && !has.has(v)) m.set(v, (m.get(v) || 0) + 1); });
+      const c = colOf("nhankhau", mqhKey("nhankhau")); ((c && c.options) || []).forEach(v => { if (v && !has.has(v) && !m.has(v)) m.set(v, 0); });
+      return [...m].sort((a, b) => b[1] - a[1]).slice(0, 40).map(x => x[0]);
+    });
+  }
+  function qhOptions(cur, other) {
+    const used = qhUsed().slice(); if (cur && !QH_ALL.includes(cur) && !used.includes(cur)) used.unshift(cur);
+    const op = v => `<option value="${esc(v)}" ${!other && v === cur ? "selected" : ""}>${esc(v)}</option>`;
+    return `<option value="" ${!cur && !other ? "selected" : ""}>— Chọn quan hệ —</option>` + QH_LIST.map(g => `<optgroup label="${g[0]}">${g[1].map(op).join("")}</optgroup>`).join("")
+      + (used.length ? `<optgroup label="Đã từng nhập">${used.map(op).join("")}</optgroup>` : "") + `<option value="__khac" ${other ? "selected" : ""}>Khác… (tự nhập)</option>`;
+  }
+  // p có phải cha / mẹ / vợ chồng (role) của a không – theo số CCCD, nếu không có số thì theo họ tên trong cùng hộ
+  function qhIs(p, a, role, e, cols) {
+    const c = cols[role]; if (!c || !p || p === a) return false;
+    const g = genderOf(p);
+    if ((role === "cha" && g === "Nữ") || (role === "me" && g === "Nam")) return false;
+    if (role !== "vc" && birthYear(p) && birthYear(a) && birthYear(a) - birthYear(p) < 12) return false;
+    const id = c.id ? String(a[c.id] || "").trim() : "";
+    if (id && String(p.DINH_DANH || "").trim()) return id === String(p.DINH_DANH).trim();
+    const nm = c.name ? nameKey(a[c.name]) : "";
+    return Boolean(nm) && nameKey(p.HO_TEN) === nm && e.mem.filter(x => nameKey(x.HO_TEN) === nm).length === 1;
+  }
+  // → { v: giá trị gợi ý, why: căn cứ } hoặc null
+  function qhSuggest(r) {
+    if (!qhMissing(r)) return null;
+    const e = hhOf(r); if (!e || e.heads.length !== 1) return null;   // thiếu HSCT, chưa rõ hoặc nhiều chủ hộ → không gợi ý
+    const H = e.heads[0]; if (H === r) return { v: "Chủ hộ", why: "họ tên trùng ô Chủ hộ" };
+    const cols = relIndex().cols, is = (p, a, role) => qhIs(p, a, role, e, cols), gr = genderOf(r);
+    if (is(H, r, "cha")) return { v: "Con", why: "cha là chủ hộ" };
+    if (is(H, r, "me")) return { v: "Con", why: "mẹ là chủ hộ" };
+    if ((is(H, r, "vc") || is(r, H, "vc")) && gr) return { v: gr === "Nữ" ? "Vợ" : "Chồng", why: "vợ/chồng là chủ hộ" };
+    if (is(r, H, "cha")) return { v: "Cha", why: "chủ hộ ghi người này là cha" };
+    if (is(r, H, "me")) return { v: "Mẹ", why: "chủ hộ ghi người này là mẹ" };
+    // cùng cả cha lẫn mẹ với chủ hộ
+    const same = role => { const c = cols[role], g = (x, k) => k ? String(x[k] || "").trim() : ""; const a = g(r, c.id), b = g(H, c.id); if (a && b) return a === b; const n = nameKey(g(r, c.name)); return Boolean(n) && n === nameKey(g(H, c.name)); };
+    if (same("cha") && same("me")) {
+      const d = birthYear(r) - birthYear(H);
+      if (birthYear(r) && birthYear(H) && d) { if (d > 0) return { v: "Em", why: "cùng cha mẹ, sinh sau chủ hộ" }; if (gr) return { v: gr === "Nữ" ? "Chị" : "Anh", why: "cùng cha mẹ, sinh trước chủ hộ" }; }
+      return null;
+    }
+    const P = e.mem.find(p => p !== H && (is(p, r, "cha") || is(p, r, "me")));
+    if (P && (is(H, P, "cha") || is(H, P, "me") || /^con( de| ruot| trai| gai)?$/.test(nameKey(qhVal(P))))) {
+      const g = genderOf(P); return { v: g === "Nam" ? "Cháu nội" : g === "Nữ" ? "Cháu ngoại" : "Cháu", why: `${g === "Nữ" ? "mẹ" : g === "Nam" ? "cha" : "cha/mẹ"} (${P.HO_TEN}) là con chủ hộ` };
+    }
+    return null;
+  }
+  // cột quan hệ đang có; chưa có thì mới tạo
+  function qhEnsureCol() {
+    let k = mqhKey("nhankhau"); if (k) return k;
+    const c = QH_COL(), i = schema.nhankhau.findIndex(x => x.key === "CHU_HO");
+    schema.nhankhau.splice(i >= 0 ? i + 1 : schema.nhankhau.length, 0, c); return c.key;
+  }
+  function qhWrite(list, label) {   // list: [[hồ sơ, giá trị]]
+    if (!list.length) return;
+    const y = document.querySelector("#hhModal .modal-body").scrollTop;
+    pushUndoSnapshot(label); const k = qhEnsureCol(), now = Date.now();
+    list.forEach(([r, v]) => { r[k] = v; r.updatedAt = now; });
+    hhState.qk = 0; persist(); renderHousehold(); updateList();
+    document.querySelector("#hhModal .modal-body").scrollTop = y;
+  }
+  const qhRow = id => (db.nhankhau || []).find(r => r.id === id);
+  function qhPick(id, v) {
+    const r = qhRow(id); if (!r) return;
+    if (v === "__khac") { hhState.qk = id; renderHousehold(); const i = document.querySelector("#hhBody [data-qhk]"); if (i) i.focus(); return; }
+    hhState.qk = 0;
+    if (v === qhVal(r)) return renderHousehold();
+    qhWrite([[r, v]], `Quan hệ với chủ hộ: ${r.HO_TEN || ""}`);
+  }
+  function qhSaveOther(id) {
+    const i = document.querySelector("#hhBody [data-qhk]"), v = String(i ? i.value : "").replace(/\s+/g, " ").trim();
+    if (!v) return toast("Hãy nhập quan hệ với chủ hộ, hoặc chọn lại trong danh sách");
+    qhPick(id, v);
+  }
+  function qhOk(id) { const r = qhRow(id), s = r && qhSuggest(r); if (s) qhWrite([[r, s.v]], `Quan hệ với chủ hộ: ${r.HO_TEN || ""}`); }
+  function qhOkAll() {
+    const L = householdMembers(hhState.hsct).map(r => [r, qhSuggest(r)]).filter(x => x[1]).map(([r, s]) => [r, s.v]);
+    qhWrite(L, `Xác nhận quan hệ ${L.length} người trong hộ`); if (L.length) toast(`Đã ghi quan hệ cho ${L.length} người`);
+  }
+  // ô quan hệ của 1 người trong bảng "Xem cả hộ"
+  function qhBoxHtml(r) {
+    if (!isThuongTru(r)) return "";
+    const v = qhVal(r), s = qhSuggest(r), other = hhState.qk === r.id;
+    return `<div class="qh"><select data-qh onchange="qhPick(${r.id}, this.value)" aria-label="Quan hệ với chủ hộ" class="${v ? "" : "qh-e"}">${qhOptions(v, other)}</select>
+      ${other ? `<input type="text" data-qhk maxlength="60" placeholder="Nhập quan hệ" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); qhSaveOther(${r.id}); }"><button class="btn sm pri" onclick="qhSaveOther(${r.id})">Lưu</button>`
+        : s ? `<button class="btn sm qh-ok" data-qhok onclick="qhOk(${r.id})">✓ Đúng: <b>${esc(s.v)}</b></button><span class="note">Gợi ý vì ${esc(s.why)}</span>` : ""}</div>`;
+  }
+  // ô quan hệ trong biểu mẫu Thêm / Sửa: chọn danh mục, giá trị nằm ở ô data-key để Lưu như cũ
+  function qhFieldHtml(c, row) {
+    const v = String(row[c.key] || "").trim(), s = row.id && !v ? qhSuggest(row) : null;
+    return `<div class="form-field"><label>${esc(c.label)}</label><select data-qhf onchange="qhFormPick(this)">${qhOptions(v)}</select>
+      <input type="text" data-key="${esc(c.key)}" value="${esc(v)}" maxlength="60" placeholder="Nhập quan hệ" autocomplete="off" style="display:none;margin-top:6px" />
+      ${s ? `<span class="form-hint">Gợi ý: <button type="button" class="btn sm" onclick="const e = this.closest('.form-field').querySelector('select'); e.value = '${esc(s.v)}'; qhFormPick(e); formDirty = true">✓ ${esc(s.v)}</button> vì ${esc(s.why)}</span>` : ""}</div>`;
+  }
+  function qhFormPick(sel) {
+    const i = sel.parentElement.querySelector("input[data-key]"), other = sel.value === "__khac";
+    i.style.display = other ? "" : "none"; i.value = other ? "" : sel.value; if (other) i.focus();
+  }
+  // ----- nhập Excel: nhận cột quan hệ -----
+  const QH_HEAD = h => /\b(quan he|mqh)\b/.test(h) && !/\b(hon nhan|tinh trang)\b/.test(h);
+  const QH_WORD = /^(la )?(chu ho|vo|chong|con|chau|chat|cha|bo|ba|me|ma|ong|anh|chi|em|co|di|chu|bac|cau|mo|thim|duong|o nho|o muon|o thue|nguoi (o|thue|lam|giup)[a-z ]*)( (de|nuoi|dau|re|ruot|noi|ngoai|trai|gai|vo|chong|ho|hang|rieng|chu ho|cua chu ho))*$/;
+  function qhImpFix(a, tableKey) {
+    delete a.qhAsk; if (tableKey !== "nhankhau") return;
+    const cur = () => mqhKey("nhankhau") || (impData.newCols && impData.newCols.QH_CHU_HO ? "QH_CHU_HO" : "");
+    const need = () => cur() || (impData.newCols = Object.assign(impData.newCols || {}, { QH_CHU_HO: QH_COL() }), "QH_CHU_HO");
+    const used = k => k && Object.values(a.map).includes(k);
+    if (!used(cur())) { const ci = a.heads.findIndex((h, i) => QH_HEAD(h) && a.map[i] === undefined); if (ci >= 0) a.map[ci] = need(); }
+    // tiêu đề chỉ ghi "Chủ hộ": xem nội dung là quan hệ hay họ tên
+    a.heads.forEach((h, ci) => {
+      if (h !== "chu ho") return;
+      const vs = a.sh.rows.slice(a.headerEnd + 1).filter(x => !isNumberingRow(x)).map(x => nameKey((x || [])[ci])).filter(Boolean); if (!vs.length) return;
+      const p = vs.filter(v => QH_WORD.test(v)).length / vs.length;
+      if (p <= 0.05) return;
+      if (a.map[ci] === "CHU_HO") delete a.map[ci];
+      if (p >= 0.95) { if (!used(cur())) a.map[ci] = need(); } else a.qhAsk = ci;
+    });
+    if (!used("CHU_HO") && colOf("nhankhau", "CHU_HO")) {
+      const c = colOf("nhankhau", "CHU_HO"), ci = a.heads.findIndex((h, i) => h !== "chu ho" && colScore(h, c, tableKey) >= (a.map[i] === undefined ? 55 : 95)); if (ci >= 0) a.map[ci] = "CHU_HO";
+    }
+    a.qhNeed = need;
+  }
+  function qhAnswer(kind) {
+    const a = impData.a, ci = a.qhAsk; if (ci === undefined) return;
+    onImpMapChange(ci, kind === "qh" ? a.qhNeed() : "CHU_HO");
+  }
+
   // ----- v4.9: hộ theo Số HSCT -----
   const hsctOf = r => String(r.SO_HSCT || "").trim().toUpperCase();
   const isThuongTru = r => r.LOAI_CU_TRU === "Thường trú";
@@ -7977,16 +8223,20 @@
       const mq = mk ? String(r[mk] || "").trim() : "";
       const a = calculateAge(r.NGAY_SINH);
       return `<div class="hh-m">
-        <div class="hh-mn"><a href="javascript:void(0)" onclick="hhOpenPerson(${r.id})"><b>${esc(r.HO_TEN || "")}</b></a>${mq ? ` <span class="note">· ${esc(mq)}</span>` : ""}
+        <div class="hh-mn"><a href="javascript:void(0)" onclick="hhOpenPerson(${r.id})">${headStar(r)}<b>${esc(r.HO_TEN || "")}</b></a>${mq && !isThuongTru(r) ? ` <span class="note">· ${esc(mq)}</span>` : ""}
           <div class="note">${esc(formatDateDDMMYYYY(r.NGAY_SINH || "") || "")}${a !== "" ? ` (${a}t)` : ""}${r.DINH_DANH ? ` · ĐD ${esc(r.DINH_DANH)}` : ""}</div>
           ${rc !== "co_o" ? `<div class="note">Nơi ở: ${esc(r.NOI_O_HIEN_TAI || "—")}</div>` : ""}</div>
+        ${qhBoxHtml(r)}
         <span class="hh-tags">${dtOf(r) ? `<span class="tag tg-red clickable" onclick="openDtOf(${r.id})">⚖️ Đối tượng</span>` : ""}<span class="tag ${RES[rc].cls}">${RES[rc].label}</span></span></div>`;
     };
     document.getElementById("hhTitle").innerHTML = `🏠 Hộ ${esc(head.CHU_HO || head.HO_TEN || "")} ${hhDtTag(mem.filter(r => dtOf(r)).length)}`;
+    const mh = mem[0] && multiHead(mem[0]) ? mem[0] : null, mhW = warnByKey("nhieuch"), mhOk = mh && wConf(mhW, "nhankhau", mh);
     document.getElementById("hhBody").innerHTML = `
+      ${mh ? `<div class="hh-mh ${mhOk ? "ok" : ""}"><b>${mhOk ? "✓ Đã kiểm tra chủ hộ" : "⚠️ Hộ nhiều chủ hộ"}</b><span>${esc(multiHeadWhy(mh))}</span>${mhOk ? "" : `<button class="btn sm pri" onclick="wConfirm('nhieuch', 'nhankhau', ${mh.id})">${mhW.btn}</button><span class="note">Nếu ghi sai: bấm tên từng người → Sửa → ô Chủ hộ.</span>`}</div>` : ""}
       <div class="note" style="margin-bottom:8px">Số HSCT <b>${esc(hs)}</b>${head.HKTT ? ` · ${esc(head.HKTT)}` : ""}${head.KP ? ` · ${esc(kpNorm(head.KP))}` : ""}</div>
       <div class="hh-stat"><span class="hh-big">Có ở <b>${cnt.co_o || 0}/${mem.length}</b></span>
         <div class="chips-row" style="margin-top:8px">${chip("", "Tất cả", mem.length)}${RES_ALL.filter(k => cnt[k]).map(k => chip(k, RES[k].label, cnt[k])).join("")}</div></div>
+      ${(() => { const n = mem.filter(qhMissing).length, k = mem.filter(r => qhSuggest(r)).length; return n ? `<div class="qh-bar"><span>👪 <b>${n}</b> người chưa có quan hệ với chủ hộ</span>${k ? `<button class="btn sm pri" data-qhall onclick="qhOkAll()">✓ Xác nhận ${k} gợi ý</button>` : ""}</div>` : ""; })()}
       <div class="hh-list">${shown.map(row).join("") || `<div class="note">Không có ai.</div>`}</div>
       ${(() => { const n = mem.filter(r => relSuggest(r).length).length; return n ? `<div class="row" style="margin-top:10px"><button class="btn sm" onclick="closeHousehold(); openRelModal([${mem.map(r => r.id).join(",")}])">🔗 ${n} người có gợi ý quan hệ gia đình – xem & xác nhận</button></div>` : ""; })()}
       ${tam.length ? `<h4 style="margin:16px 0 6px">Tạm trú tại hộ (${tam.length})</h4><div class="hh-list">${tam.map(row).join("")}</div>` : ""}`;
@@ -9854,7 +10104,7 @@ ${qrMatrix.toString()}
   // Các cách gọi khác nhau của cùng một trường (đã bỏ dấu, viết thường)
   const KEY_SYN = {
     HO_TEN: ["ho va ten", "ho ten", "ten", "ho va ten nguoi", "ho ten nguoi", "ho va ten cong dan", "ho ten cong dan", "ho ten doi tuong", "ho va ten doi tuong", "ho ten khai sinh", "ho chu dem va ten", "ho chu dem ten", "nhan khau", "ten nhan khau"],
-    CHU_HO: ["chu ho", "ho ten chu ho", "ho va ten chu ho", "ten chu ho", "quan he chu ho"],
+    CHU_HO: ["chu ho", "ho ten chu ho", "ho va ten chu ho", "ten chu ho"],
     LOAI_CU_TRU: ["loai cu tru", "dien cu tru", "thuong tru tam tru", "tt tam tru", "hinh thuc cu tru", "loai"],
     GIOI_TINH: ["gioi tinh", "gt", "nam nu", "phai"],
     SO_HSCT: ["so hsct", "hsct", "so ho so cu tru", "ho so cu tru", "so ho so", "so ho khau", "so so ho khau"],
@@ -9932,6 +10182,10 @@ ${qrMatrix.toString()}
   const NOT_MARK_HEAD = /\b(ho ten|ho va ten|ten|can cuoc|cccd|cmnd|dinh danh|ngay|nam sinh|dia chi|noi o|hktt|so dien thoai|sdt|nghe nghiep|quan he|mqh)\b/;
   function colScore(h, col, tableKey) {
     if (!h || SKIP_HEAD.test(h)) return 0;
+    if (tableKey === "nhankhau") {   // v6.5: cột quan hệ với chủ hộ ≠ cột họ tên chủ hộ
+      if (col.key === mqhKey(tableKey)) return QH_HEAD(h) ? (/\bchu ho\b/.test(h) ? 100 : 90) : 0;
+      if (col.key === "CHU_HO" && /\b(quan he|mqh)\b/.test(h)) return 0;
+    }
     if (col.type === "mark") {
       if (NOT_MARK_HEAD.test(h)) return 0;
       if (col.code === "cha_cnbb" && !/\b(cnbb|chap hanh an|cai nghien)\b/.test(h)) return 0;
@@ -10101,7 +10355,7 @@ ${qrMatrix.toString()}
     }
   }
   function setImportSheet(a) {
-    impData.a = a;
+    impData.a = a; qhImpFix(a, impData.tableKey);
     recomputeImport();
   }
   function changeImportSheet(si) {
@@ -10117,6 +10371,7 @@ ${qrMatrix.toString()}
     const heads = Array.from({ length: width }, (_, c) => normHead((rows[r] || [])[c]));
     const am = autoMap(heads, impData.tableKey);
     Object.assign(a, { headerRow: r, headerEnd: r, heads, rawHeads: Array.from({ length: width }, (_, c) => String((rows[r] || [])[c] ?? "").trim()), map: am.map, dobSplit: am.dobSplit });
+    qhImpFix(a, impData.tableKey);
     recomputeImport();
   }
   function newColFromHeader(ci) {
@@ -10141,6 +10396,7 @@ ${qrMatrix.toString()}
   }
   function onImpMapChange(ci, key) {
     const a = impData.a;
+    if (String(a.qhAsk) === String(ci)) delete a.qhAsk;
     if (key === "__new") key = newColFromHeader(ci);
     if (key) Object.keys(a.map).forEach(k => { if (a.map[k] === key && k !== String(ci)) delete a.map[k]; });
     if (key) a.map[ci] = key; else delete a.map[ci];
@@ -10258,6 +10514,7 @@ ${qrMatrix.toString()}
                (cm ? `<div class="warnbox">⚠️ <b>${cm}</b> người đang dùng <b>CMND 9 số</b> — CMND hết giá trị từ 01/01/2025. Vẫn nhập và gắn nhãn “CMND 9 số” để rà soát.</div>` : "") +
                (bad ? `<div class="warnbox">⚠️ <b>${bad}</b> số định danh không bắt đầu bằng 0 hoặc chưa đủ 12 số — vẫn được nhập và đánh dấu “Kiểm tra định danh” để rà lại.</div>` : "");
       })()}
+      ${a.qhAsk === undefined ? "" : `<div class="warnbox">⚠️ Cột <b>Chủ hộ</b> trong file có cả quan hệ (Vợ, Con…) lẫn họ tên. Cột này là gì?<div class="row" style="margin-top:8px;gap:8px"><button class="btn sm pri" data-qhask="qh" onclick="qhAnswer('qh')">Quan hệ với chủ hộ</button><button class="btn sm" data-qhask="ten" onclick="qhAnswer('ten')">Họ tên chủ hộ</button></div></div>`}
       ${hasTitle ? "" : `<div class="warnbox">⚠️ Chưa xác định được cột <b>${esc(shortLabel(titleCol ? titleCol.label : "Họ tên"))}</b>. Hãy chọn cột tương ứng ở bảng bên dưới (hoặc đổi “Dòng tiêu đề”).</div>`}
       <div class="imp-sum">
         <div><b>${recs.length}</b><span>hồ sơ đọc được</span></div>
@@ -10313,6 +10570,7 @@ ${qrMatrix.toString()}
   function doImport() {
     const { tableKey, recs } = impData;
     const op = impData.opt;
+    if (impData.a.qhAsk !== undefined) { toast("Hãy trả lời cột “Chủ hộ” là quan hệ hay họ tên trước khi nhập"); const w = document.querySelector("#impBody [data-qhask]"); if (w) w.scrollIntoView({ block: "center" }); return; }
     const takeMaybe = Boolean(document.getElementById("impMaybe")?.checked);
     const list = db[tableKey];
     let add = 0, upd = 0, skip = 0, cells = 0;
